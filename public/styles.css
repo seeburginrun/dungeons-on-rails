@@ -237,6 +237,7 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .party li { display: flex; gap: var(--space-md); padding: var(--space-md) 0; border-bottom: 1px solid var(--color-rule); }
 .party li > div { flex: 1; min-width: 0; }
 .party + .file { margin-top: var(--space-md); }
+.monsters li { padding-block: var(--space-xs); }
 .monsters .linky { flex: 1; } .facts { padding-bottom: var(--space-md); }
 .address { font-size: var(--text-xl); font-weight: 900; user-select: all; overflow-wrap: anywhere; }
 @media (max-width: 64rem) { .dm { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .side { border-left: 0; overflow: visible; } .stage .map { flex: none; height: 60dvh; } }

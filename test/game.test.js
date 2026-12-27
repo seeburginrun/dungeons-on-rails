@@ -265,6 +265,12 @@ test('a broken adventure adds nothing', () => {
   assert.equal(Object.keys(t.s.maps).length, 0);
 });
 
+test('every monster has a short description', () => {
+  const about = load('../monster-about.json');
+  assert.deepEqual(Object.keys(about).sort(), Object.keys(monsters).sort());
+  for (const [k, text] of Object.entries(about)) assert.ok(text.length > 20 && text.length <= 130, `${k}: ${text.length}`);
+});
+
 test('every class and monster has a picture', () => {
   const sheet = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8');
   for (const id of [...Object.keys(srd.classes), ...Object.entries(monsters).map(([k, m]) => R.monsterIcon(k, m.type))]) assert.ok(sheet.includes(`<symbol id="${id}"`), id);

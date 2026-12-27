@@ -13,6 +13,8 @@ const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'u
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const srd = readJson(join(PUBLIC, 'srd.json')), monsters = readJson(join(HERE, 'monsters.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
+// Kept apart from monsters.json, which scripts/build-srd.mjs rewrites.
+for (const [k, about] of Object.entries(readJson(join(HERE, 'monster-about.json')))) monsters[k].about = about;
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 

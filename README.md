@@ -71,6 +71,8 @@ On a drawn map, each player gets a small picture of what their hero sees, like a
 
 ## Fog
 
+Heroes clear the fog as they move. They see up to 40 feet, but not through walls or shut doors, and opening a door shows what is behind it. Squares stay clear once seen. To keep a monster secret in a room they can see, press it and use **Hide from kids**. On a picture map, heroes clear only 10 feet around them, because DoR cannot see the walls, so rub away the rest yourself.
+
 Fog drifts, thins out when you clear it and rolls back when you cover it. It stays still on a device set to show less motion. On Windows, that setting is **Settings > Accessibility > Visual effects > Animation effects**.
 
 ## A map for the whole table

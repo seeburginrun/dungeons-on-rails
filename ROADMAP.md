@@ -38,10 +38,10 @@ Ideas agreed or under discussion. Section 1 is built. Section 2 has its file for
 - Done: tips that take a player through their turn.
 - Done: background music that follows the story, or the Dungeon Master.
 - Done: a shared map for a tablet on the table (`/table`).
+- Done: fog that clears as heroes move.
 - Done: tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.
 
 - Search Open5e monsters.
-- Fog that clears as heroes move.
 
 ## Open questions
 

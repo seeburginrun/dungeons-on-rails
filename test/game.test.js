@@ -104,7 +104,7 @@ test('kids cannot do Dungeon Master things or see secrets', () => {
   let v = viewFor(t.s, false);
   assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'icon', 'id', 'name', 'portrait', 'size', 'status', 'tint', 'x', 'y']);
   assert.ok(!JSON.stringify(v).includes('vicar') && !('auth' in v) && !('sessions' in viewFor(t.s, true)));
-  t.dm('updateMap', { map, fogOn: true });
+  t.dm('updateMap', { map, fogOn: true, fogAll: false });
   assert.equal(viewFor(t.s, false).map.tokens[goblin], undefined);
   assert.throws(() => t.kid('attack', { hero: h, attack: 'greatsword', target: goblin }), /not on the map/);
   t.dm('paint', { map, layer: 'fog', value: '1', cells: [55] });
@@ -422,4 +422,26 @@ test('nobody is put inside a wall, and anyone in one can step out', () => {
   t.dm('addHeroes', { map, x: 0, y: 0 });
   const { x, y } = Object.values(t.s.maps[map].tokens).find((p) => p.heroId);
   assert.deepEqual([x, y], [1, 1]);
+});
+
+test('heroes clear the fog they can see through, but not past walls and shut doors', () => {
+  const { t, h, map, heroToken } = fight(), clear = (x, y) => t.s.maps[map].fog[y * 10 + x] === '1';
+  // A wall down column 4, with a shut door in row 5.
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: Array.from({ length: 10 }, (_, y) => y * 10 + 4) });
+  t.dm('paint', { map, layer: 'terrain', value: 'D', cells: [54] });
+  t.dm('moveToken', { token: heroToken, x: 1, y: 5 });
+  t.dm('updateMap', { map, fogOn: true });
+  t.dm('updateMap', { map, fogAll: false });
+  t.kid('moveToken', { hero: h, token: heroToken, x: 2, y: 5 });
+  assert.deepEqual([clear(0, 0), clear(3, 9), clear(4, 0), clear(4, 5)], [true, true, true, true], 'the room, its wall and its door');
+  assert.deepEqual([clear(5, 5), clear(9, 5)], [false, false], 'nothing behind them');
+  t.dm('door', { map, cell: 54 });
+  assert.deepEqual([clear(6, 5), clear(6, 0)], [true, false], 'only what shows through the doorway');
+  t.kid('moveToken', { hero: h, token: heroToken, x: 7, y: 5 });
+  assert.ok(clear(6, 0) && clear(9, 9) && clear(0, 0));
+});
+
+test("the way walked goes round the wall", () => {
+  const map = { cols: 5, rows: 3, terrain: "fffff" + "####f" + "fffff" };
+  assert.deepEqual(R.wayTo(map, { x: 3, y: 0 }, { x: 3, y: 2 }), [{ x: 4, y: 2 }, { x: 4, y: 1 }, { x: 4, y: 0 }]);
 });

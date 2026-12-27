@@ -177,6 +177,16 @@ export function walk(map, from) {
   }
   return out;
 }
+/** The squares walked through on the shortest way, last one first. */
+export function wayTo(map, from, to) {
+  const { cols } = map, far = walk(map, from), out = [];
+  for (let at = to; far[at.y * cols + at.x] > 5 && far[at.y * cols + at.x] < Infinity;) {
+    const back = walk(map, at), i = far.findIndex((d, j) => back[j] === 5 && d === far[at.y * cols + at.x] - 5);
+    if (i < 0) break;
+    out.push((at = { x: i % cols, y: Math.floor(i / cols) }));
+  }
+  return out;
+}
 /** Where this turn's walking is counted from. If the Dungeon Master put the hero somewhere cut off, counting starts again there. */
 export const walkStart = (map, piece, from) => (from && Number.isFinite(walk(map, from)[piece.y * map.cols + piece.x]) ? from : { x: piece.x, y: piece.y });
 /** What a hero can do on their turn. about: for the player. dm: what it means for the Dungeon Master. check: the roll it needs. */

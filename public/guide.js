@@ -72,7 +72,7 @@ export const dmTour = (map) => [
   { at: 'guide', tab: 'table', title: 'Always start here', text: 'This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
   { at: 'maps', title: 'Pick a story', text: 'Adventures has stories ready to play, with maps and monsters. New map lets you draw your own.' },
   { at: 'map', title: 'This is the table', text: 'Drag a piece to move it. Press one to hurt it, heal it or make it attack.' },
-  ...(map ? [{ at: 'tools', title: 'Hide the surprises', text: 'Fog covers the map on the players’ screens. Pick Clear fog, then rub it away as they explore.' }] : []),
+  ...(map ? [{ at: 'tools', title: 'Hide the surprises', text: 'Fog covers the map on the players’ screens. It clears as the heroes look around. Pick Clear fog to rub away more yourself.' }] : []),
   { at: 'join', tab: 'party', title: 'Get the players in', text: 'Open this address on each tablet or phone, on the same Wi-Fi. Each player makes a hero there.' },
   { at: 'monsters', tab: 'monsters', title: 'Add monsters', text: 'Every monster has a picture and a short description. Add puts it in the middle of your map.' },
   { at: 'ask', tab: 'table', title: 'Ask for a roll', text: 'Is a hero trying something tricky? This sends the question to their screen. They can roll real dice or use the app.' },

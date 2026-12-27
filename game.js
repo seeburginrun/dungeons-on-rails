@@ -268,8 +268,10 @@ const everyone = {
         if (R.walk(map, R.walkStart(map, token, s.encounter.from))[to] > reach) refuse(reach ? `You can go ${reach} feet this turn, and that is further.` : 'You cannot move right now.');
       }
     }
+    const steps = walking ? R.wayTo(map, token, { x, y }) : [];
     token.x = x;
     token.y = y;
+    if (token.heroId) lookAround(map, [...steps, token]);
   },
   endTurn(s, a, { dm }) {
     if (!s.encounter) refuse('There is no fight right now.');
@@ -333,7 +335,7 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map');
     if ('name' in a) map.name = name(a.name);
     if ('told' in a) map.told = !!a.told;
-    if ('fogOn' in a) map.fogOn = !!a.fogOn;
+    if ('fogOn' in a) { map.fogOn = !!a.fogOn; lookAround(map, heroSpots(map)); }
     if ('fogAll' in a) map.fog = grid(map.cols, map.rows, a.fogAll ? '1' : '0');
   },
   deleteMap(s, a) {
@@ -360,6 +362,7 @@ const dmOnly = {
       n++;
     }
     if (!n) refuse('Every hero is already on this map.');
+    lookAround(map, heroSpots(map));
   },
   addMonster(s, a, { monsters }) {
     const map = own(s.maps, a.map, 'map'), m = a.monster ? own(monsters, a.monster, 'monster') : null, count = int(a.count ?? 1, 1, 12, 'count');
@@ -387,6 +390,7 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map'), i = int(a.cell, 0, map.terrain.length - 1), now = map.terrain[i];
     if (!'DO'.includes(now)) refuse('There is no door there.');
     map.terrain = map.terrain.slice(0, i) + (now === 'D' ? 'O' : 'D') + map.terrain.slice(i + 1);
+    if (now === 'D') lookAround(map, heroSpots(map));
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd }) {
@@ -451,6 +455,25 @@ function freeCell(map, x, y, size) {
   }
   return { x, y };
 }
+
+const SIGHT = 8, SIGHT_PICTURE = 2; // Squares. A picture may have walls the app cannot see, so heroes clear less there.
+/** Clears the fog a hero can see through from each of these squares. Walls and shut doors stop the view, but can be seen themselves. */
+function lookAround(map, spots) {
+  if (!map.fogOn) return;
+  const { cols, rows } = map, far = map.image ? SIGHT_PICTURE : SIGHT, fog = [...map.fog], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
+  const clearLine = (a, x, y) => {
+    const n = Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) * 4;
+    for (let k = 1; k < n; k++) { const cx = Math.round(a.x + ((x - a.x) * k) / n), cy = Math.round(a.y + ((y - a.y) * k) / n); if ((cx !== a.x || cy !== a.y) && solid(cx, cy)) return false; }
+    return true;
+  };
+  for (const a of spots) for (let y = Math.max(0, a.y - far); y <= Math.min(rows - 1, a.y + far); y++) for (let x = Math.max(0, a.x - far); x <= Math.min(cols - 1, a.x + far); x++) {
+    if (Math.hypot(x - a.x, y - a.y) > far + 0.5 || (solid(x, y) && (x !== a.x || y !== a.y)) || !clearLine(a, x, y)) continue;
+    fog[y * cols + x] = '1';
+    for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(cols - 1, x + 1); i++) if (solid(i, j)) fog[j * cols + i] = '1';
+  }
+  map.fog = fog.join('');
+}
+const heroSpots = (map) => Object.values(map.tokens).filter((t) => t.heroId);
 
 /** Runs one action on a copy, so a refused action never leaves the game half changed. */
 export function act(state, action, ctx) {

@@ -48,7 +48,7 @@ function NewMap({ onClose, onMade }) {
     <label class="field"><span>Name (only you see it)</span><input name="map-name" autocomplete="off" maxlength="40" value=${name} onInput=${(e) => setName(e.target.value)} /></label>
     ${kind === 'picture' && html`<label class="field"><span>Map picture</span><input type="file" name="map-picture" accept="image/png,image/jpeg,image/webp" onChange=${(e) => setFile(e.target.files[0] ?? null)} /></label><p class="muted">Count the squares across the picture. If it has a grid, the pieces will line up with it.</p>`}
     <div class="row"><${NumberField} label="Squares across" min=${5} max=${60} value=${cols} onSave=${setCols} />${kind === 'draw' && html`<${NumberField} label="Squares down" min=${5} max=${60} value=${rows} onSave=${setRows} />`}</div>
-    <label class="check" data-tip="The players see nothing until you clear it."><input type="checkbox" name="fog" checked=${fogOn} onChange=${(e) => setFogOn(e.target.checked)} /> Start covered in fog</label>
+    <label class="check" data-tip="The players see only what their heroes have seen, and what you clear."><input type="checkbox" name="fog" checked=${fogOn} onChange=${(e) => setFogOn(e.target.checked)} /> Start covered in fog</label>
     <div class="row row--end"><button type="submit" class="btn btn--primary" disabled=${busy}>${busy ? 'Making it' : 'Make map'}</button></div></form></${Dialog}>`;
 }
 

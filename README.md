@@ -1,0 +1,45 @@
+# Questboard
+
+A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on iPads and iPhones in Safari, with nothing to install. Everyone can roll real dice.
+
+## Start it
+
+You need Node.js 24.2 or later. There are no packages to install.
+
+1. Run `npm start` in this folder.
+2. Open <http://localhost:8770/dm> and choose a PIN.
+3. Open the address shown in the **Party** tab on each tablet. In Safari, select **Share** > **Add to Home Screen** for a full-screen app.
+
+If a tablet cannot connect, allow Node.js through Windows Firewall on private networks.
+
+## What each screen does
+
+| Dungeon Master (`/dm`) | Kids (`/`) |
+| --- | --- |
+| Draw maps, or upload a picture | See the part of the map you have cleared |
+| Fog, hidden monsters, 341 ready-made monsters | Make a hero step by step, with a photo of their own drawing |
+| Ask for a roll, with your own words for success and failure | Tap the number on their real die, or let the app roll |
+| Turn order, HP, conditions, one-press damage | Hero sheet, spells, bag, notes and "Your turn!" |
+
+Bonuses are always added for you. Only type what the dice show.
+
+## Good to know
+
+- **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
+- With a picture map, kids see fog over it, but the tablet downloads the whole picture. Drawn maps do not have this gap.
+- Heroes start at level 1. Change the level, scores and conditions from the hero's sheet on the Dungeon Master screen.
+- When a hero casts with a bigger spell slot, roll the extra real dice and type the total.
+- Everything is saved in `data/`. Copy that folder to back up. `state.json.bak` is the save from the last start.
+- Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.
+
+`PORT` and `QUESTBOARD_DATA` change the port and the save folder. For Unraid, use [deploy/questboard.xml](deploy/questboard.xml).
+
+## Work on it
+
+`npm run dev` restarts on changes and `npm test` runs the tests. [game.js](game.js) holds the game and decides what kids may see. [public/rules.js](public/rules.js) holds the D&D maths. `node scripts/build-srd.mjs` rebuilds the rules data.
+
+## Credits
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. Questboard is not affiliated with Wizards of the Coast.
+
+Also included: Preact (MIT), htm (Apache 2.0) and the Nunito typeface (SIL Open Font License). Their licences are in [licences](licences).

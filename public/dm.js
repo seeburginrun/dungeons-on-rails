@@ -1,0 +1,160 @@
+import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import { act, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, RollFlow, RollLine, toast, uploadPicture, useGame } from './ui.js';
+import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
+import { MapView } from './map.js';
+import * as R from './rules.js';
+
+function Login({ pinSet, onIn }) {
+  const [pin, setPin] = useState('');
+  return html`<main class="page"><h1>Dungeon Master</h1><p>${pinSet ? 'Type your PIN to open the screen.' : 'Choose a PIN so the kids cannot peek. Use at least 4 characters.'}</p>
+    <form class="row" onSubmit=${async (e) => { e.preventDefault(); try { await post('/api/login', { pin }); onIn(); } catch (err) { toast(err.message); } }}>
+      <label class="field"><span>PIN</span><input type="password" name="pin" autocomplete=${pinSet ? 'current-password' : 'new-password'} minlength="4" maxlength="64" required value=${pin} onInput=${(e) => setPin(e.target.value)} /></label><button type="submit" class="btn btn--primary">${pinSet ? 'Open' : 'Set PIN'}</button></form></main>`;
+}
+
+function AskRoll({ game, srd, onClose }) {
+  const heroes = Object.values(game.heroes), [who, setWho] = useState(heroes.map((h) => h.id)), [key, setKey] = useState('skill:perception');
+  const [dc, setDc] = useState(15), [showDc, setShowDc] = useState(false), [adv, setAdv] = useState('normal'), [text, setText] = useState({ success: '', fail: '' });
+  return html`<${Dialog} title="Ask for a roll" wide onClose=${onClose}><form class="stack" onSubmit=${async (e) => { e.preventDefault(); const d = e.target.closest('dialog'); if (await act('askRoll', { heroIds: who, key, dc, showDc, adv, ...text })) d.close(); }}>
+    <fieldset class="pills"><legend>Who rolls?</legend>${heroes.map((h) => html`<button type="button" class="pill" key=${h.id} aria-pressed=${who.includes(h.id)} onClick=${() => setWho(toggle(who, h.id))}>${h.name}</button>`)}</fieldset>
+    <label class="field"><span>What for?</span><select name="key" value=${key} onChange=${(e) => setKey(e.target.value)}>
+      <optgroup label="Skills">${Object.entries(srd.skills).map(([k, s]) => html`<option value=${`skill:${k}`}>${s.name}</option>`)}</optgroup>
+      <optgroup label="Saves">${Object.entries(R.ABILITIES).map(([k, n]) => html`<option value=${`save:${k}`}>${n} save</option>`)}<option value="death">Death save</option></optgroup>
+      <optgroup label="Abilities">${Object.entries(R.ABILITIES).map(([k, n]) => html`<option value=${`ability:${k}`}>${n}</option>`)}</optgroup><optgroup label="Other"><option value="none">Plain d20, nothing added</option></optgroup></select></label>
+    ${key !== 'death' && html`<${Pills} label="How hard?" options=${[[null, 'Just tell me the number'], [10, 'Easy 10'], [15, 'Medium 15'], [20, 'Hard 20']]} value=${dc} onPick=${setDc} />
+      ${dc != null && html`<div class="row"><${NumberField} label="Target number" min=${1} max=${40} value=${dc} onSave=${setDc} /><label class="check"><input type="checkbox" name="showdc" checked=${showDc} onChange=${(e) => setShowDc(e.target.checked)} /> Tell the kids the number</label></div>`}`}
+    <${Pills} label="Luck" options=${[['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']]} value=${adv} onPick=${setAdv} />
+    ${(dc != null || key === 'death') && html`<div class="two"><label class="field"><span>If it works, they read</span><textarea name="success" rows="3" maxlength="500" value=${text.success} onInput=${(e) => setText({ ...text, success: e.target.value })}></textarea></label>
+      <label class="field"><span>If it fails, they read</span><textarea name="fail" rows="3" maxlength="500" value=${text.fail} onInput=${(e) => setText({ ...text, fail: e.target.value })}></textarea></label></div>`}
+    <div class="row row--end"><button type="submit" class="btn btn--primary">Send to their screens</button></div></form></${Dialog}>`;
+}
+
+function NewMap({ onClose, onMade }) {
+  const [kind, setKind] = useState('draw'), [name, setName] = useState(''), [cols, setCols] = useState(24), [rows, setRows] = useState(16), [fogOn, setFogOn] = useState(true), [file, setFile] = useState(null), [busy, setBusy] = useState(false);
+  const make = async (e) => {
+    e.preventDefault();
+    const d = e.target.closest('dialog');
+    if (kind === 'picture' && !file) return toast('Pick a picture first.');
+    setBusy(true);
+    const pic = kind === 'picture' ? await uploadPicture(file, 4096) : null;
+    const size = pic ? Math.max(5, Math.min(60, Math.round((cols * pic.height) / pic.width))) : rows;
+    const out = kind === 'picture' && !pic ? null : await act('addMap', { name: name || 'New map', cols, rows: size, fogOn, image: pic?.name ?? null });
+    setBusy(false);
+    if (out) { onMade(out.map); d.close(); }
+  };
+  return html`<${Dialog} title="New map" onClose=${onClose}><form class="stack" onSubmit=${make}>
+    <${Pills} label="Start from" options=${[['draw', 'Draw my own'], ['picture', 'A picture']]} value=${kind} onPick=${setKind} />
+    <label class="field"><span>Name (only you see it)</span><input name="map-name" autocomplete="off" maxlength="40" value=${name} onInput=${(e) => setName(e.target.value)} /></label>
+    ${kind === 'picture' && html`<label class="field"><span>Map picture</span><input type="file" name="map-picture" accept="image/png,image/jpeg,image/webp" onChange=${(e) => setFile(e.target.files[0] ?? null)} /></label><p class="muted">Count the squares across the picture. If it has a grid, the pieces will line up with it.</p>`}
+    <div class="row"><${NumberField} label="Squares across" min=${5} max=${60} value=${cols} onSave=${setCols} />${kind === 'draw' && html`<${NumberField} label="Squares down" min=${5} max=${60} value=${rows} onSave=${setRows} />`}</div>
+    <label class="check"><input type="checkbox" name="fog" checked=${fogOn} onChange=${(e) => setFogOn(e.target.checked)} /> Start covered in fog</label>
+    <div class="row row--end"><button type="submit" class="btn btn--primary" disabled=${busy}>${busy ? 'Making it' : 'Make map'}</button></div></form></${Dialog}>`;
+}
+
+function Monsters({ list, map, centre }) {
+  const [find, setFind] = useState(''), [open, setOpen] = useState(null), [count, setCount] = useState(1), [hidden, setHidden] = useState(false), [own, setOwn] = useState({ name: '', ac: 12, hp: 10 });
+  if (!list) return html`<p class="muted">Loading monsters.</p>`;
+  const words = find.toLowerCase().trim(), found = Object.entries(list).filter(([, m]) => m.name.toLowerCase().includes(words) || m.type === words).sort((a, b) => a[1].cr - b[1].cr || a[1].name.localeCompare(b[1].name));
+  const add = (extra) => act('addMonster', { map: map.id, count, hidden, ...centre.current(), ...extra });
+  if (!map) return html`<p class="muted">Make a map first, then add monsters to it.</p>`;
+  return html`<div class="stack"><label class="field"><span>Find a monster</span><input type="search" name="find" autocomplete="off" value=${find} onInput=${(e) => setFind(e.target.value)} /></label>
+    <div class="row"><${NumberField} label="How many" min=${1} max=${12} value=${count} onSave=${setCount} /><label class="check"><input type="checkbox" name="hidden" checked=${hidden} onChange=${(e) => setHidden(e.target.checked)} /> Hidden from the kids</label></div>
+    <ul class="monsters">${found.slice(0, 40).map(([k, m]) => html`<li key=${k}><div class="row row--between"><button type="button" class="linky" aria-expanded=${open === k} onClick=${() => setOpen(open === k ? null : k)}>${m.name}</button><span class="muted">level ${fraction(m.cr)}</span><button type="button" class="btn" aria-label=${`Add ${m.name}`} onClick=${() => add({ monster: k })}>Add</button></div>${open === k && html`<${MonsterFacts} m=${m} />`}</li>`)}</ul>
+    ${found.length > 40 && html`<p class="muted">${found.length - 40} more. Type a name to narrow it down.</p>`}${!found.length && html`<p class="muted">No monster has that name. Make your own below.</p>`}
+    <details class="own"><summary>Make your own</summary><form class="row" onSubmit=${(e) => { e.preventDefault(); add(own); }}><label class="field"><span>Name</span><input name="own-name" autocomplete="off" maxlength="40" required value=${own.name} onInput=${(e) => setOwn({ ...own, name: e.target.value })} /></label><${NumberField} label="Armour" min=${1} max=${40} value=${own.ac} onSave=${(ac) => setOwn({ ...own, ac })} /><${NumberField} label="HP" min=${1} max=${2000} value=${own.hp} onSave=${(hp) => setOwn({ ...own, hp })} /><button type="submit" class="btn">Add</button></form></details></div>`;
+}
+const fraction = (n) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' })[n] ?? n;
+const MonsterFacts = ({ m }) => html`<div class="facts"><p>Armour ${m.ac}, ${m.hp} HP, speed ${m.speed}</p><p class="muted">${Object.keys(R.ABILITIES).map((k, i) => `${k[0].toUpperCase()}${k.slice(1)} ${m.stats[i]} (${R.signed(R.mod(m.stats[i]))})`).join(', ')}</p><${More} items=${m.notes} /></div>`;
+
+function Picked({ token: t, game, srd, list, startRoll, openHero, onClose }) {
+  const [n, setN] = useState(5), h = game.heroes[t.heroId], fighting = game.encounter && !game.encounter.order.some((o) => o.tokenId === t.id);
+  const hurt = (delta) => (h ? act('hp', { hero: h.id, delta }) : act('updateToken', { token: t.id, delta }));
+  return html`<section class="picked" aria-label=${`Selected: ${h?.name ?? t.name}`}><div class="row row--between"><h2>${h?.name ?? t.name}</h2><button type="button" class="btn btn--quiet" onClick=${onClose}>Close</button></div>
+    <${Hp} hp=${h?.hp ?? t.hp} max=${h ? R.maxHp(h, srd) : t.maxHp} temp=${h?.tempHp} />
+    <div class="row"><button type="button" class="btn" onClick=${() => hurt(-n)}>Hurt</button><${NumberField} label="HP" min=${1} max=${500} value=${n} onSave=${setN} /><button type="button" class="btn btn--heal" onClick=${() => hurt(n)}>Heal</button></div>
+    ${h ? html`<button type="button" class="btn" onClick=${() => openHero(h.id)}>Open sheet</button>` : html`<p>Armour ${t.ac}</p>
+      ${t.attacks.length > 0 && html`<div class="attacks">${t.attacks.map((a, i) => html`<button type="button" class="btn attack" key=${i} onClick=${() => startRoll({ attack: a, index: i, token: t, targets: Object.values(game.maps).find((m) => m.tokens[t.id]) })}><strong>${a.name}</strong><span>${R.signed(a.bonus)} to hit</span><span>${a.dice}</span></button>`)}</div>`}
+      <fieldset class="pills"><legend>Conditions</legend>${Object.entries(srd.conditions).map(([k, c]) => html`<button type="button" class="pill" key=${k} aria-pressed=${t.conditions.includes(k)} onClick=${() => act('updateToken', { token: t.id, conditions: toggle(t.conditions, k) })}>${c.name}</button>`)}</fieldset>
+      ${t.monster && list?.[t.monster] && html`<details><summary>Everything it can do</summary><${MonsterFacts} m=${list[t.monster]} /></details>`}`}
+    <div class="row">${!h && html`<button type="button" class="btn" onClick=${() => act('updateToken', { token: t.id, hidden: !t.hidden })}>${t.hidden ? 'Show to kids' : 'Hide from kids'}</button>`}
+      ${fighting && html`<button type="button" class="btn" onClick=${() => act('joinEncounter', { token: t.id })}>Join the fight</button>`}<button type="button" class="btn" onClick=${() => { act('removeToken', { token: t.id }); onClose(); }}>Take off map</button></div></section>`;
+}
+
+function Fight({ game, map, find, setPicked }) {
+  const e = game.encounter;
+  if (!e) return html`<section class="block"><h2>Fight</h2><p class="muted">Monsters roll for themselves. The kids get asked to roll.</p><button type="button" class="btn" disabled=${!map} onClick=${() => act('startEncounter', { map: map.id })}>Start a fight on this map</button></section>`;
+  return html`<section class="block"><div class="row row--between"><h2>Round ${e.round}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('endEncounter')}>End fight</button></div>
+    <ol class="order">${e.order.map((o) => { const t = find(o.tokenId), h = game.heroes[t.heroId]; return html`<li key=${o.tokenId} aria-current=${e.turn === o.tokenId ? 'step' : null}><${Face} who=${h ?? t} size="face--s" /><button type="button" class="linky" onClick=${() => setPicked(t.id)}>${h?.name ?? t.name}${(h?.hp ?? t.hp) <= 0 ? ' (down)' : ''}</button><input type="number" name=${`init-${t.id}`} autocomplete="off" aria-label=${`Initiative for ${h?.name ?? t.name}`} placeholder="Roll" value=${o.init ?? ''} onChange=${(ev) => ev.target.value !== '' && act('setInitiative', { token: t.id, init: Number(ev.target.value) })} /></li>`; })}</ol>
+    <button type="button" class="btn btn--next" onClick=${() => act('endTurn')}>${e.turn ? 'Next turn' : 'Begin the first turn'}</button></section>`;
+}
+
+function Damage({ r, map, game }) {
+  const tokens = Object.values(map?.tokens ?? {}), [to, setTo] = useState(r.target?.tokenId ?? ''), name = (t) => game.heroes[t.heroId]?.name ?? t.name;
+  if (!tokens.length) return null;
+  const go = (half) => (to ? act('applyDamage', { roll: r.id, target: to, half }) : toast('Pick who takes it.'));
+  return html`<div class="row"><label class="field"><span class="visually-hidden">Who takes the damage</span><select name="to" value=${to} onChange=${(e) => setTo(e.target.value)}><option value="">Who takes it?</option>${tokens.map((t) => html`<option key=${t.id} value=${t.id}>${name(t)}${r.applied.includes(t.id) ? ' (done)' : ''}</option>`)}</select></label>
+    <button type="button" class="btn" disabled=${r.applied.includes(to)} onClick=${() => go(false)}>Take ${r.total}</button><button type="button" class="btn" disabled=${r.applied.includes(to)} onClick=${() => go(true)}>Half</button></div>`;
+}
+
+const TOOLS = [['move', 'Move'], ['reveal', 'Clear fog'], ['cover', 'Add fog'], ['paint', 'Paint']];
+function App({ srd, me }) {
+  const { game, online } = useGame(), centre = useRef(() => ({ x: 1, y: 1 }));
+  const [mapId, setMapId] = useState(null), [mode, setMode] = useState('move'), [size, setSize] = useState(3), [ground, setGround] = useState('#'), [tab, setTab] = useState('table'), [pickedId, setPicked] = useState(null);
+  const [dialog, setDialog] = useState(null), [flow, setFlow] = useState(null), [list, setList] = useState(null);
+  useEffect(() => { api('/api/monsters').then(setList, (e) => toast(e.message)); }, []);
+  if (!game) return html`<main class="page"><h1>Questboard</h1><p>Opening the table.</p></main>`;
+  if (!game.dm) return html`<main class="page"><h1>Signed out</h1><a href="/dm">Sign in again</a></main>`;
+
+  const heroes = Object.values(game.heroes), map = game.maps[mapId] ?? game.maps[game.activeMap] ?? null, close = () => setDialog(null);
+  const find = (id) => { for (const m of Object.values(game.maps)) if (m.tokens[id]) return m.tokens[id]; };
+  const picked = map?.tokens[pickedId], hero = dialog?.hero && game.heroes[dialog.hero];
+  const named = (m) => Object.values(m?.tokens ?? {}).map((t) => ({ id: t.id, heroId: t.heroId, name: game.heroes[t.heroId]?.name ?? t.name }));
+  const startRoll = (f) => setFlow({ ...f, targets: f.token ? named(f.targets).filter((t) => t.id !== f.token.id) : named(map).filter((t) => t.heroId !== f.hero?.id) });
+  const tool = mode === 'reveal' ? { layer: 'fog', value: '1', size } : mode === 'cover' ? { layer: 'fog', value: '0', size } : mode === 'paint' ? { layer: 'terrain', value: ground, size } : null;
+  const host = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? me.addresses.map((a) => `http://${a}:${location.port}`) : [location.origin];
+
+  return html`<div class="dm">${!online && html`<p class="offline" role="alert">Lost the server. Trying to reconnect.</p>`}
+    <header class="bar"><h1>${game.name}</h1><div class="row"><button type="button" class="btn btn--primary" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'ask' })}>Ask for a roll</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'dice' })}>Dice</button><button type="button" class="btn" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'rest' })}>Long rest</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'settings' })}>Settings</button></div></header>
+    <main class="stage"><div class="stage-bar">
+        <label class="field field--inline"><span>Map</span><select name="map" value=${map?.id ?? ''} onChange=${(e) => { setMapId(e.target.value); setPicked(null); }}>${!map && html`<option value="">No maps yet</option>`}${Object.values(game.maps).map((m) => html`<option key=${m.id} value=${m.id}>${m.name}${m.id === game.activeMap ? ' (kids see this)' : ''}</option>`)}</select></label>
+        <button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>New map</button>
+        ${map && html`${map.id !== game.activeMap && html`<button type="button" class="btn" onClick=${() => act('showMap', { map: map.id })}>Show to kids</button>`}<button type="button" class="btn" onClick=${() => act('addHeroes', { map: map.id, ...centre.current() })}>Add heroes</button><button type="button" class="btn btn--quiet" onClick=${() => setDialog({ kind: 'delmap' })}>Delete map</button>`}</div>
+      ${map ? html`<div class="stage-bar"><${Pills} label="Tool" options=${map.fogOn ? TOOLS : TOOLS.filter(([k]) => k === 'move' || k === 'paint')} value=${mode} onPick=${setMode} />
+          ${mode !== 'move' && html`<${Pills} label="Brush" options=${[[1, 'Small'], [3, 'Medium'], [5, 'Large']]} value=${size} onPick=${setSize} />`}
+          ${mode === 'paint' && html`<label class="field field--inline"><span>Ground</span><select name="ground" value=${ground} onChange=${(e) => setGround(e.target.value)}>${Object.entries(R.TERRAIN).map(([k, n]) => html`<option key=${k} value=${k}>${n}</option>`)}</select></label>`}
+          <label class="check"><input type="checkbox" name="fog-on" checked=${map.fogOn} onChange=${(e) => { act('updateMap', { map: map.id, fogOn: e.target.checked }); setMode('move'); }} /> Fog</label>
+          ${map.fogOn && html`<button type="button" class="btn btn--quiet" onClick=${() => act('updateMap', { map: map.id, fogAll: true })}>Clear it all</button><button type="button" class="btn btn--quiet" onClick=${() => act('updateMap', { map: map.id, fogAll: false })}>Cover it all</button>`}</div>
+        <${MapView} map=${map} heroes=${game.heroes} dm tool=${tool} canMove=${() => true} picked=${pickedId} turn=${game.encounter?.turn} centre=${centre} onPick=${(t) => setPicked(t?.id ?? null)}
+          onMove=${(t, x, y) => act('moveToken', { token: t.id, x, y })} onPaint=${(t, cells) => act('paint', { map: map.id, layer: t.layer, value: t.value, cells })} />`
+        : html`<div class="empty"><h2>Your table is empty</h2><p>Draw a map square by square, or use a picture you already have.</p><button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>Make the first map</button></div>`}</main>
+    <aside class="side" aria-label="Table">
+      ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
+      <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table'], ['party', 'Party'], ['monsters', 'Monsters'], ['notes', 'Notes']].map(([k, n]) => html`<button type="button" key=${k} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
+      ${tab === 'table' && html`<${Fight} game=${game} map=${map} find=${find} setPicked=${setPicked} />
+        ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
+          <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
+        <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
+      ${tab === 'party' && html`<section class="block"><h2>Join from a tablet or phone</h2>${host.map((a) => html`<p class="address" key=${a}>${a}</p>`)}<p class="muted">${host.length > 1 ? 'This computer has several addresses. Try them in Safari on the same Wi-Fi until one opens.' : 'Open it in Safari on the same Wi-Fi.'}</p></section>
+        <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></li>`)}</ul>`}
+      ${tab === 'monsters' && html`<${Monsters} list=${list} map=${map} centre=${centre} />`}
+      ${tab === 'notes' && html`<label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
+    ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
+    ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
+    ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
+    ${dialog?.kind === 'rest' && html`<${Confirm} title="Long rest" text="Every hero gets all their HP and spell slots back." action="Rest until morning" onClose=${close} onYes=${() => act('longRest')} />`}
+    ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}
+    ${dialog?.kind === 'settings' && html`<${Dialog} title="Settings" onClose=${close}><div class="stack"><label class="field"><span>Adventure name</span><input name="adventure" autocomplete="off" maxlength="40" value=${game.name} onChange=${(e) => act('settings', { name: e.target.value })} /></label>
+      <label class="check"><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
+    ${hero && html`<${Dialog} title=${hero.name} wide onClose=${close}><${Pills} label="Page" options=${[['main', 'Hero'], ...(R.spellAbility(hero, srd) ? [['magic', 'Magic']] : []), ['bag', 'Bag']]} value=${dialog.part} onPick=${(part) => setDialog({ ...dialog, part })} />
+      ${dialog.part === 'main' ? html`<${HeroMain} h=${hero} srd=${srd} dm startRoll=${startRoll} />` : dialog.part === 'magic' ? html`<${HeroMagic} h=${hero} srd=${srd} />` : html`<${HeroBag} h=${hero} srd=${srd} />`}</${Dialog}>`}
+    ${flow && html`<${RollFlow} flow=${flow} onClose=${() => setFlow(null)} />`}</div>`;
+}
+
+const root = document.getElementById('app');
+async function start() {
+  const me = await api('/api/me');
+  root.textContent = '';
+  if (!me.dm) return render(html`<${Login} pinSet=${me.pinSet} onIn=${() => location.reload()} />`, root);
+  connect(true);
+  render(html`<${App} srd=${await loadSrd()} me=${me} />`, root);
+}
+start().catch((e) => { root.textContent = e.message; });

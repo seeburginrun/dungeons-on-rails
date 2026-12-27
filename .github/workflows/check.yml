@@ -1,0 +1,19 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: docker build -t questboard .
+      - name: The container starts and answers
+        run: |
+          docker run -d --name qb -p 8770:8770 questboard
+          for i in $(seq 20); do curl -fs localhost:8770/healthz && curl -fs localhost:8770/dm > /dev/null && exit 0; sleep 1; done
+          docker logs qb; exit 1

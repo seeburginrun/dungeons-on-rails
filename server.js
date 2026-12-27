@@ -1,0 +1,171 @@
+// Questboard server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
+import { createServer } from 'node:http';
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { stat, writeFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import { extname, join, normalize, sep } from 'node:path';
+import { act, newState, Refused, viewFor } from './game.js';
+
+const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
+const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const srd = readJson(join(PUBLIC, 'srd.json')), monsters = readJson(join(HERE, 'monsters.json'));
+const sha = (t) => createHash('sha256').update(t).digest('hex');
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+export function createApp(dataDir) {
+  const uploads = join(dataDir, 'uploads'), stateFile = join(dataDir, 'state.json');
+  mkdirSync(uploads, { recursive: true });
+  // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
+  let state = existsSync(stateFile) ? readJson(stateFile) : newState();
+  if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
+
+  const save = (next) => {
+    writeFileSync(`${stateFile}.tmp`, JSON.stringify(next));
+    renameSync(`${stateFile}.tmp`, stateFile);
+    state = next;
+  };
+
+  const clients = new Set();
+  let queued = false;
+  const broadcast = () => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => {
+      queued = false;
+      const text = { true: null, false: null };
+      for (const c of clients) c.res.write((text[c.dm] ??= `data: ${JSON.stringify(viewFor(state, c.dm))}\n\n`));
+    }, 30).unref();
+  };
+  const beat = setInterval(() => { for (const c of clients) c.res.write(': still here\n\n'); }, 20000);
+  beat.unref();
+
+  const session = (req) => /(?:^|;\s*)qb=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+  const isDm = (req) => { const t = session(req); return !!t && state.sessions.includes(sha(t)); };
+
+  async function body(req, limit) {
+    const parts = [];
+    let size = 0;
+    for await (const part of req) {
+      size += part.length;
+      if (size > limit) throw httpError(413, 'That file is too big.');
+      parts.push(part);
+    }
+    return Buffer.concat(parts);
+  }
+  async function json(req) {
+    // Requiring JSON makes browsers block other websites from posting here.
+    if (!req.headers['content-type']?.startsWith('application/json')) throw httpError(415, 'Send JSON.');
+    try { return JSON.parse(await body(req, 1e6)); } catch (e) { throw e.status ? e : httpError(400, 'That did not arrive in one piece.'); }
+  }
+  const send = (res, status, data, headers = {}) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }).end(JSON.stringify(data));
+
+  let wrong = [];
+  function login(pin) {
+    if (typeof pin !== 'string' || pin.length < 4 || pin.length > 64) throw httpError(400, 'Use at least 4 characters.');
+    wrong = wrong.filter((t) => Date.now() - t < 60000);
+    if (wrong.length >= 5) throw httpError(429, 'Too many tries. Wait a minute.');
+    let auth = state.auth;
+    if (!auth) {
+      const salt = randomBytes(16).toString('hex');
+      auth = { salt, hash: scryptSync(pin, salt, 32).toString('hex') };
+    } else if (!timingSafeEqual(scryptSync(pin, auth.salt, 32), Buffer.from(auth.hash, 'hex'))) {
+      wrong.push(Date.now());
+      throw httpError(403, 'That is not the PIN.');
+    }
+    const token = randomBytes(24).toString('base64url');
+    save({ ...state, auth, sessions: [...state.sessions, sha(token)].slice(-20) });
+    return token;
+  }
+
+  async function file(req, res, root, name, cache) {
+    const path = normalize(join(root, name));
+    if (!path.startsWith(root + sep)) throw httpError(404, 'Not found.');
+    const info = await stat(path).catch(() => null);
+    if (!info?.isFile()) throw httpError(404, 'Not found.');
+    const etag = `"${info.size}-${Math.floor(info.mtimeMs)}"`, headers = { 'cache-control': cache, etag };
+    if (req.headers['if-none-match'] === etag) return res.writeHead(304, headers).end();
+    res.writeHead(200, { ...headers, 'content-type': MIME[extname(path)] ?? 'application/octet-stream', 'content-length': info.size });
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(path).on('error', () => res.destroy()).pipe(res);
+  }
+
+  async function route(req, res) {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), dm = isDm(req);
+    if (req.method === 'POST' && path === '/api/action') {
+      const done = act(state, await json(req), { dm, srd, monsters });
+      save(done.state);
+      broadcast();
+      const roll = done.result.roll && viewFor(state, dm).rolls.find((r) => r.id === done.result.roll);
+      return send(res, 200, { ...done.result, roll });
+    }
+    if (req.method === 'POST' && path === '/api/login') {
+      const token = login((await json(req)).pin);
+      return send(res, 200, { ok: true }, { 'set-cookie': `qb=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
+    }
+    if (req.method === 'POST' && path === '/api/logout') {
+      const t = session(req);
+      await json(req);
+      if (dm) save({ ...state, sessions: state.sessions.filter((x) => x !== sha(t)) });
+      return send(res, 200, { ok: true }, { 'set-cookie': 'qb=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+    }
+    if (req.method === 'PUT' && path === '/api/upload') {
+      // shortcut: replaced and deleted pictures stay on disk; add a clean-up if the folder ever grows large.
+      if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
+      const data = await body(req, dm ? 25e6 : 2e6);
+      const kind = data.subarray(0, 4).toString('hex') === '89504e47' ? 'png' : data.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
+      if (!kind) throw httpError(415, 'Use a PNG, JPEG or WebP picture.');
+      const name = `${randomUUID()}.${kind}`;
+      await writeFile(join(uploads, name), data);
+      return send(res, 200, { file: name });
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw httpError(405, 'Not allowed.');
+    if (path === '/api/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      const client = { res, dm: dm && new URL(req.url, 'http://x').searchParams.has('dm') };
+      clients.add(client);
+      req.on('close', () => clients.delete(client));
+      return res.write(`retry: 1500\ndata: ${JSON.stringify(viewFor(state, client.dm))}\n\n`);
+    }
+    if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
+    if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
+    if (path === '/healthz') return send(res, 200, { ok: true });
+    if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');
+    return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path.slice(1), 'no-cache');
+  }
+
+  const server = createServer(async (req, res) => {
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('content-security-policy', CSP);
+    res.setHeader('referrer-policy', 'no-referrer');
+    try {
+      await route(req, res);
+    } catch (e) {
+      if (res.headersSent) return res.destroy();
+      const status = e instanceof Refused ? 400 : e instanceof URIError ? 400 : e.status ?? 500;
+      if (status === 500) console.error(e);
+      send(res, status, { error: status === 500 ? 'Something broke on the server. Check its log.' : e.message }, status === 413 ? { connection: 'close' } : {});
+    }
+  });
+  server.on('close', () => clearInterval(beat));
+  return server;
+}
+
+const lanAddresses = () => Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address);
+
+if (import.meta.main) {
+  const dataDir = process.env.QUESTBOARD_DATA ?? join(HERE, 'data'), port = Number(process.env.PORT ?? 8770);
+  if (process.argv.includes('--reset-pin')) {
+    const path = join(dataDir, 'state.json');
+    writeFileSync(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
+    console.log('PIN cleared. Restart Questboard, then open /dm to choose a new one.');
+  } else {
+    createApp(dataDir).listen(port, () => {
+      console.log(`Dungeon Master: http://localhost:${port}/dm`);
+      for (const a of lanAddresses()) console.log(`Tablets:        http://${a}:${port}/`);
+    });
+    for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+  }
+}

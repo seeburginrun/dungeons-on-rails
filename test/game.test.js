@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { act, newState, viewFor } from '../game.js';
+import * as R from '../public/rules.js';
+
+const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const srd = load('../public/srd.json'), monsters = load('../monsters.json');
+
+function table() {
+  let state = newState();
+  const run = (dm) => (type, a = {}) => {
+    const out = act(state, { type, ...a }, { dm, srd, monsters });
+    state = JSON.parse(JSON.stringify(out.state));
+    return out.result;
+  };
+  return { dm: run(true), kid: run(false), get s() { return state; }, last: () => state.rolls.at(-1) };
+}
+const hero = (over = {}) => ({
+  name: 'Mia', class: 'fighter', species: 'human', background: 'soldier', colour: 'red', skills: ['athletics', 'history'], spells: [],
+  abilities: { str: 15, dex: 14, con: 13, int: 8, wis: 10, cha: 12 }, ...over,
+});
+function fight() {
+  const t = table();
+  const h = t.kid('createHero', hero()).hero, map = t.dm('addMap', { name: 'Cave', cols: 10, rows: 10 }).map;
+  t.dm('addHeroes', { map });
+  t.dm('addMonster', { map, monster: 'goblin-warrior', x: 5, y: 5 });
+  const tokens = Object.values(t.s.maps[map].tokens);
+  return { t, h, map, heroToken: tokens.find((x) => x.heroId).id, goblin: tokens.find((x) => !x.heroId).id };
+}
+
+test('a level 1 fighter gets the book numbers', () => {
+  const t = table(), h = t.s.heroes[t.kid('createHero', hero()).hero] ?? Object.values(t.s.heroes)[0];
+  assert.deepEqual([h.abilities.str, h.abilities.dex], [17, 15]);
+  assert.equal(h.hp, 11);
+  t.kid('updateHero', { hero: h.id, patch: { gear: [{ name: 'Rope', qty: 1 }, { name: 'Rope', qty: 2 }] } });
+  assert.deepEqual(t.s.heroes[h.id].gear, [{ name: 'Rope', qty: 3 }]);
+  assert.equal(R.armorClass(h, srd), 16);
+  assert.equal(R.skillBonus(h, srd, 'athletics'), 5);
+  const sword = R.attacks(h, srd).find((a) => a.id === 'greatsword');
+  assert.deepEqual([sword.bonus, sword.dice], [5, '2d6+3']);
+});
+
+test('every class and species can be made and has working dice', () => {
+  for (const cls of Object.keys(srd.classes)) for (const [species, sp] of Object.entries(srd.species)) {
+    const t = table(), spells = Object.keys(srd.spells).filter((k) => srd.spells[k].level <= 1 && srd.spells[k].classes.includes(cls)).slice(0, 40);
+    const id = t.kid('createHero', hero({ class: cls, species, kind: Object.keys(sp.kinds)[0], skills: srd.classes[cls].skills.from.slice(0, srd.classes[cls].skills.choose), spells })).hero;
+    t.dm('updateHero', { hero: id, patch: { level: 20 } });
+    for (const a of R.attacks(t.s.heroes[id], srd)) assert.ok(R.parseDice(a.dice), a.dice);
+  }
+  for (const m of Object.values(monsters)) for (const a of m.attacks) assert.ok(R.parseDice(a.dice), `${m.name} ${a.dice}`);
+});
+
+test('a real die gives the DM-written outcome, and the target number stays secret', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero;
+  t.dm('askRoll', { heroIds: [h], key: 'skill:athletics', dc: 15, success: 'You climb up.', fail: 'You slip.' });
+  const q = viewFor(t.s, false).requests[0];
+  assert.equal(q.dc, null);
+  assert.ok(!('success' in q));
+  t.kid('answer', { request: q.id, hero: h, dice: [10] });
+  assert.deepEqual([t.last().total, t.last().outcome, t.last().text, t.last().manual], [15, 'success', 'You climb up.', true]);
+  assert.equal(viewFor(t.s, false).rolls[0].dc, null);
+  assert.equal(t.s.requests.length, 0);
+});
+
+test('advantage takes two dice and keeps the right one', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero;
+  t.kid('check', { hero: h, key: 'ability:str', adv: 'advantage', dice: [4, 17] });
+  assert.equal(t.last().kept, 17);
+  t.kid('check', { hero: h, key: 'ability:str', adv: 'disadvantage', dice: [4, 17] });
+  assert.equal(t.last().kept, 4);
+  assert.throws(() => t.kid('check', { hero: h, key: 'ability:str', adv: 'advantage', dice: [4] }), /two dice/);
+  assert.throws(() => t.kid('check', { hero: h, key: 'ability:str', dice: [21] }), /from 1 to 20/);
+});
+
+test('attack, damage, apply', () => {
+  const { t, h, goblin } = fight();
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [10] });
+  assert.equal(t.last().outcome, 'hit');
+  const hit = t.last().id;
+  t.kid('damage', { hero: h, roll: hit, total: 5 });
+  assert.equal(t.last().total, 8);
+  assert.throws(() => t.kid('damage', { hero: h, roll: hit, total: 5 }), /already/);
+  t.dm('applyDamage', { roll: t.last().id, target: goblin });
+  assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 2);
+  assert.throws(() => t.dm('applyDamage', { roll: t.last().id, target: goblin }), /already/);
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [1] });
+  assert.equal(t.last().outcome, 'miss');
+  assert.throws(() => t.kid('damage', { hero: h, roll: t.last().id }), /missed/);
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [20] });
+  t.kid('damage', { hero: h, roll: t.last().id });
+  assert.equal(t.last().dice.length, 4);
+});
+
+test('kids cannot do Dungeon Master things or see secrets', () => {
+  const { t, h, map, goblin, heroToken } = fight();
+  assert.throws(() => t.kid('applyDamage', {}), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('updateHero', { hero: h, patch: { level: 20 } }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('moveToken', { hero: h, token: goblin, x: 1, y: 1 }), /own hero/);
+  t.kid('moveToken', { hero: h, token: heroToken, x: 3, y: 4 });
+  t.dm('settings', { notes: 'the vicar did it' });
+  let v = viewFor(t.s, false);
+  assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'id', 'name', 'size', 'status', 'x', 'y']);
+  assert.ok(!JSON.stringify(v).includes('vicar') && !('auth' in v) && !('sessions' in viewFor(t.s, true)));
+  t.dm('updateMap', { map, fogOn: true });
+  assert.equal(viewFor(t.s, false).map.tokens[goblin], undefined);
+  assert.throws(() => t.kid('attack', { hero: h, attack: 'greatsword', target: goblin }), /not on the map/);
+  t.dm('paint', { map, layer: 'fog', value: '1', cells: [55] });
+  assert.ok(viewFor(t.s, false).map.tokens[goblin]);
+  t.dm('updateToken', { token: goblin, hidden: true });
+  t.dm('attack', { token: goblin, attack: 0, target: heroToken });
+  v = viewFor(t.s, false);
+  assert.equal(v.map.tokens[goblin], undefined);
+  assert.equal(v.rolls.length, 0);
+});
+
+test('big monsters are placed clear of everyone else', () => {
+  const { t, map, heroToken } = fight();
+  const h = t.s.maps[map].tokens[heroToken];
+  t.dm('addMonster', { map, monster: 'owlbear', count: 3, x: h.x, y: h.y });
+  const cells = Object.values(t.s.maps[map].tokens).flatMap((p) => Array.from({ length: p.size ** 2 }, (_, i) => `${p.x + (i % p.size)},${p.y + Math.floor(i / p.size)}`));
+  assert.equal(new Set(cells).size, cells.length);
+});
+
+test('initiative: real dice set the order, dead monsters are skipped, rounds count up', () => {
+  const { t, h, map, goblin, heroToken } = fight();
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [15] });
+  assert.equal(t.s.encounter.order.find((o) => o.tokenId === heroToken).init, 17);
+  t.dm('setInitiative', { token: goblin, init: 5 });
+  t.dm('endTurn');
+  assert.equal(t.s.encounter.turn, heroToken);
+  t.kid('endTurn', { hero: h });
+  assert.equal(t.s.encounter.turn, goblin);
+  assert.throws(() => t.kid('endTurn', { hero: h }), /not your turn/);
+  assert.throws(() => t.kid('moveToken', { hero: h, token: heroToken, x: 1, y: 1 }), /your turn/);
+  t.dm('endTurn');
+  assert.deepEqual([t.s.encounter.turn, t.s.encounter.round], [heroToken, 2]);
+  t.dm('updateToken', { token: goblin, delta: -99 });
+  t.dm('endTurn');
+  assert.deepEqual([t.s.encounter.turn, t.s.encounter.round], [heroToken, 3]);
+  t.dm('removeToken', { token: heroToken });
+  t.dm('removeToken', { token: goblin });
+  assert.equal(t.s.encounter, null);
+});
+
+test('deleting a hero in a fight tidies up everything', () => {
+  const { t, h, map } = fight();
+  t.dm('startEncounter', { map });
+  t.dm('endTurn');
+  t.dm('deleteHero', { hero: h });
+  assert.equal(t.s.requests.length, 0);
+  viewFor(t.s, false);
+  t.dm('endTurn');
+});
+
+test('levelling up adds the new HP, temporary HP soaks first', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero;
+  t.kid('hp', { hero: h, delta: -5 });
+  t.dm('updateHero', { hero: h, patch: { level: 2 } });
+  assert.equal(t.s.heroes[h].hp, 13);
+  t.kid('updateHero', { hero: h, patch: { tempHp: 4 } });
+  t.kid('hp', { hero: h, delta: -6 });
+  assert.deepEqual([t.s.heroes[h].hp, t.s.heroes[h].tempHp], [11, 0]);
+});
+
+test('junk input is refused, not stored', () => {
+  const { t, h, map } = fight(), before = JSON.stringify(t.s);
+  const bad = [['hp', { hero: h, delta: 'x' }], ['hp', { hero: '__proto__', delta: 1 }], ['updateHero', { hero: h, patch: { portrait: '../state.json' } }], ['updateHero', { hero: h, patch: { gear: [{}] } }], ['dice', { hero: h, dice: '999999d6' }], ['constructor', {}], ['createHero', hero({ class: 'toString' })]];
+  for (const [type, a] of bad) assert.throws(() => t.kid(type, a), type);
+  assert.throws(() => t.dm('paint', { map, layer: 'fog', value: '1', cells: [5, 5000] }));
+  assert.equal(JSON.stringify(t.s), before);
+});

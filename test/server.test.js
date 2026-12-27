@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { createApp } from '../server.js';
+
+test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'questboard-'));
+  let app = createApp(dir), base;
+  const start = () => new Promise((ok) => app.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${app.address().port}`; ok(); }));
+  const stop = () => new Promise((ok) => { app.close(ok); app.closeAllConnections(); });
+  t.after(async () => { await stop(); rmSync(dir, { recursive: true, force: true }); });
+  await start();
+  const post = (path, data, cookie = '') => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(data) });
+
+  assert.equal((await post('/api/action', { type: 'addMap', name: 'x', cols: 5, rows: 5 })).status, 400);
+  assert.equal((await fetch(`${base}/api/monsters`)).status, 403);
+  assert.equal((await fetch(`${base}/api/action`, { method: 'POST', body: '{}' })).status, 415);
+  const cookie = (await post('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0];
+  assert.equal((await post('/api/action', { type: 'addMap', name: 'Cave', cols: 5, rows: 5 }, cookie)).status, 200);
+  assert.equal((await fetch(`${base}/api/monsters`, { headers: { cookie } })).status, 200);
+
+  for (const path of ['/..%2fserver.js', '/..%5cserver.js', '/uploads/..%2fstate.json', '/%2e%2e/monsters.json']) assert.equal((await fetch(base + path)).status, 404, path);
+  const put = (body) => fetch(`${base}/api/upload`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body });
+  assert.equal((await put('<script>')).status, 415);
+  const { file } = await (await put(Buffer.from('89504e470d0a1a0a', 'hex'))).json();
+  assert.equal((await fetch(`${base}/uploads/${file}`)).headers.get('content-type'), 'image/png');
+
+  const events = await fetch(`${base}/api/events?dm`), reader = events.body.getReader();
+  const first = new TextDecoder().decode((await reader.read()).value);
+  assert.ok(first.includes('"dm":false'));
+  await post('/api/action', { type: 'showMap', map: 'nope' }, cookie);
+  await post('/api/action', { type: 'settings', name: 'Dragon night' }, cookie);
+  // An update from an earlier action may arrive first.
+  let live = '';
+  while (!live.includes('Dragon night')) {
+    const { value, done } = await reader.read();
+    assert.ok(!done, 'the live updates stopped');
+    live += new TextDecoder().decode(value);
+  }
+  await reader.cancel();
+
+  await stop();
+  app = createApp(dir);
+  await start();
+  assert.equal((await (await fetch(`${base}/api/me`, { headers: { cookie } })).json()).dm, true);
+  for (let i = 0; i < 5; i++) assert.equal((await post('/api/login', { pin: '0000' })).status, 403);
+  assert.equal((await post('/api/login', { pin: '2468' })).status, 429);
+});

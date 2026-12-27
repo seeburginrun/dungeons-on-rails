@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- Unraid container template for Questboard.
+     Install: copy to /boot/config/plugins/dockerMan/templates-user/my-questboard.xml, then
+     Docker > Add Container > Template: questboard. -->
+<Container version="2">
+  <Name>questboard</Name>
+  <Repository>ghcr.io/seeburginrun/questboard:latest</Repository>
+  <Registry>https://github.com/seeburginrun/questboard/pkgs/container/questboard</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/seeburginrun/questboard/issues</Support>
+  <Project>https://github.com/seeburginrun/questboard</Project>
+  <Overview>A family table for Dungeons and Dragons. The Dungeon Master runs maps, fog, monsters and rolls from a computer. Kids get hero sheets, the map and dice on their tablets and phones, and can use real dice. Keep it on your LAN.</Overview>
+  <Category>GameServers: Other:</Category>
+  <WebUI>http://[IP]:[PORT:8770]/dm</WebUI>
+  <Icon>https://raw.githubusercontent.com/seeburginrun/questboard/main/public/icon.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <Config Name="Web port" Target="8770" Default="8770" Mode="tcp" Description="Both screens (LAN only; never forward it to the internet)" Type="Port" Display="always" Required="true" Mask="false">8770</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/questboard" Mode="rw" Description="Heroes, maps and pictures" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/questboard</Config>
+</Container>

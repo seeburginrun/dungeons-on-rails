@@ -1,0 +1,189 @@
+// The battle map: pan, pinch, drag pieces, paint. One canvas for ground, grid and fog; pieces are buttons on top.
+import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
+import { Face } from './ui.js';
+import { feet } from './rules.js';
+
+const CELL = 48;
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', t: '--map-grass' };
+
+function draw(canvas, map, dm, wet, layer) {
+  const g = canvas.getContext('2d'), { cols, rows } = map;
+  const at = (which, i) => (layer === which && wet.has(i) ? wet.get(i) : map[which][i]);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  if (!map.image) { g.fillStyle = css('--map-void'); g.fillRect(0, 0, canvas.width, canvas.height); }
+  for (let i = 0; i < cols * rows; i++) {
+    const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL;
+    if (c === '0') continue;
+    g.fillStyle = css(GROUND[c]);
+    g.fillRect(x, y, CELL, CELL);
+    if (c === '#') { g.fillStyle = css('--map-wall-top'); g.fillRect(x, y, CELL, CELL * 0.62); }
+    if (c === 'D') { g.fillStyle = css('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
+    if (c === 't') { g.fillStyle = css('--map-tree'); g.beginPath(); g.arc(x + CELL / 2, y + CELL / 2, CELL * 0.42, 0, 7); g.fill(); }
+  }
+  g.strokeStyle = css('--map-line');
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let x = 0; x <= cols; x++) { g.moveTo(x * CELL, 0); g.lineTo(x * CELL, rows * CELL); }
+  for (let y = 0; y <= rows; y++) { g.moveTo(0, y * CELL); g.lineTo(cols * CELL, y * CELL); }
+  g.stroke();
+  if (!map.fogOn) return;
+  g.fillStyle = css(dm ? '--map-fog-dm' : '--map-fog');
+  for (let i = 0; i < cols * rows; i++) if (at('fog', i) !== '1') g.fillRect((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL, CELL);
+}
+
+/** The part of the map the kids can see: cleared fog and the pieces, with a square of space around it. */
+function seen(map) {
+  const xs = Object.values(map.tokens).flatMap((t) => [t.x, t.x + t.size - 1]), ys = Object.values(map.tokens).flatMap((t) => [t.y, t.y + t.size - 1]);
+  if (!map.fogOn) return { x: 0, y: 0, w: map.cols, h: map.rows };
+  for (let i = 0; i < map.fog.length; i++) if (map.fog[i] === '1') { xs.push(i % map.cols); ys.push(Math.floor(i / map.cols)); }
+  if (!xs.length) return { x: 0, y: 0, w: map.cols, h: map.rows };
+  const x = Math.min(...xs) - 1, y = Math.min(...ys) - 1;
+  return { x, y, w: Math.max(...xs) + 2 - x, h: Math.max(...ys) + 2 - y };
+}
+
+/**
+ * tool: null to move about, or { layer, value, size } to paint.
+ * centre: a ref that receives a function returning the cell in the middle of the view.
+ */
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, picked, turn, centre }) {
+  const port = useRef(), world = useRef(), canvas = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
+  const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
+  const [drag, setDrag] = useState(null);
+
+  const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); };
+  const fit = () => {
+    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : seen(map), s = Math.min(1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
+    if (!box.width) return;
+    view.current = { s, x: box.width / 2 - (a.x + a.w / 2) * CELL * s, y: box.height / 2 - (a.y + a.h / 2) * CELL * s, touched: false };
+    place();
+  };
+  const zoom = (k, px, py) => {
+    const v = view.current, box = port.current.getBoundingClientRect(), cx = px ?? box.width / 2, cy = py ?? box.height / 2, s = Math.max(0.1, Math.min(4, v.s * k));
+    view.current = { s, x: cx - ((cx - v.x) * s) / v.s, y: cy - ((cy - v.y) * s) / v.s, touched: true };
+    place();
+  };
+  const redraw = () => draw(canvas.current, map, dm, wet.current, tool?.layer);
+
+  const latestFit = useRef(fit);
+  latestFit.current = fit;
+  useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
+  useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
+  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, dm]);
+  useEffect(() => {
+    const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
+    ro.observe(el);
+    const wheel = (e) => { e.preventDefault(); const b = el.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - b.left, e.clientY - b.top); };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => { ro.disconnect(); el.removeEventListener('wheel', wheel); };
+  }, [map.id, map.cols, map.rows]);
+  if (centre) centre.current = () => { const b = port.current.getBoundingClientRect(), v = view.current, c = (n, max) => Math.max(0, Math.min(max - 1, Math.floor(n / v.s / CELL))); return { x: c(b.width / 2 - v.x, map.cols), y: c(b.height / 2 - v.y, map.rows) }; };
+
+  const toMap = (e) => { const b = port.current.getBoundingClientRect(), v = view.current; return { x: (e.clientX - b.left - v.x) / v.s / CELL, y: (e.clientY - b.top - v.y) / v.s / CELL }; };
+  const brush = (e) => {
+    const end = toMap(e), g = gesture.current, from = g.last ?? end, steps = Math.max(1, Math.ceil(Math.max(Math.abs(end.x - from.x), Math.abs(end.y - from.y)) * 2));
+    g.last = end;
+    // Fill in between pointer events, so a quick stroke leaves no gaps.
+    for (let i = 1; i <= steps; i++) dab({ x: from.x + ((end.x - from.x) * i) / steps, y: from.y + ((end.y - from.y) * i) / steps });
+    redraw();
+  };
+  const dab = (p) => {
+    const r = (tool.size - 1) / 2;
+    for (let dy = 0; dy < tool.size; dy++) for (let dx = 0; dx < tool.size; dx++) {
+      const x = Math.floor(p.x - r) + dx, y = Math.floor(p.y - r) + dy;
+      if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) wet.current.set(y * map.cols + x, tool.value);
+    }
+  };
+  const spread = () => { const [a, b] = [...pointers.current.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const settle = async (t, x, y) => {
+    setDrag({ id: t.id, x, y });
+    await onMove(t, x, y);
+    // The live update lands a moment after the reply; waiting stops the piece jumping back.
+    setTimeout(() => setDrag((d) => (d?.id === t.id && d.x === x && d.y === y ? null : d)), 200);
+  };
+
+  const down = (e) => {
+    if (e.target.closest('.map-tools') || e.button > 1) return;
+    port.current.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      wet.current.clear();
+      redraw();
+      setDrag(null);
+      gesture.current = { kind: 'pinch', ...spread() };
+      return;
+    }
+    if (pointers.current.size > 2) return;
+    if (tool && e.button === 0) { gesture.current = { kind: 'paint' }; brush(e); return; }
+    const el = e.target.closest('[data-token]'), token = el && map.tokens[el.dataset.token];
+    gesture.current = { kind: token && canMove(token) ? 'token' : 'pan', token, x: e.clientX, y: e.clientY, from: toMap(e), moved: false };
+  };
+  const move = (e) => {
+    const g = gesture.current, last = pointers.current.get(e.pointerId);
+    if (!g || !last) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g.kind === 'pinch') {
+      if (pointers.current.size < 2) return;
+      const now = spread(), b = port.current.getBoundingClientRect();
+      view.current.x += now.x - g.x;
+      view.current.y += now.y - g.y;
+      zoom(now.d / g.d, now.x - b.left, now.y - b.top);
+      Object.assign(g, now);
+      return;
+    }
+    if (g.kind === 'paint') return brush(e);
+    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+    g.moved = true;
+    if (g.kind === 'pan') {
+      view.current.x += e.clientX - last.x;
+      view.current.y += e.clientY - last.y;
+      view.current.touched = true;
+      place();
+    } else {
+      const p = toMap(e), clamp = (n, max) => Math.max(0, Math.min(max - 1, n));
+      g.to = { x: clamp(Math.round(g.token.x + p.x - g.from.x), map.cols), y: clamp(Math.round(g.token.y + p.y - g.from.y), map.rows) };
+      setDrag({ id: g.token.id, x: g.token.x + p.x - g.from.x, y: g.token.y + p.y - g.from.y, live: true, feet: feet(g.token, g.to) });
+    }
+  };
+  const up = async (e) => {
+    const g = gesture.current;
+    if (!pointers.current.delete(e.pointerId) || !g) return;
+    if (g.kind === 'pinch' && pointers.current.size) return;
+    if (pointers.current.size) return;
+    gesture.current = null;
+    const cancelled = e.type === 'pointercancel';
+    if (g.kind === 'paint') {
+      const cells = [...wet.current.keys()];
+      if (cells.length && !cancelled) await onPaint(tool, cells);
+      setTimeout(() => { for (const c of cells) wet.current.delete(c); if (canvas.current) redrawLatest.current(); }, 200);
+    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null); } else if (g.kind === 'token') {
+      if (cancelled || (g.to.x === g.token.x && g.to.y === g.token.y)) setDrag(null);
+      else settle(g.token, g.to.x, g.to.y);
+    }
+  };
+  const redrawLatest = useRef(redraw);
+  redrawLatest.current = redraw;
+  const keys = (e, t) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d || !canMove(t)) return;
+    e.preventDefault();
+    const x = t.x + d[0], y = t.y + d[1];
+    if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) onMove(t, x, y);
+  };
+
+  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+    <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
+      ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
+      <canvas ref=${canvas} width=${map.cols * CELL} height=${map.rows * CELL}></canvas>
+      ${Object.values(map.tokens).map((t) => {
+        const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
+        const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';
+        return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
+          style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
+          aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
+          <${Face} who=${hero ?? { name }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+      })}
+    </div>
+    <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" onClick=${fit}>Fit</button></div>
+  </div>`;
+}

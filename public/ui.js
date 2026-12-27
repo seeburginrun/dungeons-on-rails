@@ -1,0 +1,193 @@
+// Shared by both screens: live state, dialogs, dice.
+import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import * as R from './rules.js';
+
+let game = null, online = true, wasDm = false;
+const listeners = new Set();
+const tell = () => listeners.forEach((fn) => fn());
+export function useGame() {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const fn = () => bump((n) => n + 1);
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }, []);
+  return { game, online };
+}
+let source;
+export function connect(dm = false) {
+  wasDm = dm;
+  source?.close();
+  source = new EventSource(`/api/events${dm ? '?dm' : ''}`);
+  source.onmessage = (e) => { game = JSON.parse(e.data); online = true; tell(); };
+  source.onerror = () => { online = false; tell(); };
+}
+// iPads drop the connection when the cover closes, and do not always notice on waking.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (source && (source.readyState === EventSource.CLOSED || Date.now() - hiddenAt > 5000)) connect(wasDm);
+});
+
+export async function api(path, options = {}) {
+  let res;
+  try { res = await fetch(path, options); } catch { throw new Error('Cannot reach the game. Check the Wi-Fi.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? 'That did not work. Try again.');
+  return data;
+}
+export const post = (path, data) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+/** Runs a game action. Shows the reason and returns null when it is refused. */
+export async function act(type, data = {}) {
+  try { return await post('/api/action', { ...data, type }); } catch (e) { toast(e.message); return null; }
+}
+
+let toastTimer;
+export function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  // Hiding first lifts it above any dialog that opened since.
+  el.hidePopover();
+  el.showPopover();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.hidePopover(), 4000);
+}
+
+/** Shrinks a photo on the device, then uploads it. Returns the stored file name and its shape. */
+export async function uploadPicture(file, max, square) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { toast('That picture could not be opened. Try a PNG or JPEG.'); return null; }
+  const side = Math.min(bmp.width, bmp.height), sw = square ? side : bmp.width, sh = square ? side : bmp.height;
+  const k = Math.min(1, max / Math.max(sw, sh)), canvas = document.createElement('canvas');
+  canvas.width = Math.round(sw * k);
+  canvas.height = Math.round(sh * k);
+  canvas.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.86));
+  try {
+    const { file: name } = await api('/api/upload', { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blob });
+    return { name, width: sw, height: sh };
+  } catch (e) { toast(e.message); return null; }
+}
+
+export function Dialog({ title, onClose, wide, children }) {
+  const ref = useRef();
+  useEffect(() => { ref.current.showModal(); }, []);
+  return html`<dialog ref=${ref} class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${onClose}>
+    <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></header>
+    ${children}
+  </dialog>`;
+}
+export function Confirm({ title, text, action, onYes, onClose }) {
+  return html`<${Dialog} title=${title} onClose=${onClose}><p>${text}</p>
+    <div class="row row--end"><button type="button" class="btn" onClick=${async () => { await onYes(); onClose(); }}>${action}</button></div></${Dialog}>`;
+}
+
+export const Rich = ({ text }) => html`<div class="rich">${text.split('\n').filter((l) => l.trim()).map((line) => html`<p>${line.split('**').map((part, i) => (i % 2 ? html`<strong>${part}</strong>` : part))}</p>`)}</div>`;
+export const More = ({ items }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rich} text=${f.text} /></details>`)}</div>`;
+
+export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${size}`} aria-hidden="true">
+  ${who.portrait ? html`<img src=${`/uploads/${who.portrait}`} alt="" width="96" height="96" />` : [...who.name][0]}</span>`;
+
+export const Hp = ({ hp, max, temp = 0 }) => html`<div class=${`hp hp--${R.heroStatus(hp, max).toLowerCase().replace(' ', '-')}`}>
+  <span class="hp-fill" style=${{ transform: `scaleX(${Math.max(0, hp / max)})` }}></span>
+  <span class="hp-text"><strong>${hp}</strong> of ${max} HP${temp ? `, ${temp} extra` : ''}</span></div>`;
+
+export function NumberField({ label, value, onSave, min = 0, max = 999999 }) {
+  return html`<label class="field field--num"><span>${label}</span>
+    <input type="number" inputmode="numeric" name=${label} autocomplete="off" min=${min} max=${max} value=${value}
+      onChange=${(e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isInteger(n) && n >= min && n <= max) onSave(n); else { e.target.value = value; toast(`Use a whole number from ${min} to ${max}.`); } }} /></label>`;
+}
+export const Pills = ({ label, options, value, onPick }) => html`<fieldset class="pills"><legend>${label}</legend>
+  ${options.map(([v, text]) => html`<button type="button" class="pill" key=${v} aria-pressed=${v === value} onClick=${() => onPick(v)}>${text}</button>`)}</fieldset>`;
+const ADV = [['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']];
+
+export const outcomeText = (r) => {
+  if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? 'Miss' : 'Tell the Dungeon Master your number';
+  if (r.kind === 'damage' || r.kind === 'dice') return '';
+  const twenty = r.kept === 20 ? 'Natural 20! ' : r.kept === 1 ? 'Natural 1. ' : '';
+  return twenty + (r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? 'Not this time' : '');
+};
+export const sums = (r) => {
+  const bonus = r.mod ?? r.bonus ?? 0, plus = bonus ? ` ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}` : '';
+  if (r.kept != null) return `${r.dice.length > 1 ? `best use of ${r.dice.join(' and ')}: ` : ''}${r.kept}${plus}`.replace('best use of', r.adv === 'disadvantage' ? 'lower of' : 'higher of');
+  return `${r.dice.join(' + ')}${plus}`;
+};
+
+/** The d20 board: tap the number showing on your real die, or let the app roll. */
+function D20Board({ adv, onRoll, busy }) {
+  const need = adv === 'normal' ? 1 : 2, [picked, setPicked] = useState([]);
+  useEffect(() => setPicked([]), [adv]);
+  const tap = (n) => {
+    const next = [...picked, n];
+    setPicked(next);
+    if (next.length === need) onRoll(next).then((ok) => ok || setPicked([]));
+  };
+  return html`<p class="ask">${need === 1 ? 'Roll your d20, then tap its number.' : picked.length ? `First die: ${picked[0]}. Now tap the second.` : 'Roll two d20s, then tap both numbers.'}</p>
+    <div class="board" role="group" aria-label="Number on your die">${Array.from({ length: 20 }, (_, i) => i + 1).map((n) => html`
+      <button type="button" key=${n} class="die-num" disabled=${busy} aria-pressed=${picked.includes(n)} onClick=${() => tap(n)}>${n}</button>`)}</div>
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div>`;
+}
+
+/**
+ * One roll from start to finish. `flow` is one of:
+ * {request, hero} · {check, label, hero} · {attack, hero | token, targets} · {damage: roll, hero}
+ */
+export function RollFlow({ flow, onClose }) {
+  const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
+  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(''), [sum, setSum] = useState('');
+  const hero = flow.hero, atk = flow.attack;
+  const run = async (type, data) => {
+    setBusy(true);
+    const out = await act(type, { hero: hero?.id, ...data });
+    setBusy(false);
+    if (out) { setRoll(out.roll); setDamageFor(null); }
+    return !!out;
+  };
+  const attack = (dice) => run('attack', { token: flow.token?.id, attack: flow.token ? flow.index : atk.id, target: target || null, adv, dice });
+  const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
+
+  let body;
+  if (damageFor && !roll) {
+    const d = R.parseDice(damageFor.damage), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
+    body = html`<p class="ask">Roll ${R.diceText(d, damageFor.crit)} and add them up.${bonus}</p>
+      <form class="row row--center" onSubmit=${(e) => { e.preventDefault(); const n = Number(sum); if (sum !== '' && Number.isInteger(n) && n >= 0) run('damage', { roll: damageFor.id, total: n }); else toast('Type what your dice add up to.'); }}>
+        <label class="field field--big"><span>My dice add up to</span><input type="number" inputmode="numeric" name="sum" autocomplete="off" min="0" max="999" value=${sum} onInput=${(e) => setSum(e.target.value)} /></label>
+        <button type="submit" class="btn" disabled=${busy}>Use my dice</button></form>
+      <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run('damage', { roll: damageFor.id })}>Roll it for me</button></div>`;
+  } else if (roll) {
+    const line = outcomeText(roll), more = roll.kind === 'attack' && roll.outcome !== 'miss';
+    body = html`<div class=${`result result--${roll.outcome ?? 'plain'}`} role="status">
+        ${roll.save && roll.kind === 'attack' ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
+        ${line && html`<p class="outcome">${line}</p>`}${roll.text && html`<p class="story">${roll.text}</p>`}
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}</p>`}</div>
+      <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`;
+  } else {
+    body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
+      ${atk && flow.targets.length > 0 && html`<label class="field"><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
+        <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
+      ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
+        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${ADV} value=${adv} onPick=${setAdv} />`}
+          ${flow.request && adv !== 'normal' && html`<p class="ask">You have ${adv}.</p>`}
+          <${D20Board} adv=${adv} busy=${busy} onRoll=${(dice) => (atk ? attack(dice) : flow.request ? run('answer', { request: flow.request.id, dice }) : run('check', { key: flow.check, adv, dice }))} />`}`;
+  }
+  return html`<${Dialog} title=${hero && !flow.request ? title : `${hero ? `${hero.name}: ` : ''}${title}`} onClose=${onClose}>${body}</${Dialog}>`;
+}
+
+export function DiceTray({ hero, secret }) {
+  const [expr, setExpr] = useState('1d6'), [last, setLast] = useState(null), [hidden, setHidden] = useState(false);
+  const roll = async (dice) => { const out = await act('dice', { hero: hero?.id, dice, secret: hidden }); if (out) setLast(out.roll); };
+  return html`<section class="block"><h2>Dice</h2>
+    <div class="tray">${[4, 6, 8, 10, 12, 20, 100].map((n) => html`<button type="button" class="die" key=${n} onClick=${() => roll(`1d${n}`)}>d${n}</button>`)}</div>
+    <form class="row" onSubmit=${(e) => { e.preventDefault(); roll(expr); }}><label class="field"><span>Or write your own</span><input name="dice" autocomplete="off" autocapitalize="off" maxlength="40" value=${expr} onInput=${(e) => setExpr(e.target.value)} /></label><button type="submit" class="btn">Roll</button></form>
+    ${secret && html`<label class="check"><input type="checkbox" name="secret" checked=${hidden} onChange=${(e) => setHidden(e.target.checked)} /> Keep it secret from the kids</label>`}
+    ${last && html`<div class="result" role="status"><strong class="total">${last.total}</strong><p>${last.label}: ${sums(last)}</p></div>`}</section>`;
+}
+
+export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.outcome ?? 'plain'}`}>
+  <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` on ${r.target.name}` : ''}
+    <div class="muted">${r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
+    ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
+  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${children}</li>`;
+
+let srdCache;
+export const loadSrd = async () => (srdCache ??= await api('/srd.json'));

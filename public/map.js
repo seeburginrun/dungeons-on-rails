@@ -164,8 +164,9 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       return;
     }
     if (pointers.current.size > 2) return;
-    if (tool && e.button === 0) { gesture.current = { kind: 'paint' }; brush(e); return; }
+    // Grabbing a piece moves it, whichever tool is on.
     const el = e.target.closest('[data-token]'), token = el && map.tokens[el.dataset.token];
+    if (tool && !token && e.button === 0) { gesture.current = { kind: 'paint' }; brush(e); return; }
     gesture.current = { kind: token && canMove(token) ? 'token' : 'pan', token, x: e.clientX, y: e.clientY, from: toMap(e), moved: false };
   };
   const move = (e) => {

@@ -51,6 +51,8 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 
 Every monster has a drawn portrait. To use your own picture, save it in `data/uploads/monsters` with the monster's id from [monsters.json](monsters.json) as its name, such as `owlbear.png`, then restart. Use a square PNG, JPEG or WebP, about 512 pixels wide. Everyone at the table can see these pictures. [portrait-prompts.md](portrait-prompts.md) has prompts for making them nine at a time.
 
+To cut finished sheets on Windows, save them as `data/sheets/sheet-01.png` and so on, run `npm run portraits`, then restart.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.

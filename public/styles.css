@@ -265,3 +265,10 @@ dialog.tour.is-plain { background: var(--color-scrim); }
 .tour-card { position: absolute; display: grid; gap: var(--space-xs); width: min(23rem, 100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; padding: var(--space-md); border: 6px double var(--color-accent-deep); border-radius: var(--radius-card); background: var(--grain), var(--color-paper); }
 .tour-card h2:focus-visible { outline: none; }
 .tour-card > .row { margin-top: var(--space-xs); }
+
+/* The tablet on the table */
+.table-map { display: flex; flex-direction: column; height: 100dvh; background: var(--hide); color: var(--on-leather); }
+.table-map .turns { color: var(--color-ink); font-size: var(--text-lg); padding-inline: max(var(--space-md), env(safe-area-inset-left)); }
+.table-map .turns:not(.is-far) { padding-bottom: max(var(--space-xs), env(safe-area-inset-bottom)); }
+.table-map .is-far { transform: rotate(180deg); }
+.table-map .empty { flex: 1; }

@@ -11,6 +11,7 @@ export function useGame() {
   useEffect(() => {
     const fn = () => bump((n) => n + 1);
     listeners.add(fn);
+    fn(); // An update may have landed before this was listening.
     return () => listeners.delete(fn);
   }, []);
   return { game, online };

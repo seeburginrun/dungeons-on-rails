@@ -158,7 +158,7 @@ export function createApp(dataDir) {
     if (path === '/api/adventures') return dm ? send(res, 200, adventures) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');
-    return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path.slice(1), 'no-cache');
+    return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path === '/table' ? 'table.html' : path.slice(1), 'no-cache');
   }
 
   const server = createServer(async (req, res) => {

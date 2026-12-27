@@ -25,6 +25,7 @@ test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, as
   assert.equal((await fetch(`${base}/api/monsters`, { headers: { cookie } })).status, 200);
 
   for (const path of ['/..%2fserver.js', '/..%5cserver.js', '/uploads/..%2fstate.json', '/%2e%2e/monsters.json']) assert.equal((await fetch(base + path)).status, 404, path);
+  assert.match(await (await fetch(`${base}/table`)).text(), /table\.js/);
   const put = (body) => fetch(`${base}/api/upload`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body });
   assert.equal((await put('<script>')).status, 415);
   const { file } = await (await put(Buffer.from('89504e470d0a1a0a', 'hex'))).json();

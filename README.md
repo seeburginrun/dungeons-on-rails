@@ -49,6 +49,12 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
+## A map for the whole table
+
+To lay a tablet on the table as a shared map, open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.
+
+In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
+
 ## Monster portraits
 
 Every monster has a drawn portrait. To use your own picture, save it in `data/uploads/monsters` with the monster's id from [monsters.json](monsters.json) as its name, such as `owlbear.png`, then restart. Use a square PNG, JPEG or WebP, about 512 pixels wide. Everyone at the table can see these pictures. [portrait-prompts.md](portrait-prompts.md) has prompts for making them nine at a time.

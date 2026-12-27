@@ -65,6 +65,10 @@ The Dungeon Master sees what they chose and what it means in the rules. Walls, s
 
 Players walk round walls and stop at shut doors, in a fight or out of one. To open or shut a door, press it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
 
+## My view
+
+On a drawn map, each player gets a small picture of what their hero sees, like an old dungeon crawler. The arrows turn the hero and walk one square forward. It obeys the fog, walls and doors. **Hide** tucks it away. Picture maps do not have it, because DoR cannot see the walls in a picture.
+
 ## Fog
 
 Fog drifts, thins out when you clear it and rolls back when you cover it. It stays still on a device set to show less motion. On Windows, that setting is **Settings > Accessibility > Visual effects > Animation effects**.

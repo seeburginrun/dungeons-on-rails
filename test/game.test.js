@@ -387,7 +387,7 @@ test('heals put HP back and use up the slot or the potion', () => {
 });
 
 test('walls, shut doors and speed stop players, and the Dungeon Master opens doors', () => {
-  const { t, h, map, heroToken } = fight(), go = (x, y, who = t.kid) => who('moveToken', { hero: h, token: heroToken, x, y });
+  const { t, h, map, heroToken } = fight(), go = (x, y, who = t.kid) => who('moveToken', { ...(who === t.kid && { hero: h }), token: heroToken, x, y });
   go(1, 1, t.dm);
   // A wall down column 3, with a shut door at the row 5 square.
   t.dm('paint', { map, layer: 'terrain', value: '#', cells: Array.from({ length: 10 }, (_, y) => y * 10 + 3) });
@@ -395,6 +395,7 @@ test('walls, shut doors and speed stop players, and the Dungeon Master opens doo
   assert.throws(() => go(5, 1), /no way through/);
   assert.throws(() => go(3, 1), /no way through/);
   assert.throws(() => go(3, 5), /door is shut/);
+  assert.throws(() => t.dm('moveToken', { hero: h, token: heroToken, x: 3, y: 5 }), /door is shut/, 'the player page, in the browser of the Dungeon Master');
   assert.throws(() => t.kid('door', { map, cell: 53 }), /Only the Dungeon Master/);
   t.dm('door', { map, cell: 53 });
   assert.equal(R.walk(t.s.maps[map], { x: 1, y: 1 })[1 * 10 + 5], 50, 'down to the door, through it and back up');

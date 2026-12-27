@@ -252,14 +252,15 @@ const everyone = {
     return { roll: entry.id };
   },
   moveToken(s, a, { dm, srd }) {
-    const { map, token } = findToken(s, a.token);
-    if (!dm) {
+    // The players' screens name the hero. Their rules hold there even in a browser where the Dungeon Master is signed in.
+    const { map, token } = findToken(s, a.token), walking = !dm || !!a.hero;
+    if (walking) {
       if (!s.kidsMove) refuse('The Dungeon Master is moving the pieces right now.');
       if (!token.heroId || token.heroId !== a.hero || s.activeMap !== map.id) refuse('You can only move your own hero.');
       if (s.encounter?.turn && s.encounter.turn !== token.id) refuse('Wait for your turn to move.');
     }
     const x = int(a.x, 0, map.cols - 1), y = int(a.y, 0, map.rows - 1), to = y * map.cols + x;
-    if (!dm) {
+    if (walking) {
       if (map.terrain[to] === 'D') refuse('That door is shut. Ask the Dungeon Master to open it.');
       if (R.walk(map, token)[to] === Infinity) refuse('There is no way through from here.');
       if (s.encounter?.turn === token.id) {

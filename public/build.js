@@ -20,9 +20,10 @@ export function Brain({ game, title = 'AI players', off = 'Off uses the built-in
 const BLANK = { label: '', key: 'skill:perception', dc: 13, success: '', fail: '' };
 /** The story of one map. Nothing is saved until Save is pressed. */
 export function SceneEditor({ game, map, srd, centre, teach, onClose }) {
-  const old = map.scene ?? {}, [s, setS] = useState({ mood: old.mood ?? null, read: old.read ?? '', notes: old.notes ?? '', ideas: (old.ideas ?? []).join('\n'), rolls: old.rolls ?? [] });
+  const old = map.scene ?? {}, [s, setS] = useState({ mood: old.mood ?? null, read: old.read ?? '', notes: old.notes ?? '', ideas: (old.ideas ?? []).join('\n'), rolls: old.rolls ?? [], letters: old.letters ?? [] });
   const [next, setNext] = useState(map.next && game.maps[map.next] ? map.next : ''), [start, setStart] = useState(map.start ?? null), [idea, setIdea] = useState(''), [busy, setBusy] = useState(false);
   const set = (patch) => setS((now) => ({ ...now, ...patch })), roll = (i, patch) => set({ rolls: s.rolls.map((q, n) => (n === i ? { ...q, ...patch } : q)) });
+  const letter = (i, patch) => set({ letters: s.letters.map((l, n) => (n === i ? { ...l, ...patch } : l)) });
   const others = Object.values(game.maps).filter((m) => m.id !== map.id), tip = (words) => teach && html`<p class="lesson">${words}</p>`;
   const save = async (e) => {
     e.preventDefault();
@@ -55,6 +56,10 @@ export function SceneEditor({ game, map, srd, centre, teach, onClose }) {
           <div class="two"><label class="field"><span>If it works, they read</span><textarea name=${`success-${i}`} rows="2" maxlength="500" value=${q.success} onInput=${(e) => roll(i, { success: e.target.value })}></textarea></label><label class="field"><span>If it fails, they read</span><textarea name=${`fail-${i}`} rows="2" maxlength="500" value=${q.fail} onInput=${(e) => roll(i, { fail: e.target.value })}></textarea></label></div>
           <button type="button" class="btn btn--quiet" aria-label=${`Remove the roll ${q.label}`} onClick=${() => set({ rolls: s.rolls.filter((_, n) => n !== i) })}>Remove this roll</button></div>`)}
         ${s.rolls.length < 20 && html`<div class="row"><button type="button" class="btn" onClick=${() => set({ rolls: [...s.rolls, { ...BLANK }] })}>Add a roll</button></div>`}</fieldset>
+      <fieldset class="stack plain"><legend>Letters to hand out</legend>${tip('A note, a map in words or half a clue. It opens on the players’ screens when you press Send.')}
+        ${s.letters.map((l, i) => html`<div class="roll-edit" key=${i}><label class="field"><span>What is it?</span><input name=${`letter-${i}`} autocomplete="off" required maxlength="80" value=${l.title} onInput=${(e) => letter(i, { title: e.target.value })} /></label><label class="field"><span>What does it say?</span><textarea name=${`letter-text-${i}`} rows="4" required maxlength="2000" value=${l.text} onInput=${(e) => letter(i, { text: e.target.value })}></textarea></label>
+          <button type="button" class="btn btn--quiet" aria-label=${`Remove the letter ${l.title}`} onClick=${() => set({ letters: s.letters.filter((_, n) => n !== i) })}>Remove this letter</button></div>`)}
+        ${s.letters.length < 10 && html`<div class="row"><button type="button" class="btn" onClick=${() => set({ letters: [...s.letters, { title: '', text: '' }] })}>Add a letter</button></div>`}</fieldset>
       <label class="field"><span>Small surprises, one on each line</span><textarea name="ideas" rows="3" maxlength="4000" value=${s.ideas} onInput=${(e) => set({ ideas: e.target.value })}></textarea></label>
       <div class="row"><label class="field"><span>Music</span><select name="mood" value=${s.mood ?? ''} onChange=${(e) => set({ mood: e.target.value || null })}><option value="">None</option>${Object.entries(R.MOODS).map(([k, [n]]) => html`<option key=${k} value=${k}>${n}</option>`)}</select></label>
         <label class="field"><span>Where they go next</span><select name="next" value=${next} onChange=${(e) => setNext(e.target.value)}><option value="">Nowhere. This is the end.</option>${others.map((m) => html`<option key=${m.id} value=${m.id}>${m.name}</option>`)}</select></label></div>
@@ -96,7 +101,7 @@ export function SaveAdventure({ game, map, onClose }) {
     <${NumberField} label="Made for heroes of level" min=${1} max=${20} value=${info.level} onSave=${(level) => setInfo({ ...info, level })} />
     <fieldset class="stack plain"><legend>Maps, in the order they are played</legend>${chain.map((m) => html`<label class="check" key=${m.id}><input type="checkbox" name=${`map-${m.id}`} checked=${picked.includes(m.id)} onChange=${(e) => setPicked(e.target.checked ? [...picked, m.id] : picked.filter((x) => x !== m.id))} /> ${m.name}${m.scene?.read ? '' : ' (no story yet)'}</label>`)}</fieldset>
     ${pictures > 0 && html`<p class="muted">${pictures === 1 ? 'One map uses' : `${pictures} maps use`} a picture. Those cannot go in an adventure file yet.</p>`}
-    <p class="muted">It keeps the maps, the monsters at full health, the story and the rolls. Your heroes and notes stay out of it.</p>
+    <p class="muted">It keeps the maps, the monsters at full health, the treasure, the story, the rolls and the letters. Your heroes and notes stay out of it.</p>
     <div class="row row--end"><button type="button" class="btn" onClick=${download}>Download a file</button><button type="submit" class="btn btn--primary">Save to my adventures</button></div></form></${Dialog}>`;
 }
 
@@ -119,7 +124,7 @@ export function Adventures({ game, onClose, onMade, go }) {
     <${Pills} label="World" options=${worldPills()} value=${world} onPick=${setWorld} />
     ${world !== game.world && html`<p role="status" class="muted">Adding one of these changes your world to ${WORLDS[world].name}. Heroes stay the same, with new names for what they are and carry.</p>`}
     <ul class="party">${shown.map((a) => html`<li key=${a.own ?? a.name}><div><strong>${a.name}</strong><p class="muted">${a.own ? 'Yours. ' : ''}${a.levels}, ${a.scenes.length === 1 ? '1 map' : `${a.scenes.length} maps`}. ${a.about}</p></div><div class="row">${a.own && html`<button type="button" class="btn btn--quiet" aria-label=${`Delete ${a.name}`} onClick=${() => setGone(a)}>Delete</button>`}<button type="button" class="btn" aria-label=${`Add ${a.name}`} disabled=${busy} onClick=${(e) => add(a, e.target.closest('dialog'))}>Add</button></div></li>`)}</ul>
-    <h2>Make your own</h2><ol class="how"><li>Press New map and draw it with Paint.</li><li>Add monsters from the Monsters tab, and drag them into place.</li><li>Press Write the story on the Table tab.</li><li>Come back here and press Save as an adventure.</li></ol><p class="muted">You can also add a ready-made one, change it, and save it under a new name.</p>
+    <h2>Make your own</h2><ol class="how"><li>Press New map and draw it with Paint.</li><li>Add monsters from the Monsters tab, and drag them into place.</li><li>Add chests and furniture from the Things tab.</li><li>Press Write the story on the Table tab.</li><li>Come back here and press Save as an adventure.</li></ol><p class="muted">You can also add a ready-made one, change it, and save it under a new name.</p>
     <div class="row"><button type="button" class="btn" onClick=${to('map')}>New map</button>${Object.keys(game.maps).length > 0 && html`<button type="button" class="btn" onClick=${to('save')}>Save as an adventure</button>`}
       <label class=${`btn file ${busy ? 'is-busy' : ''}`}>Import from a file<input type="file" name="adventure" accept=".json,application/json" disabled=${busy} onChange=${fromFile} /></label></div>
     ${gone && html`<${Confirm} title=${`Delete ${gone.name}?`} text="It leaves your list for good. Maps already on your table stay." action="Delete adventure" onClose=${() => setGone(null)} onYes=${async () => { try { await post('/api/adventures', { remove: gone.own }); load(); } catch (e) { toast(e.message); } }} />`}</div></${Dialog}>`;

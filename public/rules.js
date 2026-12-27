@@ -111,19 +111,21 @@ const HEALING = {
   'cure-wounds': { n: 2, d: 8, more: 2, many: 1, action: true }, 'healing-word': { n: 2, d: 4, more: 2, many: 1 }, 'mass-healing-word': { n: 2, d: 4, more: 1, many: 6 },
   'prayer-of-healing': { n: 2, d: 8, more: 1, many: 5, flat: true, slow: true }, 'mass-cure-wounds': { n: 5, d: 8, more: 1, many: 6, action: true },
 };
-/** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. left: uses, or HP in the pool, before a long rest. */
-export function heals(h, srd) {
+/** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. left: uses, or HP in the pool, before a long rest. resting: a short rest is on, so they can roll hit dice. */
+export function heals(h, srd, resting) {
   const free = slots(h, srd).flatMap((n, i) => (n > h.slotsUsed[i] ? [i + 1] : []));
   const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: free.filter((l) => l >= srd.spells[id].level) }));
   const used = (k) => h.used?.[k] ?? 0;
+  if (resting) out.unshift({ id: 'hit-die', name: 'Rest and heal', many: 1, self: true, left: h.level - used('hit-die') });
   if (h.class === 'fighter') out.push({ id: 'second-wind', name: 'Second Wind', many: 1, self: true, left: (h.level < 4 ? 2 : h.level < 10 ? 3 : 4) - used('second-wind') });
   // A pool of HP to hand out in any amounts, with no dice.
   if (h.class === 'paladin') out.push({ id: 'lay-on-hands', name: 'Lay On Hands', many: 1, pool: true, left: 5 * h.level - used('lay-on-hands') });
-  const potion = h.gear.find((g) => g.qty > 0 && /healing potion|potions? of healing/i.test(g.name));
-  if (potion) out.push({ id: 'potion', name: 'Healing potion', many: 1, item: potion.name });
+  const potion = h.gear.find((g) => g.qty > 0 && /healing potion|potions? of healing|med patch/i.test(g.name));
+  if (potion) out.push({ id: 'potion', name: potion.name, many: 1, item: potion.name });
   return out;
 }
 export function healDice(h, srd, heal, slot) {
+  if (heal.id === 'hit-die') return `1d${srd.classes[h.class].hitDie}${signed(mod(h.abilities.con))}`;
   if (heal.id === 'second-wind') return `1d10+${h.level}`;
   if (heal.id === 'potion') return '2d4+2';
   if (heal.pool) return `${heal.left} HP left`;
@@ -160,12 +162,22 @@ export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
 export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
 export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
-/** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
+/** Things that can stand on a map. Any of them can have treasure inside. */
+export const PROPS = { chest: 'Treasure chest', barrel: 'Barrel', table: 'Table', campfire: 'Campfire', bookshelf: 'Bookshelf', bed: 'Bed', statue: 'Statue', cart: 'Cart' };
+/** Whether someone at a can put a hand on b: the next square, with no wall between. */
+export const inReach = (map, a, b) => feet(a, b) <= 5 && sees(map, a, b);
+/** Treasure for one chest: some gold for each hero, one odd thing, and now and then something that heals. chance gives a number from 0 to 1. */
+export function treasure({ level, heroes, finds, potion }, chance = Math.random) {
+  const pick = (n) => Math.min(n - 1, Math.floor(chance() * n));
+  return { gold: Math.max(1, heroes) * (5 * level + pick(5 * level + 1)), items: [{ name: finds[pick(finds.length)], qty: 1 }, ...(chance() < 0.5 ? [{ name: potion, qty: 1 }] : [])] };
+}
+
 /** The picture that fits what someone typed: "2 silver keys" finds key. Every word of the id must be there, and the longest id wins. */
 export function itemPicture(name, ids) {
   const words = (s) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map((w) => w.replace(/s$/, '')), said = new Set(words(name));
   return ids.filter((id) => words(id).every((w) => said.has(w))).sort((a, b) => words(b).length - words(a).length || b.length - a.length)[0] ?? null;
 }
+/** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
 export const solidAt = (map, i) => '#D'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
 /** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
 export function walk(map, from) {

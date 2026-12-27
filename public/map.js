@@ -1,7 +1,8 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Face } from './ui.js';
-import { feet, walk } from './rules.js';
+import { Face, PropFace } from './ui.js';
+import { propNames } from './worlds.js';
+import { feet, PROPS, walk } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, painted, partOf, usePainted } from './ground.js';
 
@@ -191,7 +192,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     }
     if (pointers.current.size > 2) return;
     // Grabbing a piece moves it, whichever tool is on.
-    const el = e.target.closest('[data-token]'), token = el && map.tokens[el.dataset.token];
+    const el = e.target.closest('[data-token]'), token = el && (map.tokens[el.dataset.token] ?? map.props?.[el.dataset.token]);
     if (tool && !token && e.button === 0) { gesture.current = { kind: 'paint' }; brush(e); return; }
     gesture.current = { kind: token && canMove(token) ? 'token' : 'pan', token, x: e.clientX, y: e.clientY, from: toMap(e), moved: false };
   };
@@ -268,6 +269,11 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path d=${spots.join('')} /></svg>`}
+      ${Object.values(map.props ?? {}).map((p) => {
+        const at = drag?.id === p.id ? drag : p, name = propNames(PROPS, document.documentElement.dataset.world)[p.kind];
+        return html`<button type="button" key=${p.id} data-token=${p.id} class=${`token prop ${drag?.id === p.id && drag.live ? 'is-held' : ''} ${picked === p.id ? 'is-picked' : ''} ${p.hidden ? 'is-hidden' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
+          aria-label=${`${name}${p.open ? ', open' : ''}${p.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(p)} onKeyDown=${(e) => keys(e, p)}><${PropFace} kind=${p.kind} open=${p.open} name=${name} /></button>`;
+      })}
       ${Object.values(map.tokens).map((t) => {
         const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';

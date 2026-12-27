@@ -32,6 +32,8 @@ export function nextMove(game, srd) {
   if (last?.kind === 'damage' && last.save && !last.applied.length && last.target && Object.values(game.maps).some((m) => m.tokens[last.target.tokenId])) return null;
   for (const q of game.requests) for (const id of q.heroIds) if (!q.results[id] && auto(id)) return { act: ['answer', { request: q.id, hero: id }] };
 
+  if (game.resting) for (const h of Object.values(game.heroes)) if (auto(h.id) && h.hp > 0 && h.hp < R.maxHp(h, srd) && R.heals(h, srd, true)[0].left > 0) return { act: ['heal', { hero: h.id, heal: 'hit-die' }], says: 'I put my feet up and have a biscuit.' };
+
   const e = game.encounter, map = e && game.maps[e.mapId], me = map?.tokens[e.turn];
   if (!me?.heroId || !auto(me.heroId)) return null;
   const h = game.heroes[me.heroId], hero = h.id, style = styles[hero] ?? 'helpful', done = (says) => ({ act: ['endTurn', { hero }], says });

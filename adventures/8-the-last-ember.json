@@ -85,6 +85,72 @@
         "The ember glows brighter when somebody is kind.",
         "A child gives the heroes one mitten. She lost the other, and says it is lucky.",
         "There are footprints in the snow. Each one is as long as a boat."
+      ],
+      "props": [
+        {
+          "kind": "campfire",
+          "x": 12,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 17,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bed",
+          "x": 7,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 19,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 11,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 9,
+          "y": 14,
+          "gold": 20,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A warm wool cloak",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "statue",
+          "x": 23,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        }
+      ],
+      "letters": [
+        {
+          "title": "The old song",
+          "text": "When Winter will not go to bed,\nand snow lies where the lambs were fed,\ncarry the coal that must not die\nup to the hall below the sky.\n\nDo not be grand. Do not be sly.\nThe one who holds it cannot"
+        }
       ]
     },
     {
@@ -162,6 +228,59 @@
         "Bolli sneezes. Everybody has to hold on to something.",
         "Far, far down in the gap, there is a green light.",
         "The Storm Maiden stops singing, and asks: \"Is that really the last one?\""
+      ],
+      "props": [
+        {
+          "kind": "campfire",
+          "x": 3,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 5,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "statue",
+          "x": 12,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "statue",
+          "x": 14,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 26,
+          "y": 4,
+          "gold": 25,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A giant’s handkerchief",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "barrel",
+          "x": 26,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        }
       ]
     },
     {
@@ -242,6 +361,59 @@
         "The green bird sings one note, and one icicle drips.",
         "Bolli puts his head round the door. \"Mum? Are you being mean to my friends?\"",
         "The ember is getting smaller. There is not much time."
+      ],
+      "props": [
+        {
+          "kind": "statue",
+          "x": 9,
+          "y": 14,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "statue",
+          "x": 17,
+          "y": 14,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 5,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 21,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 4,
+          "y": 2,
+          "gold": 90,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A crystal that never melts",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "bookshelf",
+          "x": 22,
+          "y": 2,
+          "gold": 0,
+          "items": []
+        }
       ]
     }
   ]

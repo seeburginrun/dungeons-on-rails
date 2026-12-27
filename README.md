@@ -49,6 +49,8 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
+A scene can also have `props`, which are things on the map with treasure inside, and `letters` to hand to the players. The kinds of thing are `chest`, `barrel`, `table`, `campfire`, `bookshelf`, `bed`, `statue` and `cart`.
+
 ## Taking a turn
 
 When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
@@ -60,6 +62,14 @@ When it is a player's turn in a fight, their screen asks **What do you want to d
 Hits and heals count by themselves, for heroes and monsters. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+
+## Treasure, letters and rests
+
+- **Treasure:** open the **Things** tab and press a chest, a barrel or anything else to put it on the map. Drag it into place, then type what is inside or press **Fill it for me**. A player opens it by standing next to it and pressing it. Then everyone can see what is inside, share out the gold and put things in their bags.
+- **Letters and pictures:** on the **Notes** tab, press **Send a letter or picture**. It opens on the players' screens, for everyone or only the heroes you pick. Players can read it again in their **Bag**. Choosing who gets a letter is not a lock, because any device can play as any hero.
+- **Rests:** press **Rest** at the top. In a short rest, hurt heroes roll dice on their own screens to get HP back. After a long rest, they get everything back.
+
+The ready-made adventures have treasure and letters in them already. An adventure you added before this version does not change, so add it again to get them.
 
 ## Learning to be the Dungeon Master
 
@@ -155,9 +165,12 @@ To cut finished sheets on Windows, save them as `data/sheets/sheet-01.png` and s
 Maps and items have pictures too. DoR draws the ground itself until it finds these:
 
 - **Ground**: `data/uploads/ground/fantasy-floor.jpg` and so on. The worlds are `fantasy`, `space`, `cyber` and `epic`. The parts are `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` and `tree`.
-- **Items**: `data/uploads/items/longsword.jpg` and so on. DoR matches the words in the name, so "2 silver keys" uses `key.jpg`. To add a new one, such as `magic-fish.jpg`, put it in the folder. Space and Neon City do not show item pictures, because these are fantasy ones.
+- **Items**: `data/uploads/items/longsword.jpg` and so on. DoR matches the words in the name, so "2 silver keys" uses `key.jpg`. To add a new one, such as `magic-fish.jpg`, put it in the folder.
+- **Things on the map**: `data/uploads/props/fantasy-chest.png` and so on, with see-through backgrounds. `fantasy-chest-open.png` is the chest once it is open.
 
-The prompts are in [map-prompts.md](map-prompts.md) and [item-prompts.md](item-prompts.md). If you have Codex signed in with a ChatGPT account, it can paint every sheet that is missing:
+To give a world its own picture of a monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `space-longsword.jpg`. Space and Neon City never borrow the fantasy ones. Without their own, they show the drawn ones.
+
+The prompts are in [map-prompts.md](map-prompts.md), [item-prompts.md](item-prompts.md), [prop-prompts.md](prop-prompts.md) and [world-prompts.md](world-prompts.md). If you have Codex signed in with a ChatGPT account, it can paint every sheet that is missing:
 
 1. Run `npm run art`. Each sheet takes about a minute and uses some of your ChatGPT allowance.
 2. Run `npm run portraits` to cut the sheets up.

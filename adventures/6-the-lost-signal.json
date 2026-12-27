@@ -83,6 +83,65 @@
         "A space suit walks past the window. There is nobody in it.",
         "The floating trolley is full of tiny spoons.",
         "The station says, very politely: \"Breakfast is late. By. Thirty. One. Days.\""
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 1,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 11,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 15,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 21,
+          "y": 2,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 22,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 22,
+          "y": 9,
+          "gold": 10,
+          "items": [
+            {
+              "name": "Med Patch",
+              "qty": 1
+            },
+            {
+              "name": "A door card",
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "letters": [
+        {
+          "title": "The last message",
+          "text": "STATION HALO NINE\nDAY 212\n\nAll well. Garden growing nicely.\n\nDAY 213\nGarden growing VERY nicely.\n\nDAY 214\nLettuce."
+        }
       ]
     },
     {
@@ -163,6 +222,59 @@
         "A tomato rolls after the heroes, like a puppy.",
         "One plant has learned to say one word. The word is \"Lettuce.\"",
         "The floor hums. Far below, something big is waking up."
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 1,
+          "y": 10,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bed",
+          "x": 22,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bed",
+          "x": 24,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 22,
+          "y": 10,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 24,
+          "y": 10,
+          "gold": 30,
+          "items": [
+            {
+              "name": "A jet pack (one go)",
+              "qty": 1
+            },
+            {
+              "name": "Med Patch",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "statue",
+          "x": 12,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        }
       ]
     },
     {
@@ -233,6 +345,59 @@
         "The duck alarm goes off again. Nobody touched anything.",
         "Captain Okoro calls on the radio: \"Please do not blow up my station. I have only just cleaned it.\"",
         "A tiny root waves a tiny white flag."
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 13,
+          "y": 2,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 6,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 19,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 6,
+          "y": 16,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 1,
+          "y": 7,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 22,
+          "y": 11,
+          "gold": 50,
+          "items": [
+            {
+              "name": "Med Patch",
+              "qty": 1
+            },
+            {
+              "name": "A medal for bravery",
+              "qty": 1
+            }
+          ]
+        }
       ]
     }
   ]

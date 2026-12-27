@@ -80,6 +80,66 @@
         "The ugly teddy bear winks. Nobody else sees it.",
         "A goblin is running the sweet stall. He has not been paid in weeks.",
         "The music skips, and every light turns red for a moment."
+      ],
+      "props": [
+        {
+          "kind": "statue",
+          "x": 13,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 6,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 19,
+          "y": 3,
+          "gold": 20,
+          "items": [
+            {
+              "name": "A toy bird",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "cart",
+          "x": 16,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 10,
+          "y": 7,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 6,
+          "y": 15,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A coconut with a face",
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "letters": [
+        {
+          "title": "A golden ticket",
+          "text": "ADMIT ONE\n\nTo the CLOCKWORK CARNIVAL!\n\nFun is included.\nFun is required.\nPeople who are not having fun will be HELPED."
+        }
       ]
     },
     {
@@ -151,6 +211,59 @@
         "Your reflection waves. You did not wave.",
         "One mirror shows this room, but tidy, with a birthday cake in it.",
         "A hat rolls out of a corner. It has been chewed."
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 13,
+          "y": 7,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 15,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "statue",
+          "x": 8,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 21,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 22,
+          "y": 14,
+          "gold": 12,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A mirror that shows behind you",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "barrel",
+          "x": 5,
+          "y": 15,
+          "gold": 0,
+          "items": []
+        }
       ]
     },
     {
@@ -225,6 +338,55 @@
         "The seats throw popcorn. It is very old popcorn.",
         "The Ringmaster stops, and quietly asks: \"Is it late?\"",
         "The tent roof tears a little, and real stars show through."
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 3,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 21,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 4,
+          "y": 15,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 20,
+          "y": 15,
+          "gold": 60,
+          "items": [
+            {
+              "name": "A ringmaster’s hat",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "statue",
+          "x": 12,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 3,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        }
       ]
     }
   ]

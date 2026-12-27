@@ -84,6 +84,79 @@
         "A rat runs past wearing a thimble as a hat.",
         "Marta shouts down the stairs: \"Is my cheddar alive?\"",
         "One barrel is empty, and it has tiny beds inside."
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 1,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 1,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 5,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 7,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 11,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 16,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 3,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 5,
+          "y": 10,
+          "gold": 10,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A very old cheese",
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "letters": [
+        {
+          "title": "A note nailed to the cellar door",
+          "text": "TO WHOEVER IS BRAVE ENOUGH\n\nThe rats have had my cheese, my ham and my left boot. Get rid of them, kindly if you can, and you eat pie here for free. For ever.\n\nMind the third step."
+        }
       ]
     }
   ]

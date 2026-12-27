@@ -18,6 +18,8 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const srd = readJson(join(PUBLIC, 'srd.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
 const sha = (t) => createHash('sha256').update(t).digest('hex');
+/** Splits a picture name such as space-giant-rat into its world and the rest. No world means fantasy. */
+const split = (key = '') => { const world = Object.keys(WORLDS).find((w) => key.startsWith(`${w}-`)); return world ? [world, key.slice(world.length + 1)] : [null, key]; };
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
 export function createApp(dataDir) {
@@ -27,15 +29,17 @@ export function createApp(dataDir) {
   // A picture named after a monster, such as owlbear.png, replaces its drawn portrait.
   for (const f of readdirSync(pictures)) {
     const [, key] = /^([a-z-]+)\.(png|jpe?g|webp)$/i.exec(f) ?? [];
-    if (key && Object.hasOwn(monsters, key.toLowerCase())) monsters[key.toLowerCase()].portrait = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
+    const [world, own] = split(key?.toLowerCase());
+    if (world && Object.hasOwn(monsters, own)) (monsters[own].portraits ??= {})[world] = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
+    else if (key && Object.hasOwn(monsters, key.toLowerCase())) monsters[key.toLowerCase()].portrait = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/monsters/${f} does not match a monster.`);
   }
   // A picture named class-species, such as wizard-elf.png, is for heroes with no picture of their own.
   const heroPictures = join(uploads, 'heroes'), stock = {};
   mkdirSync(heroPictures, { recursive: true });
   for (const f of readdirSync(heroPictures)) {
-    const [, c, s] = /^([a-z]+)-([a-z]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? [];
-    if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s)) stock[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
+    const [world, rest] = split(/^([a-z-]+)\.(?:png|jpe?g|webp)$/.exec(f)?.[1]), [c, s] = rest.split('-');
+    if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s ?? '')) (stock[world ?? 'fantasy'] ??= {})[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/heroes/${f} does not match a class and species.`);
   }
   // Pictures for each world's map, such as space-floor.jpg, and for things heroes carry, such as longsword.jpg.
@@ -44,8 +48,8 @@ export function createApp(dataDir) {
     mkdirSync(at, { recursive: true });
     return Object.fromEntries(readdirSync(at).flatMap((f) => { const [, key] = /^([a-z0-9-]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? []; return key ? [[key, `${folder}/${f}?v=${Math.floor(statSync(join(at, f)).mtimeMs)}`]] : []; }));
   };
-  const items = pics('items'), ground = {};
-  for (const [key, url] of Object.entries(pics('ground'))) { const [world, part] = key.split('-'); if (part) (ground[world] ??= {})[part] = url; }
+  const byWorld = (folder) => { const out = {}; for (const [key, url] of Object.entries(pics(folder))) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
+  const items = byWorld('items'), ground = byWorld('ground'), props = byWorld('props');
   // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
   const music = join(uploads, 'music'), tracks = {};
   mkdirSync(music, { recursive: true });
@@ -56,8 +60,9 @@ export function createApp(dataDir) {
   }
   const view = (dm) => {
     const v = viewFor(state, dm);
-    // The painted heroes and items are fantasy ones, so a world that looks different uses the drawn faces and no item pictures.
-    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: WORLDS[v.world].plain ? {} : items }, heroes: WORLDS[v.world].plain ? v.heroes : Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
+    // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
+    const mine = (all) => ({ ...(WORLDS[v.world].plain ? {} : all.fantasy), ...all[v.world] }), faces = mine(stock);
+    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();

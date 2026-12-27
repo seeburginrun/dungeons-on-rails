@@ -8,7 +8,7 @@ import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
 
-export const newState = () => ({ v: 1, world: 'fantasy', name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
+export const newState = () => ({ v: 1, world: 'fantasy', name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 }, letters: [], resting: false });
 
 // The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
 const id = () => `i${randomUUID().slice(0, 8)}`;
@@ -34,6 +34,19 @@ const findToken = (s, tid) => {
   for (const map of Object.values(s.maps)) if (typeof tid === 'string' && Object.hasOwn(map.tokens, tid)) return { map, token: map.tokens[tid] };
   return refuse('That piece is not on the map any more.');
 };
+/** A chest, barrel or other thing on a map. */
+const findProp = (s, pid) => {
+  for (const map of Object.values(s.maps)) if (typeof pid === 'string' && Object.hasOwn(map.props ?? {}, pid)) return { map, prop: map.props[pid] };
+  return refuse('That is not on the map any more.');
+};
+/** The same for a player: their hero must be on the map the players see, and the thing must be in sight. */
+const propFor = (s, a, dm) => {
+  const { map, prop } = findProp(s, a.prop), h = a.hero ? actingHero(s, a) : dm ? null : refuse('Pick a hero first.'), me = h && Object.values(map.tokens).find((t) => t.heroId === h.id);
+  if (!dm && (map.id !== s.activeMap || !visible(map, prop))) refuse('That is not on the map any more.');
+  if (h && !me) refuse(`${h.name} is not on this map.`);
+  return { map, prop, h, me };
+};
+const lootOf = (a) => ({ gold: int(a.gold ?? 0, 0, 99999, 'gold'), items: gearList(Array.isArray(a.items) && a.items.length > 20 ? refuse('That is too much for one place.') : a.items ?? []).filter((g) => g.qty > 0) });
 const tokenName = (s, t) => (t.heroId ? s.heroes[t.heroId].name : t.name);
 const visible = (map, t) => !!t.heroId || (!t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1'));
 
@@ -207,19 +220,47 @@ const everyone = {
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
   },
   heal(s, a, { srd }) {
-    const h = actingHero(s, a), heal = R.heals(h, srd).find((x) => x.id === a.heal) ?? refuse('That is not on the sheet any more.');
+    const h = actingHero(s, a), heal = R.heals(h, srd, s.resting).find((x) => x.id === a.heal) ?? refuse('That is not on the sheet any more.');
     if (h.hp <= 0) refuse('You are down. A friend has to help you.');
     if (heal.slots && !heal.slots.includes(a.slot)) refuse('You have no spell slot left for that.');
     if (heal.left <= 0) refuse('That is used up until the next long rest.');
     const who = heal.self ? [h.id] : ids(a.heroIds, s.heroes, heal.many, 'hero');
     if (!who.length) refuse('Pick who to heal.');
     const r = heal.pool ? rollDice('0', int(a.total, 1, heal.left, 'amount')) : rollDice(R.healDice(h, srd, heal, a.slot), a.total);
+    // Even a bad rest gives 1 HP back.
+    if (heal.id === 'hit-die') r.total = Math.max(1, r.total);
     if (heal.left) h.used = { ...h.used, [heal.id]: (h.used?.[heal.id] ?? 0) + (heal.pool ? r.total : 1) };
     for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
     if (heal.slots) h.slotsUsed[a.slot - 1]++;
     if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
     if (heal.action && onTurn(s, h)) s.encounter.did ??= 'cast';
     return { roll: log(s, { kind: 'heal', who: heroWho(h), label: heal.name, target: { name: who.map((k) => s.heroes[k].name).join(', ') }, ...r, outcome: null }).id };
+  },
+  /** Looks inside a chest, barrel or other thing. After that everyone sees what is there. */
+  openProp(s, a, { dm }) {
+    const { map, prop, h, me } = propFor(s, a, dm);
+    if (h) {
+      if (h.hp <= 0) refuse('You are down. A friend has to help you.');
+      if (!R.inReach(map, me, prop)) refuse('Move next to it first.');
+      if (s.encounter?.turn && s.encounter.mapId === map.id && s.encounter.turn !== me.id) refuse('Wait for your turn.');
+    }
+    if (!prop.open) Object.assign(prop, { open: true, by: h?.name ?? null });
+  },
+  /** Moves one thing out of an open chest and into a hero's bag. */
+  takeLoot(s, a, { dm }) {
+    const { prop, h } = propFor(s, a, dm), item = prop.open && prop.items.find((g) => g.name === a.item);
+    if (!h) refuse('Pick a hero first.');
+    if (!item) refuse('Somebody already took that.');
+    h.gear = gearList([...h.gear, { name: item.name, qty: 1 }]);
+    prop.items = prop.items.map((g) => (g === item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
+  },
+  /** Splits the gold in an open chest between the heroes on that map. */
+  shareGold(s, a, { dm }) {
+    const { map, prop } = propFor(s, a, dm), heroes = heroSpots(map).map((t) => s.heroes[t.heroId]);
+    if (!prop.open || !prop.gold) refuse('The gold is already shared.');
+    if (!heroes.length) refuse('Put the heroes on the map first.');
+    heroes.forEach((h, i) => { h.gold = Math.min(999999, h.gold + Math.floor(prop.gold / heroes.length) + (i < prop.gold % heroes.length ? 1 : 0)); });
+    prop.gold = 0;
   },
   /** What a hero does with their turn, when it is not an attack. */
   turnAction(s, a) {
@@ -307,7 +348,44 @@ const dmOnly = {
   },
   longRest(s, a, { srd }) {
     for (const h of Object.values(s.heroes)) Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0), used: {} });
+    s.resting = false;
   },
+  /** An hour's break. Each hero can roll hit dice until the rest is over. */
+  shortRest(s) {
+    if (s.encounter) refuse('Nobody can rest in the middle of a fight.');
+    if (s.resting) refuse('They are already resting.');
+    s.resting = true;
+    for (const h of Object.values(s.heroes)) {
+      if (h.class === 'warlock') h.slotsUsed = Array(9).fill(0);
+      if (h.used?.['second-wind']) h.used = { ...h.used, 'second-wind': h.used['second-wind'] - 1 };
+    }
+  },
+  endRest(s) { s.resting = false; },
+  /** A letter, clue or picture that opens on the players' screens. No heroIds means everyone. */
+  sendLetter(s, a) {
+    const heroIds = a.heroIds == null ? null : ids(a.heroIds, s.heroes, 20, 'hero'), text = str(a.text ?? '', 2000, 'letter'), image = file(a.image ?? null);
+    if (heroIds && !heroIds.length) refuse('Pick at least one hero.');
+    if (!text && !image) refuse('Write something, or add a picture.');
+    s.letters = [...(s.letters ?? []), { id: id(), title: str(a.title ?? '', 80, 'title') || 'A letter', text, image, heroIds }].slice(-50);
+  },
+  deleteLetter(s, a) { s.letters = (s.letters ?? []).filter((x) => x.id !== a.letter); },
+  addProp(s, a) {
+    const map = own(s.maps, a.map, 'map'), kind = oneOf(a.kind, Object.keys(R.PROPS), 'thing');
+    map.props ??= {};
+    if (Object.keys(map.props).length >= 60) refuse('That map is full.');
+    const loot = lootOf(a), p = { id: id(), kind, size: 1, ...freeCell(map, int(a.x ?? Math.floor(map.cols / 2), 0, map.cols - 1), int(a.y ?? Math.floor(map.rows / 2), 0, map.rows - 1), 1), hidden: !!a.hidden, open: false, ...loot, full: loot };
+    map.props[p.id] = p;
+    return { prop: p.id };
+  },
+  updateProp(s, a) {
+    const { map, prop } = findProp(s, a.prop);
+    if ('hidden' in a) prop.hidden = !!a.hidden;
+    if ('open' in a) prop.open = !!a.open;
+    if ('x' in a) Object.assign(prop, { x: int(a.x, 0, map.cols - 1), y: int(a.y, 0, map.rows - 1) });
+    // full is what an adventure made from this map will have inside, even after the players emptied it.
+    if ('items' in a || 'gold' in a) { const loot = lootOf({ gold: prop.gold, items: prop.items, ...a }); Object.assign(prop, loot, { full: loot }); }
+  },
+  removeProp(s, a) { const { map, prop } = findProp(s, a.prop); delete map.props[prop.id]; },
   addMap(s, a) {
     if (Object.keys(s.maps).length >= 100) refuse('Delete an old map first.');
     const cols = int(a.cols, 5, 60, 'width'), rows = int(a.rows, 5, 60, 'height'), image = file(a.image ?? null);
@@ -331,6 +409,7 @@ const dmOnly = {
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
+      for (const { kind, x, y, hidden, gold, items } of list(scene.props ?? [], 60, 'things')) dmOnly.addProp(s, { map: mapId, kind, x, y, hidden, gold, items });
       return mapId;
     });
     made.forEach((m, i) => { s.maps[m].next = made[i + 1] ?? null; });
@@ -486,6 +565,7 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map'), tokens = Object.values(map.tokens).filter((t) => t.heroId || t.hp > 0);
     if (!tokens.length) refuse('Put some pieces on the map first.');
     s.requests = s.requests.filter((r) => r.key !== 'initiative');
+    s.resting = false;
     s.encounter = { mapId: map.id, order: [], turn: null, round: 1 };
     addTurns(s, tokens, srd);
   },
@@ -524,14 +604,15 @@ function story(scene, srd) {
   const list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That story has a problem with its ${what}.`));
   const rolls = list(scene?.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, srd), key: (keyLabel(q.key, srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
   const ideas = list(scene?.ideas ?? [], 20, 'ideas').map((x) => str(x, 300)).filter(Boolean);
-  return { mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene?.read ?? '', 2000), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
+  const letters = list(scene?.letters ?? [], 10, 'letters').map((x) => ({ title: str(x?.title ?? '', 80, 'title') || 'A letter', text: str(x?.text ?? '', 2000, 'letter') })).filter((x) => x.text);
+  return { letters, mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene?.read ?? '', 2000), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
 }
 
 /** The nearest spot to x, y where a piece `size` squares wide fits, clear of walls, doors and other pieces. */
 function freeCell(map, x, y, size) {
   const cells = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)]);
   const taken = new Set();
-  for (const t of Object.values(map.tokens)) for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) taken.add(`${t.x + i},${t.y + j}`);
+  for (const t of [...Object.values(map.tokens), ...Object.values(map.props ?? {})]) for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) taken.add(`${t.x + i},${t.y + j}`);
   // A big monster may only fit over a wall, so a second try allows that.
   for (const strict of [true, false]) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -576,10 +657,12 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
+    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
+      // What is inside stays a secret until somebody opens it.
+      props: Object.fromEntries(Object.values(map.props ?? {}).filter((p) => visible(map, p)).map((p) => [p.id, { id: p.id, kind: p.kind, size: p.size, x: p.x, y: p.y, open: p.open, ...(p.open && { gold: p.gold, items: p.items }) }])),
       tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),

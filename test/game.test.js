@@ -210,8 +210,17 @@ test('ready-made adventures import cleanly and can be played through', () => {
         assert.deepEqual([f.x, f.y], [adventure.scenes[n].monsters[i].x, adventure.scenes[n].monsters[i].y], `${where}: ${f.name} was moved`);
         for (let i2 = 0; i2 < f.size ** 2; i2++) assert.ok(reach.has(`${f.x + (i2 % f.size)},${f.y + Math.floor(i2 / f.size)}`), `${where}: ${f.name} is stuck`);
       });
+      const squares = Object.values(map.props).map((p, i) => {
+        const want = adventure.scenes[n].props[i];
+        assert.deepEqual([p.kind, p.x, p.y], [want.kind, want.x, want.y], `${where}: a ${p.kind} was moved`);
+        assert.ok(reach.has(`${p.x},${p.y}`) && !'D'.includes(at(p.x, p.y)), `${where}: nobody can get to the ${p.kind} at ${p.x},${p.y}`);
+        return `${p.x},${p.y}`;
+      });
+      assert.equal(new Set([...squares, `${map.start.x},${map.start.y}`]).size, squares.length + 1, where);
       assert.notEqual(R.fightLevel([level, level, level], foes.map((f) => monsters[f.monster].cr)).word, 'Too hard', where);
     });
+    assert.ok(maps.some((m) => Object.values(m.props).some((p) => p.items.some((g) => g.name === WORLDS[t.s.world].potion))), `${adventure.name}: something to heal with`);
+    assert.ok(maps.some((m) => m.scene.letters.length), `${adventure.name}: a letter`);
     assert.ok(!('scene' in viewFor(t.s, false).map) && !JSON.stringify(viewFor(t.s, false)).includes(adventure.scenes[0].notes.slice(0, 20)));
   }
 });
@@ -542,7 +551,8 @@ test('a home-made adventure comes back the same', () => {
   t.dm('paint', { map: a, layer: 'terrain', value: '#', cells: [0, 1, 2] });
   t.dm('addMonster', { map: a, monster: 'skeleton', count: 2, x: 4, y: 3 });
   t.dm('addMonster', { map: a, name: 'Dave', hp: 7, ac: 9, x: 1, y: 3, hidden: true });
-  const scene = { mood: 'storm', read: 'It beeps.', notes: 'It is Dave.', ideas: ['', 'A spoon floats by.'], rolls: [{ label: 'Listen', key: 'skill:perception', dc: 10, success: 'Beep', fail: 'Boop' }] };
+  t.dm('addProp', { map: a, kind: 'chest', x: 3, y: 3, gold: 9, items: [{ name: 'Med Patch', qty: 1 }], hidden: true });
+  const scene = { letters: [{ title: 'Note', text: 'Beep.' }], mood: 'storm', read: 'It beeps.', notes: 'It is Dave.', ideas: ['', 'A spoon floats by.'], rolls: [{ label: 'Listen', key: 'skill:perception', dc: 10, success: 'Beep', fail: 'Boop' }] };
   t.dm('updateScene', { map: a, scene, next: b, start: { x: 2, y: 2 } });
   assert.throws(() => t.dm('updateScene', { map: a, scene, next: a }), /itself/);
   assert.throws(() => t.dm('updateScene', { map: a, scene: { ...scene, rolls: [{ key: 'skill:nope' }] } }), Refused);
@@ -553,7 +563,90 @@ test('a home-made adventure comes back the same', () => {
   assert.equal(t2.s.world, 'space');
   assert.deepEqual([a2.scene, a2.terrain, a2.start, a2.next, b2.terrain], [old.scene, old.terrain, { x: 2, y: 2 }, b2.id, t.s.maps[b].terrain]);
   assert.deepEqual(pieces(a2), pieces(old));
+  const [chest] = Object.values(a2.props);
+  assert.deepEqual([chest.kind, chest.x, chest.y, chest.hidden, chest.open, chest.gold, chest.items], ['chest', 3, 3, true, false, 9, [{ name: 'Med Patch', qty: 1 }]]);
   assert.equal(pieces(a2)[0].base, 'Rusted Repair Bot');
+});
+
+test('a chest is opened from the next square, and what is inside goes to the heroes', () => {
+  const { t, h, map, heroToken } = fight(), h2 = t.kid('createHero', hero({ name: 'Leo' })).hero;
+  t.dm('addHeroes', { map });
+  t.dm('moveToken', { token: heroToken, x: 1, y: 1 });
+  const { prop } = t.dm('addProp', { map, kind: 'chest', x: 8, y: 1, gold: 7, items: [{ name: 'Silver key', qty: 2 }] }), box = () => t.s.maps[map].props[prop], seen = () => viewFor(t.s, false).map?.props[prop];
+  t.dm('showMap', { map: t.dm('addMap', { name: 'Elsewhere', cols: 5, rows: 5 }).map });
+  assert.throws(() => t.kid('openProp', { hero: h, prop }), /not on the map/, 'the players are looking at another map');
+  t.dm('showMap', { map });
+  assert.ok(seen() && !('gold' in seen()) && !JSON.stringify(viewFor(t.s, false)).includes('Silver key'), 'what is inside is a secret');
+  t.dm('updateProp', { prop, hidden: true });
+  assert.equal(seen(), undefined);
+  assert.throws(() => t.kid('openProp', { hero: h, prop }), /not on the map/);
+  t.dm('updateProp', { prop, hidden: false });
+  assert.throws(() => t.kid('openProp', { hero: h, prop }), /next to it/);
+  assert.throws(() => t.kid('takeLoot', { hero: h, prop, item: 'Silver key' }), /already took/, 'not before it is open');
+  assert.throws(() => t.kid('shareGold', { hero: h, prop }), /already shared/);
+  t.dm('moveToken', { token: heroToken, x: 7, y: 1 });
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: [18] });
+  t.kid('openProp', { hero: h, prop });
+  assert.deepEqual([box().open, box().by, seen().gold], [true, 'Mia', 7]);
+  const gold = () => [t.s.heroes[h].gold, t.s.heroes[h2].gold], before = gold();
+  t.kid('shareGold', { hero: h, prop });
+  assert.deepEqual(gold().map((g, i) => g - before[i]).sort(), [3, 4]);
+  assert.throws(() => t.kid('shareGold', { hero: h, prop }), /already shared/);
+  t.kid('takeLoot', { hero: h, prop, item: 'Silver key' });
+  t.kid('takeLoot', { hero: h2, prop, item: 'Silver key' });
+  assert.throws(() => t.kid('takeLoot', { hero: h2, prop, item: 'Silver key' }), /already took/);
+  assert.ok([h, h2].every((x) => t.s.heroes[x].gear.find((g) => g.name === 'Silver key').qty === 1));
+  assert.deepEqual([box().gold, box().items, box().full.gold], [0, [], 7], 'a saved adventure keeps it full');
+  for (const [type, a] of [['addProp', { map, kind: 'chest' }], ['updateProp', { prop, gold: 999 }], ['removeProp', { prop }], ['shortRest', {}], ['sendLetter', { text: 'hi' }]]) assert.throws(() => t.kid(type, a), /Only the Dungeon Master/);
+  assert.throws(() => t.dm('addProp', { map, kind: '__proto__' }), Refused);
+  assert.throws(() => t.dm('updateProp', { prop: '__proto__' }), Refused);
+  assert.throws(() => t.dm('addProp', { map, kind: 'chest', gold: -5 }), Refused);
+});
+
+test('a chest behind a wall is out of reach, and in a fight you wait for your turn', () => {
+  const { t, h, map, heroToken, goblin } = fight();
+  t.dm('showMap', { map });
+  t.dm('moveToken', { token: heroToken, x: 1, y: 1 });
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: [2, 12, 22, 32] });
+  const far = t.dm('addProp', { map, kind: 'chest', x: 3, y: 1 }).prop, near = t.dm('addProp', { map, kind: 'barrel', x: 1, y: 2 }).prop;
+  assert.throws(() => t.kid('openProp', { hero: h, prop: far }), /next to it/);
+  t.dm('startEncounter', { map, tokens: [heroToken, goblin] });
+  for (const r of [...t.s.requests]) t.kid('answer', { request: r.id, hero: h, dice: [1] });
+  if (t.s.encounter.turn === goblin) { assert.throws(() => t.kid('openProp', { hero: h, prop: near }), /your turn/); t.dm('endTurn'); }
+  t.kid('openProp', { hero: h, prop: near });
+  assert.ok(t.s.maps[map].props[near].open);
+});
+
+test('a short rest lets heroes roll their hit dice, and a letter reaches the players', () => {
+  const { t, h, map } = fight(), w = t.kid('createHero', hero({ name: 'Wren', class: 'warlock', skills: ['arcana', 'deception'], abilities: { str: 8, dex: 14, con: 13, int: 12, wis: 10, cha: 15 } })).hero;
+  t.dm('hp', { hero: h, delta: -8 });
+  assert.throws(() => t.kid('heal', { hero: h, heal: 'hit-die' }), Refused, 'only while resting');
+  t.dm('updateHero', { hero: w, patch: { slotsUsed: [1, 0, 0, 0, 0, 0, 0, 0, 0] } });
+  t.dm('shortRest');
+  assert.throws(() => t.dm('shortRest'), /already/);
+  assert.equal(t.s.heroes[w].slotsUsed[0], 0, 'a warlock gets magic back');
+  assert.ok(viewFor(t.s, false).resting);
+  const hp = t.s.heroes[h].hp;
+  t.kid('heal', { hero: h, heal: 'hit-die', total: 5 });
+  assert.equal(t.s.heroes[h].hp, hp + 6);
+  assert.throws(() => t.kid('heal', { hero: h, heal: 'hit-die', total: 5 }), Refused, 'one hit die at level 1');
+  t.dm('endRest');
+  t.dm('sendLetter', { title: 'Clue', text: 'Look up.' });
+  assert.deepEqual(viewFor(t.s, false).letters.map((x) => [x.title, x.text, x.heroIds]), [['Clue', 'Look up.', null]]);
+  assert.throws(() => t.dm('sendLetter', { title: 'Empty' }), Refused);
+  assert.throws(() => t.dm('sendLetter', { text: 'x', image: '../../state.json' }), Refused);
+  t.dm('deleteLetter', { letter: t.s.letters[0].id });
+  assert.equal(t.s.letters.length, 0);
+  t.dm('longRest');
+  t.dm('startEncounter', { map, tokens: Object.keys(t.s.maps[map].tokens) });
+  assert.throws(() => t.dm('shortRest'), /middle of a fight/);
+});
+
+test('ready-made treasure is a sensible size', () => {
+  const { finds, potion } = WORLDS.fantasy, at = (c) => R.treasure({ level: 2, heroes: 3, finds, potion }, () => c);
+  assert.deepEqual([at(0).gold, at(0.999).gold], [30, 60]);
+  assert.equal(at(0).items[1].name, 'Healing Potion');
+  assert.equal(at(0.999).items.length, 1);
 });
 
 test('campaigns wait on the shelf untouched', () => {

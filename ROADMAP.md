@@ -14,7 +14,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - A campaign is a list of scenes. Each scene holds a map, placed monsters, ready-to-send rolls with their outcomes, treasure, pictures or letters for the players, and notes.
 - Built, ready-made and imported campaigns use one file format, so any of them can be edited, copied and backed up.
 - Several campaigns can exist side by side, each with its own heroes and progress.
-- Still to come: treasure, pictures and letters to show the players, and picture maps in adventure files.
+- Still to come: picture maps, and pictures inside letters, in adventure files.
 - The format records which world it belongs to from the start (see 3).
 
 ## 3. Other worlds (built)
@@ -23,7 +23,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - First packs: standard fantasy (today's data), space exploration, cyberpunk, epic quest.
 - Packs shipped with the app use original names. Star Trek, Lord of the Rings and similar names stay in the family's own packs, outside this repository.
 - A world renames things and changes the colours. Every rule, number and rule description comes from the fantasy data.
-- Still to come: loading a family's own world from a file, painted portraits for the new worlds, and rule descriptions in each world's words.
+- Still to come: loading a family's own world from a file, and rule descriptions in each world's words.
 
 ## 4. Practice mode for the Dungeon Master
 
@@ -41,6 +41,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Done: background music that follows the story, or the Dungeon Master.
 - Done: a shared map for a tablet on the table (`/table`).
 - Done: fog that clears as heroes move.
+- Done: treasure and furniture on maps, letters to the players, and short rests.
 - Done: tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.
 
 - Search Open5e monsters.

@@ -22,6 +22,9 @@ export const LESSONS = {
   all_down: ['Losing is not the end', 'Losing a fight can be the best part of the story. The heroes wake up in a cell, lose their gear or owe someone a favour. Talk to the players if anyone is upset.'],
   won: ['After a fight', 'Ask the player who struck last how they did it. Then say what the heroes find. Give everyone a breather before the next scene.'],
   travel: ['Moving on', 'Ask what the heroes do on the way, or skip straight there. Both are fine. End a session just before something exciting, so everyone wants to come back.'],
+  treasure: ['Treasure', 'Describe it before you say what it is worth: something glints under the straw. Then let the players decide who gets what. That talk is part of the game, so do not rush it.'],
+  letter: ['Letters and clues', 'A letter lets the players find things out by themselves. Give them time to read it, and ask what they think it means. If they guess something better than your plan, use their idea.'],
+  short_rest: ['Short rest', 'This is an hour’s break: food, bandages and a chat. Each hero has one hit die for each level, and rolls it to get HP back. Spent dice come back after a long rest, which is a night’s sleep. Ask what the heroes talk about while they eat.'],
   end: ['Finishing well', 'Ask each player for their favourite moment. Their answers tell you what to put in next time.'],
 };
 

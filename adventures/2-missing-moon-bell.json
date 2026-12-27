@@ -79,6 +79,58 @@
         "The wind sounds like a bell for a moment, then stops.",
         "Biscuit the wolf wants to play fetch more than fight.",
         "They find a goblin mitten. It is very small."
+      ],
+      "props": [
+        {
+          "kind": "campfire",
+          "x": 16,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 11,
+          "y": 8,
+          "gold": 6,
+          "items": [
+            {
+              "name": "A sack of turnips",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "barrel",
+          "x": 18,
+          "y": 6,
+          "gold": 0,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "statue",
+          "x": 5,
+          "y": 11,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A small green gem",
+              "qty": 1
+            }
+          ],
+          "hidden": true
+        }
+      ],
+      "letters": [
+        {
+          "title": "A map drawn in mud",
+          "text": "Go past the bigg tree.\nOver the brige.\nIn the hole, down, down, down.\n\nDO NOT LOOSE THIS MAP.\nDO NOT SHOW IT TO HEROS.\n\nSined, Snagtooth (King)"
+        }
       ]
     },
     {
@@ -158,6 +210,74 @@
         "The goblin cook asks if anyone knows how to stop toast burning.",
         "A sleepy goblin mumbles: \"No, not the big spider dream again.\"",
         "On the wall is a rota: \"Bell guard. Bath night. Say sorry.\""
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 10,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "campfire",
+          "x": 12,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 8,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 19,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 22,
+          "y": 5,
+          "gold": 12,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "bed",
+          "x": 1,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 9,
+          "y": 12,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 22,
+          "y": 12,
+          "gold": 3,
+          "items": [
+            {
+              "name": "A crown made of spoons",
+              "qty": 1
+            }
+          ]
+        }
       ]
     },
     {
@@ -226,6 +346,52 @@
         "The bell hums when someone says something kind.",
         "King Snagtooth yawns. He has not slept for a week.",
         "A little goblin whispers: \"If the bell goes, will the bad dreams come back?\""
+      ],
+      "props": [
+        {
+          "kind": "chest",
+          "x": 9,
+          "y": 2,
+          "gold": 20,
+          "items": [
+            {
+              "name": "A sack of missing socks",
+              "qty": 1
+            },
+            {
+              "name": "A whistle only dogs can hear",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "bed",
+          "x": 11,
+          "y": 2,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 2,
+          "y": 7,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 17,
+          "y": 7,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "campfire",
+          "x": 9,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        }
       ]
     }
   ]

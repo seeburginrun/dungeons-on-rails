@@ -3,9 +3,12 @@
 
 /** For each world: names are key: name or [name, description]. Anything left out keeps its fantasy name. */
 export const WORLDS = {
-  fantasy: { name: 'Fantasy', about: 'Swords, spells and dragons.', story: 'a storybook fantasy world of villages, dungeons and dragons' },
+  fantasy: { name: 'Fantasy', about: 'Swords, spells and dragons.', story: 'a storybook fantasy world of villages, dungeons and dragons',
+    potion: 'Healing Potion', finds: ['A key with no label', 'Half a treasure map', 'A whistle only dogs can hear', 'A small green gem', 'A ring that is slightly too big', 'A lantern with a blue flame', 'A book of very bad jokes', 'A coil of silky rope', 'A pouch of glittery dust', 'A torch that never drips'] },
   space: {
-    name: 'Space', about: 'Starships, robots and strange planets.', story: 'a friendly space adventure with starships, robots and strange planets', plain: true,
+    name: 'Space', about: 'Starships, robots and strange planets.', story: 'a friendly space adventure with starships, robots and strange planets', plain: true, potion: 'Med Patch',
+    props: { chest: 'Cargo locker', barrel: 'Fuel drum', table: 'Screen table', campfire: 'Heat lamp', bookshelf: 'Computer rack', bed: 'Bunk', statue: 'Hologram', cart: 'Hover trolley' },
+    finds: ['A key card with no name', 'A small star gem', 'A power cell, still warm', 'A torch that hums', 'A pouch of moon dust', 'A memory chip marked "do not"', 'A coil of glowing cable', 'A book from Earth', 'A crystal that sings', 'Socks with rockets on'],
     classes: {
       barbarian: ['Heavy Lifter', 'Works the cargo decks. Gets angry, and gets even stronger.'], bard: ['Broadcaster', 'Every ship knows that voice. The signal does strange things.'], cleric: ['Medic', 'Patches up friends and zaps trouble.'],
       druid: ['Terraformer', 'Speaks to alien life, and can take its shape.'], fighter: ['Space Marine', 'Trained for anything. Never gives up.'], monk: ['Zero-G Fighter', 'So fast that weapons only get in the way.'],
@@ -33,7 +36,9 @@ export const WORLDS = {
     },
   },
   cyber: {
-    name: 'Neon City', about: 'Rain, rooftops, hackers and robots.', story: 'a bright, rainy future city full of hackers, robots and noodle stalls, with a sense of humour', plain: true,
+    name: 'Neon City', about: 'Rain, rooftops, hackers and robots.', story: 'a bright, rainy future city full of hackers, robots and noodle stalls, with a sense of humour', plain: true, potion: 'Med Patch',
+    props: { chest: 'Strongbox', barrel: 'Oil drum', table: 'Noodle table', campfire: 'Fire bin', bookshelf: 'Server rack', bed: 'Sofa bed', statue: 'Lucky cat', cart: 'Delivery cart' },
+    finds: ['A key card with no name', 'A pink gem, probably glass', 'A battery, half full', 'A torch with stickers on', 'A data chip marked "cats"', 'A coil of yellow cable', 'A book made of real paper', 'A pouch of arcade tokens', 'A crystal that glows to music', 'A coupon for free noodles'],
     classes: {
       barbarian: ['Street Brawler', 'Gets angry, and gets even stronger.'], bard: ['DJ', 'Drops a beat that bends minds.'], cleric: ['Street Doc', 'Fixes friends and fries baddies.'], druid: ['Bio-hacker', 'Rewrites nature, and sometimes turns into it.'], fighter: ['Bodyguard', 'Walks in first. Walks out last.'], monk: ['Parkour Fighter', 'Runs up walls and needs no weapon.'],
       paladin: ['Night Guardian', 'Made a promise to look after this street.'], ranger: ['Courier', 'Knows every rooftop, and never loses a trail.'], rogue: ['Cat Burglar', 'Opens every lock, then sends a thank-you note.'], sorcerer: ['Glitch', 'Something in the city’s power grid likes them.'], warlock: ['AI Whisperer', 'Made a deal with a very old program.'], wizard: ['Hacker', 'Learned every trick from a big, messy hard drive.'],
@@ -56,7 +61,9 @@ export const WORLDS = {
     },
   },
   epic: {
-    name: 'Epic Quest', about: 'Myths, giants and the fate of the world.', story: 'a grand, snowy myth of giants, old songs and the fate of the world, still fit for children',
+    name: 'Epic Quest', about: 'Myths, giants and the fate of the world.', story: 'a grand, snowy myth of giants, old songs and the fate of the world, still fit for children', potion: 'Healing Potion',
+    props: { cart: 'Sledge', bookshelf: 'Rune shelf', statue: 'Standing stone', table: 'Feast table' },
+    finds: ['A ring of plain iron', 'A gem with a snowflake inside', 'A key made of bone', 'A torch that burns blue', 'A pouch of warm ash', 'A rope of braided giant hair', 'A book of old songs', 'A crystal that never melts', 'A map of the stars', 'A wooden wolf, well loved'],
     classes: {
       barbarian: ['Stormblood', 'Thunder answers when they shout.'], bard: ['Saga-singer', 'Sings the old songs, and the songs wake up.'], cleric: ['Flame-keeper', 'Guards the last holy fire. It heals, and it burns.'], druid: ['Beast-walker', 'Wears the shape of wolf, bear or owl.'], fighter: ['Shield-bearer', 'Stands in the doorway, and does not move.'], monk: ['Wind-dancer', 'Trained on the mountain tops, with no weapon at all.'],
       paladin: ['Oath-knight', 'Made a promise that will be sung for ever.'], ranger: ['Pathfinder', 'Knows the ways through the wild.'], rogue: ['Shadow-foot', 'Stole a giant’s ring once. While he wore it.'], sorcerer: ['Star-born', 'A falling star landed in the cradle.'], warlock: ['Pact-maker', 'Struck a bargain with something under the ice.'], wizard: ['Rune-reader', 'Reads the letters carved before the world began.'],
@@ -79,7 +86,7 @@ const once = (make) => {
   return (table, world) => {
     if (!table || !WORLDS[world] || world === 'fantasy') return table;
     if (!kept.has(table)) kept.set(table, {});
-    return (kept.get(table)[world] ??= make(table, WORLDS[world]));
+    return (kept.get(table)[world] ??= make(table, WORLDS[world], world));
   };
 };
 /** The rules data with this world's names. */
@@ -89,18 +96,21 @@ export const dress = once((srd, w) => ({
   species: Object.fromEntries(Object.entries(rename(srd.species, w.species)).map(([k, x]) => [k, { ...x, kinds: rename(x.kinds, w.kinds) }])),
 }));
 /** The monster book for this world. Its own monsters are marked local. plain worlds use drawn faces, because the painted ones are fantasy. */
-export const dressMonsters = once((book, w) => Object.fromEntries(Object.entries(book).map(([k, m]) => {
-  const [name, about, icon] = w.monsters[k] ?? [];
-  return [k, name ? { ...m, name, about, icon: icon ?? m.icon, portrait: w.plain ? null : m.portrait, local: true } : m];
+export const dressMonsters = once((book, w, world) => Object.fromEntries(Object.entries(book).map(([k, m]) => {
+  const [name, about, icon] = w.monsters[k] ?? [], own = m.portraits?.[world];
+  return [k, name ? { ...m, name, about, icon: icon ?? m.icon, portrait: own ?? (w.plain ? null : m.portrait), local: true } : m];
 })));
+/** What the things on a map are called in this world. */
+export const propNames = (names, world) => ({ ...names, ...WORLDS[world]?.props });
 export const terrainNames = (names, world) => ({ ...names, ...WORLDS[world]?.terrain });
 
 /** Turns maps into an adventure file, in the order given. Heroes, fog that has been cleared and lost HP are left behind. */
 export function toAdventure(maps, { name, about, levels, world }) {
   return { format: 'dor-adventure', v: 1, world, name, about, levels, scenes: maps.map((m) => {
-    const { mood = null, read = '', notes = '', rolls = [], ideas = [] } = m.scene ?? {};
+    const { mood = null, read = '', notes = '', rolls = [], ideas = [], letters = [] } = m.scene ?? {};
     return {
-      name: m.name, mood, start: m.start ?? { x: 1, y: 1 }, fog: m.fogOn, map: Array.from({ length: m.rows }, (_, y) => m.terrain.slice(y * m.cols, (y + 1) * m.cols)), read, notes, rolls, ideas,
+      name: m.name, mood, start: m.start ?? { x: 1, y: 1 }, fog: m.fogOn, map: Array.from({ length: m.rows }, (_, y) => m.terrain.slice(y * m.cols, (y + 1) * m.cols)), read, notes, rolls, ideas, letters,
+      props: Object.values(m.props ?? {}).map((p) => ({ kind: p.kind, x: p.x, y: p.y, ...p.full, ...(p.hidden && { hidden: true }) })),
       monsters: Object.values(m.tokens).filter((t) => !t.heroId).map((t) => ({ ...(t.monster && { monster: t.monster }), name: t.base ?? t.name, ac: t.ac, hp: t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
     };
   }) };

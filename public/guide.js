@@ -1,5 +1,6 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ABILITIES, ACTIONS, NO_MOVE, parseDice, sees, walk } from './rules.js';
+import { ABILITIES, ACTIONS, heals, maxHp, NO_MOVE, parseDice, PROPS, sees, walk } from './rules.js';
+import { propNames } from './worlds.js';
 import { gap, standing } from './practice.js';
 
 const IDEAS = {
@@ -42,7 +43,7 @@ function monsterTurn(game, map, me, facts) {
  * learn (which lesson explains it),
  * text (advice), say (words to read out), button with do: [action, data], or go: { tab | dialog | pick | map }.
  */
-export function nextSteps(game, map, book) {
+export function nextSteps(game, map, book, srd) {
   const heroes = Object.values(game.heroes), e = game.encounter, name = (t) => game.heroes[t.heroId]?.name ?? t.name, steps = [];
   if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Open the address in the Party tab on each tablet, and make a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
   if (!map) return [{ learn: 'adventure', title: 'Pick an adventure', text: 'The story, maps and monsters come ready to play.', button: 'Pick an adventure', go: { dialog: 'adventures' } }];
@@ -66,6 +67,7 @@ export function nextSteps(game, map, book) {
   // A hero struck first.
   if (last?.who.heroId && ['attack', 'damage'].includes(last.kind) && map.tokens[last.target?.tokenId]?.hp > 0) steps.push({ learn: 'start_fight', title: `${last.who.name} attacked ${last.target.name}`, text: 'Time to fight back. Everyone rolls to see who goes first.', button: 'Start the fight', do: ['startEncounter', { map: map.id }] });
 
+  if (game.resting) steps.unshift({ learn: 'short_rest', title: 'The heroes are resting', text: 'Anyone who is hurt can roll hit dice on their own screen. Take your time.', say: 'You find a quiet corner, and share out something to eat.', button: 'The rest is over', do: ['endRest', {}] });
   if (map.id !== game.activeMap) return [...steps, { learn: 'map', title: `The players cannot see ${map.name} yet`, button: 'Show it to them', do: ['showMap', { map: map.id }] }];
   const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId), alive = foes.filter((t) => t.hp > 0), hidden = alive.filter((t) => t.hidden);
   if (!tokens.some((t) => t.heroId)) return [...steps, { learn: 'place', title: 'Put the heroes on the map', button: 'Add heroes', do: ['addHeroes', { map: map.id, ...map.start }] }];
@@ -73,11 +75,21 @@ export function nextSteps(game, map, book) {
   // shortcut: a roll counts as used while it is in the last 100 rolls; store it on the scene if long sessions repeat suggestions.
   const used = new Set([...game.rolls.map((r) => r.label), ...game.requests.map((q) => q.label)]), roll = map.scene?.rolls.find((q) => !used.has(q.label));
   if (roll) steps.push({ learn: 'roll', title: 'Give them something to try', text: `If it fits what they are doing: ${roll.label}.`, button: `Ask: ${roll.label}`, do: ['askRoll', { ...roll, heroIds: tokens.filter((t) => t.heroId).map((t) => t.heroId) }] });
+  const note = map.scene?.letters?.find((l) => !(game.letters ?? []).some((x) => x.title === l.title));
+  if (note && !roll) steps.push({ learn: 'letter', title: 'Hand them something to read', text: `When it fits the story: ${note.title}.`, button: `Send: ${note.title}`, do: ['sendLetter', note] });
+  const props = Object.values(map.props ?? {}), full = (p) => p.gold > 0 || p.items.length > 0, what = (p) => propNames(PROPS, game.world)[p.kind].toLowerCase(), found = props.find((p) => p.open && full(p)), shut = props.find((p) => !p.open && !p.hidden && full(p));
+  const loot = found && ({ learn: 'treasure', title: `${found.by ? `${found.by} opened the` : 'The open'} ${what(found)}`, say: `Inside you find ${list([...(found.gold ? [`${found.gold} gold`] : []), ...found.items.map((g) => g.name)])}.`, text: 'The players press it to take things.', ...(found.gold ? { button: 'Share the gold', do: ['shareGold', { prop: found.id }] } : { button: 'Show me', go: { pick: found.id } }) });
+  if (found?.gold) steps.push(loot);
   if (alive.length) steps.push({ learn: 'trouble', title: hidden.length === alive.length ? 'Something is hiding' : 'Trouble ahead', text: `${list([...new Set(alive.map((t) => t.base ?? t.name))])}${hidden.length ? `. ${hidden.length} still hidden from the players` : ''}. Start when they meet. Talking or sneaking past counts too.`, button: 'Start the fight', do: ['startEncounter', { map: map.id }] });
   const next = game.maps[map.next];
+  if (!alive.length && shut) steps.push({ learn: 'treasure', title: `There is a ${what(shut)} here`, text: 'Point it out, and ask who goes to look. A player opens it by standing next to it and pressing it.', button: 'Open it for them', do: ['openProp', { prop: shut.id }] });
+  const tired = srd && !game.resting && foes.length > 0 && !alive.length && heroes.some((h) => h.hp > 0 && h.hp <= maxHp(h, srd) / 2 && heals(h, srd, true)[0].left > 0) && { learn: 'short_rest', title: 'Somebody needs a breather', text: 'A short rest is an hour. Hurt heroes roll dice to get HP back.', button: 'Take a short rest', do: ['shortRest', {}] };
+  if (tired) steps.push(tired);
   // A scene that began with monsters is over when they are gone. One without them is over once the story is told.
   if (!alive.length && !roll && (map.told || !map.scene?.read)) steps.push(next ? { learn: 'travel', title: `Travel to ${next.name}`, say: 'You catch your breath, pack your bags and set off.', button: `Go to ${next.name}`, do: ['showMap', { map: next.id }], go: { map: next.id } } : { learn: 'end', title: 'You made it to the end', text: map.scene ? 'The reward is in Only for you. Ask everyone for their favourite moment, then give the heroes a long rest.' : 'Ask everyone for their favourite moment, or pick a new adventure.', button: 'Pick an adventure', go: { dialog: 'adventures' } });
   else if (next && alive.length) steps.push({ title: 'Did they get past without a fight?', button: `Go to ${next.name}`, do: ['showMap', { map: next.id }], go: { map: next.id } });
+  // Things nobody wants must not hold up the story, so they come last.
+  if (loot && !found.gold) steps.push(loot);
   return steps;
 }
 

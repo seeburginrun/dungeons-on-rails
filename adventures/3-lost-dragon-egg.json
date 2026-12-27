@@ -67,6 +67,58 @@
         "The dragon paces above them, asking if they are there yet.",
         "Dunk has a collection of shiny spoons and wants to show someone.",
         "There are cart tracks in the mud, and a dropped black glove."
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 16,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "campfire",
+          "x": 17,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bed",
+          "x": 19,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 21,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 21,
+          "y": 4,
+          "gold": 30,
+          "items": [
+            {
+              "name": "One shiny button",
+              "qty": 1
+            },
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "letters": [
+        {
+          "title": "The wizard’s letter",
+          "text": "Dear friends,\n\nThe egg must stay warm. It must NOT be shaken, sung to, or read frightening stories.\n\nIf it starts to hum, you have about an hour. If it starts to hiccup, you have about a minute.\n\nPlease hurry."
+        }
       ]
     },
     {
@@ -141,6 +193,59 @@
         "The peeping gets louder when they walk the right way.",
         "The azer is hammering out a tiny suit of armour, just the right size for a baby dragon.",
         "The floor shakes. Something fell into the lava behind them."
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 17,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 24,
+          "y": 2,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "statue",
+          "x": 23,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 5,
+          "y": 7,
+          "gold": 40,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A hammer that is always warm",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "cart",
+          "x": 13,
+          "y": 14,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "campfire",
+          "x": 1,
+          "y": 14,
+          "gold": 0,
+          "items": []
+        }
       ]
     },
     {
@@ -216,6 +321,52 @@
         "The egg rocks. A tiny claw pokes out.",
         "A hobgoblin mutters: \"I wanted to be a baker.\"",
         "Captain Vask tells everyone about his evil plan. It takes a whole minute."
+      ],
+      "props": [
+        {
+          "kind": "chest",
+          "x": 20,
+          "y": 14,
+          "gold": 150,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "Orders with a dragon seal",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "bookshelf",
+          "x": 6,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 20,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 6,
+          "y": 13,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 20,
+          "y": 8,
+          "gold": 0,
+          "items": []
+        }
       ]
     }
   ]

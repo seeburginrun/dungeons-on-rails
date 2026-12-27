@@ -78,6 +78,53 @@
         "A wave leaves a boot on the sand. There is a very small octopus living in it.",
         "One of the boats blows its horn. It sounds closer.",
         "The lighthouse door is open, and it swings in the wind."
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 11,
+          "y": 6,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A bucket of fish",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "cart",
+          "x": 4,
+          "y": 10,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "chest",
+          "x": 22,
+          "y": 7,
+          "gold": 15,
+          "items": [
+            {
+              "name": "A pearl the size of a pea",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "campfire",
+          "x": 15,
+          "y": 11,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 20,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        }
       ]
     },
     {
@@ -153,6 +200,78 @@
         "Old Wick mumbles in his sleep. He is telling someone where the biscuits are.",
         "A boat scrapes against a rock outside. There is not much time.",
         "There is a second, tiny bed on the lamp shelf, with a tiny pillow."
+      ],
+      "props": [
+        {
+          "kind": "table",
+          "x": 9,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 13,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "barrel",
+          "x": 16,
+          "y": 1,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A jug of lamp oil",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "barrel",
+          "x": 18,
+          "y": 4,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bed",
+          "x": 17,
+          "y": 13,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A very small nightcap",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "chest",
+          "x": 7,
+          "y": 15,
+          "gold": 25,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "bed",
+          "x": 1,
+          "y": 10,
+          "gold": 0,
+          "items": []
+        }
+      ],
+      "letters": [
+        {
+          "title": "Page from Old Wick’s logbook",
+          "text": "Monday: lamp lit. Quiet night.\nTuesday: lamp lit. Something giggled.\nWednesday: lamp lit. My tea was stirred the wrong way.\nThursday: so sleepy. Glitter on my pillow. Who put"
+        }
       ]
     }
   ]

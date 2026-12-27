@@ -7,7 +7,8 @@ const refuse = (msg) => { throw new Refused(msg); };
 
 export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, requests: [], rolls: [], encounter: null, notes: '' });
 
-const id = () => randomUUID().slice(0, 8);
+// The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
+const id = () => `i${randomUUID().slice(0, 8)}`;
 const rollDie = (sides) => randomInt(1, sides + 1);
 
 // Input checks. Everything a tablet sends goes through one of these.

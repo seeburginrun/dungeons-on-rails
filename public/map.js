@@ -17,7 +17,7 @@ function draw(canvas, map, dm, wet, layer) {
     if (c === '0') continue;
     g.fillStyle = css(GROUND[c]);
     g.fillRect(x, y, CELL, CELL);
-    if (c === '#') { g.fillStyle = css('--map-wall-top'); g.fillRect(x, y, CELL, CELL * 0.62); }
+    if (c === '#') { g.fillStyle = css('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
     if (c === 'D') { g.fillStyle = css('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
     if (c === 't') { g.fillStyle = css('--map-tree'); g.beginPath(); g.arc(x + CELL / 2, y + CELL / 2, CELL * 0.42, 0, 7); g.fill(); }
   }

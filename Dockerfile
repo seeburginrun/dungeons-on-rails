@@ -2,6 +2,7 @@ FROM node:24-alpine
 LABEL org.opencontainers.image.source=https://github.com/seeburginrun/questboard
 WORKDIR /app
 COPY package.json server.js game.js monsters.json ./
+COPY adventures ./adventures
 COPY public ./public
 COPY licences ./licences
 ENV QUESTBOARD_DATA=/data PORT=8770

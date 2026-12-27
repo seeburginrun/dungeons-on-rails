@@ -263,6 +263,25 @@ const dmOnly = {
     s.activeMap ??= map.id;
     return { map: map.id };
   },
+  /** Adds every scene of an adventure file as a map with its monsters. Existing maps are left alone. */
+  importAdventure(s, a, ctx) {
+    const adv = a.adventure, list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That adventure has a problem with its ${what}.`));
+    if (adv?.format !== 'questboard-adventure' || adv.v !== 1) refuse('That is not a Questboard adventure file.');
+    oneOf(adv.world, ['fantasy'], 'world');
+    const made = list(adv.scenes, 20, 'scenes').map((scene) => {
+      const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;
+      if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
+      const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true }), map = s.maps[mapId];
+      const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
+      const rolls = list(scene.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, ctx.srd), key: (keyLabel(q.key, ctx.srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
+      Object.assign(map, { terrain: rows.join(''), start, scene: { read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
+      // The kids can see where they come in.
+      map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
+      for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
+      return mapId;
+    });
+    return { map: made[0] ?? refuse('That adventure has no scenes.') };
+  },
   updateMap(s, a) {
     const map = own(s.maps, a.map, 'map');
     if ('name' in a) map.name = name(a.name);

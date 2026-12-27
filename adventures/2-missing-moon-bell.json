@@ -1,0 +1,214 @@
+{
+  "format": "questboard-adventure",
+  "v": 1,
+  "world": "fantasy",
+  "name": "The Missing Moon Bell",
+  "about": "Goblins have stolen the bell that keeps the village safe at night. Three maps, two or three evenings.",
+  "levels": "Level 1",
+  "scenes": [
+    {
+      "name": "Whispering Wood",
+      "start": {
+        "x": 1,
+        "y": 8
+      },
+      "map": [
+        "ggggggggggggggwwgggggggg",
+        "gggtgggtggggggwwggggtggg",
+        "ggggggggggtgggwwgggggggg",
+        "tgggggggggggtgwwggtgggtg",
+        "ggggtgggggggggwwgggggggg",
+        "ggtgggtgdddddddddddddddd",
+        "ggggggggdddddddddddddddd",
+        "ddddddddddggggwwgggggggg",
+        "ddddddddddggggwwgggggggt",
+        "gggggggggggtggwwggtggtgg",
+        "ggggggggggggggwwgggggggg",
+        "gggtgggggtggggwwgggggggg",
+        "ggggggtgggggggwwgggtgggg",
+        "gtggggggggggtgwwggggggtg",
+        "gggggtggggggggwwgtgggggg",
+        "ggggggggggggggwwgggggggg"
+      ],
+      "read": "Every night the Moon Bell rings over Little Hollow, and every night the bad dreams stay away. Last night it did not ring. Small muddy footprints lead into the wood. The trees seem to whisper as you walk by.",
+      "notes": "The goblins guard the bridge. The wolf is their pet, called Biscuit, and it is hidden in the trees until the fight starts.\nThe goblins can be tricked, bribed with food or frightened away.\nOne of them drops a map that shows the burrow.",
+      "rolls": [
+        {
+          "label": "Follow the footprints",
+          "key": "skill:survival",
+          "dc": 10,
+          "success": "Three goblins came this way, dragging something very heavy.",
+          "fail": "You follow the prints in a big circle and find your own."
+        },
+        {
+          "label": "Spot the ambush",
+          "key": "skill:perception",
+          "dc": 12,
+          "success": "Two pointy ears are sticking up behind a tree!",
+          "fail": "What a peaceful wood. Suspiciously peaceful."
+        },
+        {
+          "label": "Trick the goblins",
+          "key": "skill:deception",
+          "dc": 13,
+          "success": "\"The boss wants us back? Oh no!\" The goblins run off to check.",
+          "fail": "\"Nice try,\" says the goblin. \"I invented that trick.\""
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "goblin-minion",
+          "x": 13,
+          "y": 4
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 16,
+          "y": 7
+        },
+        {
+          "monster": "wolf",
+          "x": 18,
+          "y": 4,
+          "name": "Biscuit the wolf",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "name": "The Goblin Burrow",
+      "start": {
+        "x": 1,
+        "y": 7
+      },
+      "map": [
+        "########################",
+        "##########ddd###########",
+        "##########ddd###########",
+        "###########D############",
+        "########ddddddd#########",
+        "########ddddddd###ddddd#",
+        "ddddd###ddddddd###ddddd#",
+        "dddddddddddddddddDddddd#",
+        "ddddd###ddddddd###ddddd#",
+        "########ddddddd###ddddd#",
+        "########ddddddd#####D###",
+        "###########D########D###",
+        "#########dddddd###ddddd#",
+        "#########dddwwd###ddddd#",
+        "#########dddwwd###ddddd#",
+        "########################"
+      ],
+      "read": "The burrow smells of old socks and burnt toast. Wobbly drawings of the bell cover the walls. Somewhere ahead, a goblin is singing, badly.",
+      "notes": "The middle room is the goblin kitchen. The north cupboard holds 12 gold and a healing potion.\nThe south room is a muddy bath. Anyone who falls in is slippery for the rest of the day.\nThe far door leads down to the bell.",
+      "rolls": [
+        {
+          "label": "Sneak past the kitchen",
+          "key": "skill:stealth",
+          "dc": 12,
+          "success": "You tiptoe past while the goblin sings the loud bit.",
+          "fail": "You step on a squeaky toy. The singing stops."
+        },
+        {
+          "label": "Open the locked cupboard",
+          "key": "skill:sleight-of-hand",
+          "dc": 12,
+          "success": "Click! Inside are 12 gold coins and a red, bubbling potion.",
+          "fail": "The lock blows a raspberry at you. It must be magic."
+        },
+        {
+          "label": "Read the drawings",
+          "key": "skill:investigation",
+          "dc": 10,
+          "success": "The goblins took the bell because they have bad dreams too.",
+          "fail": "It is either a bell or a very big hat."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "goblin-warrior",
+          "x": 10,
+          "y": 6
+        },
+        {
+          "monster": "goblin-warrior",
+          "x": 13,
+          "y": 9
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 20,
+          "y": 6
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 20,
+          "y": 13,
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "name": "The Bell Chamber",
+      "start": {
+        "x": 10,
+        "y": 13
+      },
+      "map": [
+        "####################",
+        "####################",
+        "##wwwfffddddfffwww##",
+        "##wwwfffddddfffwww##",
+        "##wwwfffddddfffwww##",
+        "##ffffffffffffffff##",
+        "##fff#ffffffff#fff##",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "##fff#ffffffff#fff##",
+        "##ffffffffffffffff##",
+        "#########DD#########",
+        "########ffff########",
+        "########ffff########",
+        "########ffff########"
+      ],
+      "read": "Moonlight falls through a hole in the roof onto the great silver bell. On top of it sits a goblin in a paper crown. \"It is OUR bell now!\" shouts King Snagtooth. \"Finders keepers!\"",
+      "notes": "King Snagtooth stops fighting when he is badly hurt.\nThe real reason: goblins get bad dreams too. If the heroes offer to share the bell, or to ring it louder, he gives it back.\nReward: 50 gold from the village, and a tiny silver bell that glows when danger is near.",
+      "rolls": [
+        {
+          "label": "Talk to King Snagtooth",
+          "key": "skill:persuasion",
+          "dc": 14,
+          "success": "The king sniffs. \"You would really share it?\" He takes off his crown.",
+          "fail": "\"Boring!\" yells the king. \"Guards! Tickle them!\""
+        },
+        {
+          "label": "Ring the bell",
+          "key": "ability:str",
+          "dc": 13,
+          "success": "BONG! Everyone feels calm and brave. Heal 5 HP.",
+          "fail": "Bonk. That was your head."
+        },
+        {
+          "label": "Swing on the bell rope",
+          "key": "skill:athletics",
+          "dc": 12,
+          "success": "You fly across the room and land behind the king!",
+          "fail": "You swing out. You swing back. You are still where you started."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "goblin-boss",
+          "x": 10,
+          "y": 3,
+          "name": "King Snagtooth"
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 6,
+          "y": 5
+        }
+      ]
+    }
+  ]
+}

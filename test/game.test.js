@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { act, newState, viewFor } from '../game.js';
+import { act, newState, Refused, viewFor } from '../game.js';
 import * as R from '../public/rules.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -188,6 +188,37 @@ test('fight difficulty follows the rules table', () => {
   const words = [1, 2, 3, 4, 5].map((n) => R.fightLevel([1, 1], Array(n).fill(0.25)).word);
   assert.deepEqual(words, ['Easy', 'Easy', 'Medium', 'Hard', 'Too hard']);
   for (const m of Object.values(monsters)) assert.ok(R.fightLevel([1], [m.cr]).xp > 0, m.name);
+});
+
+const adventures = readdirSync(new URL('../adventures/', import.meta.url)).map((f) => load(`../adventures/${f}`));
+
+test('ready-made adventures import cleanly and can be played through', () => {
+  for (const adventure of adventures) {
+    const t = table(), level = Number(adventure.levels.match(/\d+/)[0]);
+    t.dm('importAdventure', { adventure });
+    const maps = Object.values(t.s.maps);
+    assert.equal(maps.length, adventure.scenes.length);
+    maps.forEach((map, n) => {
+      const where = `${adventure.name}, ${map.name}`, foes = Object.values(map.tokens), at = (x, y) => map.terrain[y * map.cols + x];
+      // Walk from the start over everything but walls, water and lava.
+      const reach = new Set([`${map.start.x},${map.start.y}`]);
+      for (const c of reach) { const [x, y] = c.split(',').map(Number); for (const [i, j] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (i >= 0 && j >= 0 && i < map.cols && j < map.rows && !'#wl0'.includes(at(i, j))) reach.add(`${i},${j}`); }
+      foes.forEach((f, i) => {
+        assert.deepEqual([f.x, f.y], [adventure.scenes[n].monsters[i].x, adventure.scenes[n].monsters[i].y], `${where}: ${f.name} was moved`);
+        for (let i2 = 0; i2 < f.size ** 2; i2++) assert.ok(reach.has(`${f.x + (i2 % f.size)},${f.y + Math.floor(i2 / f.size)}`), `${where}: ${f.name} is stuck`);
+      });
+      assert.notEqual(R.fightLevel([level, level, level], foes.map((f) => monsters[f.monster].cr)).word, 'Too hard', where);
+    });
+    assert.ok(!('scene' in viewFor(t.s, false).map) && !JSON.stringify(viewFor(t.s, false)).includes(adventure.scenes[0].notes.slice(0, 20)));
+  }
+});
+
+test('a broken adventure adds nothing', () => {
+  const t = table(), good = adventures[0], scene = good.scenes[0];
+  const bad = [null, {}, { ...good, v: 2 }, { ...good, world: 'mars' }, { ...good, scenes: [] }, ...[{ map: ['ff', 'f'] }, { map: ['?????', '?????', '?????', '?????', '?????'] }, { start: {} }, { rolls: [{ label: 'x', key: 'skill:juggling' }] }, { monsters: [{ monster: 'nope', x: 1, y: 1 }] }].map((p) => ({ ...good, scenes: [scene, { ...scene, ...p }] }))];
+  for (const adventure of bad) assert.throws(() => t.dm('importAdventure', { adventure }), { constructor: Refused });
+  assert.throws(() => t.kid('importAdventure', { adventure: good }), /Only the Dungeon Master/);
+  assert.equal(Object.keys(t.s.maps).length, 0);
 });
 
 test('junk input is refused, not stored', () => {

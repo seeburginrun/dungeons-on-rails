@@ -29,6 +29,22 @@ Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero'
 
 Before a fight, the **Table** tab shows how hard it is for the heroes on the map.
 
+## Adventures
+
+Select **Adventures** on the Dungeon Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
+
+An adventure is a JSON file. The ones in [adventures](adventures) are original to Questboard and show the whole format. Each `map` row is a line of letters:
+
+| Letter | Ground | Letter | Ground |
+| --- | --- | --- | --- |
+| `f` | Floor | `#` | Wall |
+| `g` | Grass | `D` | Door |
+| `d` | Dirt | `t` | Tree |
+| `w` | Water | `0` | Nothing |
+| `l` | Lava | | |
+
+Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.

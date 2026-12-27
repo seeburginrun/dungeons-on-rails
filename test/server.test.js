@@ -16,6 +16,7 @@ test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, as
 
   assert.equal((await post('/api/action', { type: 'addMap', name: 'x', cols: 5, rows: 5 })).status, 400);
   assert.equal((await fetch(`${base}/api/monsters`)).status, 403);
+  assert.equal((await fetch(`${base}/api/adventures`)).status, 403);
   assert.equal((await fetch(`${base}/api/action`, { method: 'POST', body: '{}' })).status, 415);
   const cookie = (await post('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0];
   assert.equal((await post('/api/action', { type: 'addMap', name: 'Cave', cols: 5, rows: 5 }, cookie)).status, 200);

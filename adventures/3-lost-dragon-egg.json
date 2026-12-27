@@ -1,0 +1,204 @@
+{
+  "format": "questboard-adventure",
+  "v": 1,
+  "world": "fantasy",
+  "name": "The Lost Dragon Egg",
+  "about": "A dragon asks for help, politely. Lava, a stolen egg and a hard last fight. Three maps, three evenings.",
+  "levels": "Level 3",
+  "scenes": [
+    {
+      "name": "The Toll Bridge",
+      "start": {
+        "x": 1,
+        "y": 7
+      },
+      "map": [
+        "ggggggggggwwwwgggggggggg",
+        "ggggggggggwwwwggtggggggg",
+        "gggggggtggwwwwgggg#####g",
+        "ggtgggggggwwwwgggg#fff#g",
+        "gggggtggggwwwwgggg#fff#g",
+        "ggggggggggwwwwgggg##D##g",
+        "ggggggggggwwwwgggggggggg",
+        "ddddddddddffffdddddddddd",
+        "ddddddddddffffdddddddddd",
+        "ggggggggggwwwwgggggggggg",
+        "ggggggggtgwwwwggggggggtg",
+        "gggtggggggwwwwggtggggggg",
+        "ggggggtgggwwwwgggggtgggg",
+        "gtggggggggwwwwgggggggggg",
+        "ggggggggggwwwwgggggggggg"
+      ],
+      "read": "A copper dragon as big as a barn blocks the road, looking worried. \"Someone has taken my egg,\" she says. \"They went over the bridge, to the fire caves. I am too big to follow. Please hurry. It hatches tonight.\"",
+      "notes": "Dunk the ogre charges one shiny thing each to cross. He is bored and lonely more than mean.\nHe saw the thieves: hobgoblins with a covered cart.\nHe can be paid, beaten in an arm wrestle, out-riddled or fought.",
+      "rolls": [
+        {
+          "label": "Arm wrestle Dunk",
+          "key": "skill:athletics",
+          "dc": 15,
+          "success": "THUMP! Dunk stares at his hand. \"Best day ever,\" he says.",
+          "fail": "THUMP! You now know what a pancake feels like."
+        },
+        {
+          "label": "Tell Dunk a riddle",
+          "key": "ability:int",
+          "dc": 13,
+          "success": "Dunk thinks so hard that he sits down. You can walk right past.",
+          "fail": "\"Is it a potato?\" It was a potato."
+        },
+        {
+          "label": "Cross the river another way",
+          "key": "skill:survival",
+          "dc": 13,
+          "success": "You find stepping stones hidden under the water.",
+          "fail": "You find a fish. It is in your boot."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "ogre",
+          "x": 15,
+          "y": 7,
+          "name": "Dunk the ogre"
+        }
+      ]
+    },
+    {
+      "name": "The Fire Caves",
+      "start": {
+        "x": 1,
+        "y": 13
+      },
+      "map": [
+        "##########################",
+        "##########################",
+        "################ddddddddd#",
+        "#####dddddddd###ddddddddd#",
+        "#####dddllldd###ddlldlldd#",
+        "#####dddllldddddddlldlldd#",
+        "####ddddllldddddddlldlldd#",
+        "####ddddddddd###ddddddddd#",
+        "####ddddddddd###ddddddddd#",
+        "####ddd#########ddddddddd#",
+        "####ddd#############dd####",
+        "####ddd#############DD####",
+        "ddddddd#####dddlldddddddd#",
+        "dddddd######dddlldddddddd#",
+        "dddddd######ddddddddddddd#",
+        "##########################"
+      ],
+      "read": "Hot wind rolls out of the cave. Rivers of lava light the walls orange. Cart tracks run along the edge, and far away something small goes \"peep\".",
+      "notes": "Touching lava does 2d10 fire damage. Tell the players that before they walk near it.\nThe azer is a fire smith. It attacks only if someone touches its forge, or it can be won over with a good joke.\nThe mephits love pushing things into lava.",
+      "rolls": [
+        {
+          "label": "Jump over the lava",
+          "key": "skill:athletics",
+          "dc": 13,
+          "success": "You sail over with warm toes.",
+          "fail": "You just make it, but your cloak is on fire. Take 1d6 fire damage."
+        },
+        {
+          "label": "Stand the heat",
+          "key": "save:con",
+          "dc": 12,
+          "success": "It is no worse than a hot bath.",
+          "fail": "You feel dizzy. Your next roll has disadvantage."
+        },
+        {
+          "label": "Read the cart tracks",
+          "key": "skill:investigation",
+          "dc": 12,
+          "success": "Three hobgoblins. One wears heavy armour and walks at the front.",
+          "fail": "The tracks go somewhere. Probably forwards."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "magma-mephit",
+          "x": 7,
+          "y": 3
+        },
+        {
+          "monster": "magma-mephit",
+          "x": 12,
+          "y": 8,
+          "hidden": true
+        },
+        {
+          "monster": "azer-sentinel",
+          "x": 24,
+          "y": 5
+        }
+      ]
+    },
+    {
+      "name": "The Hatching",
+      "start": {
+        "x": 2,
+        "y": 8
+      },
+      "map": [
+        "########################",
+        "########################",
+        "#####ddddddddddddddddd##",
+        "#####ddddddddddddddddd##",
+        "#####dd#ddddddddddd#dd##",
+        "#####dddddlllllllddddd##",
+        "#####dddddlllllllddddd##",
+        "ddddddddddllfffllddddd##",
+        "ddddddddddfffffffddddd##",
+        "ddddddddddllfffllddddd##",
+        "#####dddddlllllllddddd##",
+        "#####dddddlllllllddddd##",
+        "#####dd#ddddddddddd#dd##",
+        "#####ddddddddddddddddd##",
+        "#####ddddddddddddddddd##",
+        "########################",
+        "########################"
+      ],
+      "read": "In the middle of a lake of lava, on a tiny stone island, the egg glows like a sunset. A crack runs down its side. \"Stop them!\" shouts a hobgoblin in black armour. \"That dragon will be MINE!\"",
+      "notes": "This fight is hard on purpose. Let the players rest first.\nAfter round 3, the egg hatches. The baby copies the first hero it sees.\nIf the heroes are losing, the mother breaks through the roof.\nReward: 200 gold each, and a dragon scale that protects against fire once.",
+      "rolls": [
+        {
+          "label": "Carry the egg safely",
+          "key": "skill:sleight-of-hand",
+          "dc": 13,
+          "success": "Gently, gently. The egg purrs in your arms.",
+          "fail": "It slips! You catch it with your knees."
+        },
+        {
+          "label": "Calm the baby dragon",
+          "key": "skill:animal-handling",
+          "dc": 12,
+          "success": "It climbs onto your shoulder and sneezes a tiny spark.",
+          "fail": "It bites your nose. That means hello."
+        },
+        {
+          "label": "Scare the hobgoblins",
+          "key": "skill:intimidation",
+          "dc": 15,
+          "success": "\"Nobody said there would be heroes!\" One of them drops his sword.",
+          "fail": "The captain laughs. It is a very good evil laugh."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "hobgoblin-captain",
+          "x": 18,
+          "y": 8,
+          "name": "Captain Vask"
+        },
+        {
+          "monster": "hobgoblin-warrior",
+          "x": 13,
+          "y": 3
+        },
+        {
+          "monster": "hobgoblin-warrior",
+          "x": 13,
+          "y": 13
+        }
+      ]
+    }
+  ]
+}

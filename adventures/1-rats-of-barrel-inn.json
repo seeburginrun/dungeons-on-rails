@@ -1,0 +1,84 @@
+{
+  "format": "questboard-adventure",
+  "v": 1,
+  "world": "fantasy",
+  "name": "The Rats of Barrel Inn",
+  "about": "One cellar, one short fight and a hungry secret. A good first game, about an hour.",
+  "levels": "Level 1",
+  "scenes": [
+    {
+      "name": "The Cellar",
+      "start": {
+        "x": 2,
+        "y": 2
+      },
+      "map": [
+        "##################",
+        "#fffff#ffffffffff#",
+        "#fffff#ffffffffff#",
+        "#fffffDff#fff#fff#",
+        "#fffff#ff#fff#fff#",
+        "###D###ffffffffff#",
+        "#fffff#ffffffffff#",
+        "#fffff######D#####",
+        "#fffff#dddddddddd#",
+        "#fffff#dddddddwww#",
+        "#fffff#dddddddwww#",
+        "##################"
+      ],
+      "read": "Marta the innkeeper holds up a lantern. \"Something is eating my cheese,\" she whispers. \"All of it. Even the smelly one.\" The cellar steps creak. Below, something squeaks. Then a lot of things squeak.",
+      "notes": "The rats are not bad, only hungry. They dug in from the old drain at the bottom of the map.\nThe swarm hides behind the south door. Move it out if the first fight is too easy.\nKind heroes can lead the rats away with cheese. Count that as winning.\nReward: 10 gold and free pies for life.",
+      "rolls": [
+        {
+          "label": "Listen at the door",
+          "key": "skill:perception",
+          "dc": 10,
+          "success": "You hear scratching behind the south door. There are more of them!",
+          "fail": "All you can hear is your own tummy rumbling."
+        },
+        {
+          "label": "Make friends with a rat",
+          "key": "skill:animal-handling",
+          "dc": 13,
+          "success": "The rat sniffs your hand, takes the cheese and sits on your boot.",
+          "fail": "The rat takes the cheese and runs. Rude."
+        },
+        {
+          "label": "Climb over the barrels",
+          "key": "skill:acrobatics",
+          "dc": 10,
+          "success": "You hop from barrel to barrel like a cat.",
+          "fail": "A barrel rolls. You land in a puddle of apple juice."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "giant-rat",
+          "x": 9,
+          "y": 1
+        },
+        {
+          "monster": "giant-rat",
+          "x": 11,
+          "y": 4
+        },
+        {
+          "monster": "giant-rat",
+          "x": 15,
+          "y": 2
+        },
+        {
+          "monster": "giant-rat",
+          "x": 15,
+          "y": 5
+        },
+        {
+          "monster": "swarm-of-rats",
+          "x": 11,
+          "y": 9,
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

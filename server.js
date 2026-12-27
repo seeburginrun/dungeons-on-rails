@@ -1,7 +1,7 @@
 // Questboard server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
@@ -12,6 +12,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const srd = readJson(join(PUBLIC, 'srd.json')), monsters = readJson(join(HERE, 'monsters.json'));
+const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
@@ -131,6 +132,7 @@ export function createApp(dataDir) {
     }
     if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
+    if (path === '/api/adventures') return dm ? send(res, 200, adventures) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');
     return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path.slice(1), 'no-cache');

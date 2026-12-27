@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, RollFlow, RollLine, toast, uploadPicture, useGame } from './ui.js';
+import { act, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, toast, uploadPicture, useGame } from './ui.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import * as R from './rules.js';
@@ -48,6 +48,32 @@ function NewMap({ onClose, onMade }) {
     <div class="row"><${NumberField} label="Squares across" min=${5} max=${60} value=${cols} onSave=${setCols} />${kind === 'draw' && html`<${NumberField} label="Squares down" min=${5} max=${60} value=${rows} onSave=${setRows} />`}</div>
     <label class="check"><input type="checkbox" name="fog" checked=${fogOn} onChange=${(e) => setFogOn(e.target.checked)} /> Start covered in fog</label>
     <div class="row row--end"><button type="submit" class="btn btn--primary" disabled=${busy}>${busy ? 'Making it' : 'Make map'}</button></div></form></${Dialog}>`;
+}
+
+function Adventures({ onClose, onMade }) {
+  const [list, setList] = useState(null), [busy, setBusy] = useState(false);
+  useEffect(() => { api('/api/adventures').then(setList, (e) => toast(e.message)); }, []);
+  const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
+  const fromFile = async (e) => {
+    const f = e.target.files[0], dialog = e.target.closest('dialog');
+    e.target.value = '';
+    if (!f) return;
+    let adventure;
+    try { adventure = JSON.parse(await f.text()); } catch { return toast('That is not a Questboard adventure file.'); }
+    add(adventure, dialog);
+  };
+  return html`<${Dialog} title="Add an adventure" onClose=${onClose}><p>The maps are added to yours, with monsters, story and rolls ready. Made for three or four heroes.</p>
+    <ul class="party">${(list ?? []).map((a) => html`<li key=${a.name}><div><strong>${a.name}</strong><p class="muted">${a.levels}, ${a.scenes.length === 1 ? '1 map' : `${a.scenes.length} maps`}. ${a.about}</p></div><button type="button" class="btn" aria-label=${`Add ${a.name}`} disabled=${busy} onClick=${(e) => add(a, e.target.closest('dialog'))}>Add</button></li>`)}</ul>
+    <label class=${`btn file ${busy ? 'is-busy' : ''}`}>Import from a file<input type="file" name="adventure" accept=".json,application/json" disabled=${busy} onChange=${fromFile} /></label></${Dialog}>`;
+}
+
+/** Story, notes and ready-made rolls that came with this map. */
+function Scene({ game, map }) {
+  const here = Object.values(map.tokens).filter((t) => t.heroId).map((t) => t.heroId), heroIds = here.length ? here : Object.keys(game.heroes), { read, notes, rolls } = map.scene;
+  return html`<section class="block"><h2>${map.name}</h2>
+    ${read && html`<details open><summary>Read this out</summary><${Rich} text=${read} /></details>`}
+    ${notes && html`<details><summary>Only for you</summary><${Rich} text=${notes} /></details>`}
+    ${rolls.length > 0 && html`<details open><summary>Rolls to ask for</summary><ul class="waiting">${rolls.map((q) => html`<li key=${q.label}><span>${q.label}${q.dc != null && html`<span class="skill-help">${q.dc} or more</span>`}</span><button type="button" class="btn" aria-label=${`Ask for: ${q.label}`} disabled=${!heroIds.length} onClick=${() => act('askRoll', { ...q, heroIds })}>Ask</button></li>`)}</ul></details>`}</section>`;
 }
 
 function Monsters({ list, map, centre }) {
@@ -124,8 +150,8 @@ function App({ srd, me }) {
     <header class="bar"><h1>${game.name}</h1><div class="row"><button type="button" class="btn btn--primary" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'ask' })}>Ask for a roll</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'dice' })}>Dice</button><button type="button" class="btn" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'rest' })}>Long rest</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'settings' })}>Settings</button></div></header>
     <main class="stage"><div class="stage-bar">
         <label class="field field--inline"><span>Map</span><select name="map" value=${map?.id ?? ''} onChange=${(e) => { setMapId(e.target.value); setPicked(null); }}>${!map && html`<option value="">No maps yet</option>`}${Object.values(game.maps).map((m) => html`<option key=${m.id} value=${m.id}>${m.name}${m.id === game.activeMap ? ' (kids see this)' : ''}</option>`)}</select></label>
-        <button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>New map</button>
-        ${map && html`${map.id !== game.activeMap && html`<button type="button" class="btn" onClick=${() => act('showMap', { map: map.id })}>Show to kids</button>`}<button type="button" class="btn" onClick=${() => act('addHeroes', { map: map.id, ...centre.current() })}>Add heroes</button><button type="button" class="btn btn--quiet" onClick=${() => setDialog({ kind: 'delmap' })}>Delete map</button>`}</div>
+        <button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>New map</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'adventures' })}>Adventures</button>
+        ${map && html`${map.id !== game.activeMap && html`<button type="button" class="btn" onClick=${() => act('showMap', { map: map.id })}>Show to kids</button>`}<button type="button" class="btn" onClick=${() => act('addHeroes', { map: map.id, ...(map.start ?? centre.current()) })}>Add heroes</button><button type="button" class="btn btn--quiet" onClick=${() => setDialog({ kind: 'delmap' })}>Delete map</button>`}</div>
       ${map ? html`<div class="stage-bar"><${Pills} label="Tool" options=${map.fogOn ? TOOLS : TOOLS.filter(([k]) => k === 'move' || k === 'paint')} value=${mode} onPick=${setMode} />
           ${mode !== 'move' && html`<${Pills} label="Brush" options=${[[1, 'Small'], [3, 'Medium'], [5, 'Large']]} value=${size} onPick=${setSize} />`}
           ${mode === 'paint' && html`<label class="field field--inline"><span>Ground</span><select name="ground" value=${ground} onChange=${(e) => setGround(e.target.value)}>${Object.entries(R.TERRAIN).map(([k, n]) => html`<option key=${k} value=${k}>${n}</option>`)}</select></label>`}
@@ -133,11 +159,11 @@ function App({ srd, me }) {
           ${map.fogOn && html`<button type="button" class="btn btn--quiet" onClick=${() => act('updateMap', { map: map.id, fogAll: true })}>Clear it all</button><button type="button" class="btn btn--quiet" onClick=${() => act('updateMap', { map: map.id, fogAll: false })}>Cover it all</button>`}</div>
         <${MapView} map=${map} heroes=${game.heroes} dm tool=${tool} canMove=${() => true} picked=${pickedId} turn=${game.encounter?.turn} centre=${centre} onPick=${(t) => setPicked(t?.id ?? null)}
           onMove=${(t, x, y) => act('moveToken', { token: t.id, x, y })} onPaint=${(t, cells) => act('paint', { map: map.id, layer: t.layer, value: t.value, cells })} />`
-        : html`<div class="empty"><h2>Your table is empty</h2><p>Draw a map square by square, or use a picture you already have.</p><button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>Make the first map</button></div>`}</main>
+        : html`<div class="empty"><h2>Your table is empty</h2><p>Start with a ready-made adventure, or make your own map.</p><button type="button" class="btn btn--primary" onClick=${() => setDialog({ kind: 'adventures' })}>Pick an adventure</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>Make my own map</button></div>`}</main>
     <aside class="side" aria-label="Table">
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table'], ['party', 'Party'], ['monsters', 'Monsters'], ['notes', 'Notes']].map(([k, n]) => html`<button type="button" key=${k} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
@@ -147,6 +173,7 @@ function App({ srd, me }) {
       ${tab === 'notes' && html`<label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
     ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
+    ${dialog?.kind === 'adventures' && html`<${Adventures} onClose=${close} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
     ${dialog?.kind === 'rest' && html`<${Confirm} title="Long rest" text="Every hero gets all their HP and spell slots back." action="Rest until morning" onClose=${close} onYes=${() => act('longRest')} />`}
     ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}

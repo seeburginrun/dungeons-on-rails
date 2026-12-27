@@ -184,6 +184,7 @@ const everyone = {
       who = { name: token.name, tokenId: token.id, ...look(token) };
       atk = token.attacks?.[a.attack];
       secret = !visible(map, token);
+      if (atk && s.encounter?.turn === token.id) s.encounter.did = 'attack';
     } else {
       const h = actingHero(s, a);
       who = heroWho(h);

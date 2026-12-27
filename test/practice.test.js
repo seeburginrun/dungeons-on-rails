@@ -55,6 +55,7 @@ test('pretend players get through every fight in every adventure', () => {
       }
       const left = Object.values(t.s.maps[map.id].tokens).filter((x) => !x.heroId && x.hp > 0).map((x) => x.name);
       walked += used.moveToken ?? 0;
+      assert.ok(steps < 1500, 'nobody goes round in circles');
       assert.ok(used.attack && used.endTurn, `${map.name}: ${JSON.stringify(used)}`);
       assert.deepEqual(left, [], `${map.name} after ${steps} steps, round ${t.s.encounter?.round}`);
       t.do('endEncounter');

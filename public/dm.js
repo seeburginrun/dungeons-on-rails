@@ -86,8 +86,8 @@ function StartPractice({ game, onClose }) {
     <div class="row">${Object.keys(game.heroes).length > 0 && html`<button type="button" class="btn btn--primary" onClick=${(e) => go('mine', e)}>Use our heroes</button>`}<button type="button" class="btn" data-tip="A fighter, a cleric, a rogue and a wizard." onClick=${(e) => go('ready', e)}>Use four ready-made heroes</button></div></div></${Dialog}>`;
 }
 
-function Guide({ game, map, go }) {
-  const [main, ...rest] = nextSteps(game, map), [idea, setIdea] = useState(null), [busy, setBusy] = useState(false), ideas = ideasFor(game, map);
+function Guide({ game, map, book, go }) {
+  const [main, ...rest] = nextSteps(game, map, book), [idea, setIdea] = useState(null), [busy, setBusy] = useState(false), ideas = ideasFor(game, map);
   const run = async (step) => { setBusy(true); const ok = !step.do || (await act(...step.do)); setBusy(false); setIdea(null); if (ok && step.go) go(step.go); };
   return html`<section class="guide" data-tour="guide" data-help="The next thing to do. The gold button does it for you." aria-label="What next?"><div role="status"><h2>${main.title}</h2></div>${main.text && html`<p>${main.text}</p>`}${main.say && html`<p class="say">${main.say}</p>`}
     ${main.button && html`<button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run(main)}>${main.button}</button>`}
@@ -176,6 +176,15 @@ function App({ srd, me }) {
   const [here, setHere] = useState(() => localStorage.getItem('dor.sound') !== 'off');
   useMusic(game?.dm ? R.moodNow(game) : null, here);
   useEffect(() => { api('/api/monsters').then(setList, (e) => toast(e.message)); }, []);
+  // A monster's turn is the Dungeon Master's turn: say so, and bring up the box that says what it can do.
+  const turnId = game?.dm ? game.encounter?.turn : null;
+  useEffect(() => {
+    const t = turnId && game.maps[game.encounter.mapId].tokens[turnId];
+    if (!t || t.heroId) return;
+    setTab('table');
+    setMapId(game.encounter.mapId);
+    toast(`Your turn: ${t.name}`);
+  }, [turnId, game?.encounter?.round]);
   // Pretend players act one step at a time, slowly enough to follow.
   const [says, setSays] = useState(''), [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -198,7 +207,7 @@ function App({ srd, me }) {
   // Who an attack can aim at: the other side first, then whoever is still up, then the nearest.
   const startRoll = (f) => {
     const all = Object.values((f.token ? f.targets : map)?.tokens ?? {}), from = f.token ?? all.find((t) => t.heroId === f.hero?.id), hp = (t) => game.heroes[t.heroId]?.hp ?? t.hp;
-    const rank = (t) => (!!t.heroId === !!f.token ? 0 : 2000) + (hp(t) > 0 ? 0 : 1000) + (from ? R.feet(from, t) : 0);
+    const rank = (t) => (t.id === f.aim ? -1e4 : 0) + (!!t.heroId === !!f.token ? 0 : 2000) + (hp(t) > 0 ? 0 : 1000) + (from ? R.feet(from, t) : 0);
     setFlow({ ...f, targets: all.filter((t) => t !== from && t.id !== from?.id).sort((a, b) => rank(a) - rank(b)).map((t) => ({ id: t.id, name: game.heroes[t.heroId]?.name ?? t.name })) });
   };
   const tool = mode === 'reveal' ? { layer: 'fog', value: '1', size } : mode === 'cover' ? { layer: 'fog', value: '0', size } : mode === 'paint' ? { layer: 'terrain', value: ground, size } : null;
@@ -221,7 +230,7 @@ function App({ srd, me }) {
     <aside class="side" aria-label="Table">
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table', 'What to do next, the story, fights and rolls.'], ['party', 'Party', 'The heroes, and how to join from a tablet.'], ['monsters', 'Monsters', 'Find monsters and add them to the map.'], ['notes', 'Notes', 'Your own notes. The players never see them.']].map(([k, n, tip]) => html`<button type="button" key=${k} data-tip=${tip} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`${game.practice && html`<${Practice} game=${game} map=${map} srd=${srd} says=${says} setSays=${setSays} paused=${paused} setPaused=${setPaused} />`}<${Guide} game=${game} map=${map} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`${game.practice && html`<${Practice} game=${game} map=${map} srd=${srd} says=${says} setSays=${setSays} paused=${paused} setPaused=${setPaused} />`}<${Guide} game=${game} map=${map} book=${list} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.damage) setFlow({ damage: to.damage }); if (to.attack) startRoll({ attack: to.attack.token.attacks[to.attack.index], ...to.attack, targets: game.maps[game.encounter.mapId] }); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" data-tip="Takes the question off the players’ screens." onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" data-tip="For when a player has no screen, or needs a hand." onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}

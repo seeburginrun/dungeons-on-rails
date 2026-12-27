@@ -1,5 +1,6 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ACTIONS } from './rules.js';
+import { ACTIONS, NO_MOVE, parseDice, sees, walk } from './rules.js';
+import { gap, standing } from './practice.js';
 
 const IDEAS = {
   explore: ['Ask each player: what does your hero notice first?', 'Describe a smell. It makes a place feel real.', 'Something makes a noise behind them. Ask who looks.', 'Let them find something small and odd, like a button or half a letter.', 'Ask what the heroes are chatting about as they walk.', 'If they are stuck, a friendly animal can show the way.', 'If someone has been quiet, have a stranger talk to that hero.', 'Say yes to a silly plan. Ask for a roll and see what happens.'],
@@ -15,10 +16,32 @@ export const ideasFor = (game, map) => {
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 /**
+ * What a monster can do on its turn: hit someone, get to someone, or finish. facts is its page in the monster list, when it has one.
+ * This is advice. The Dungeon Master may do something else.
+ */
+function monsterTurn(game, map, me, facts) {
+  const e = game.encounter, last = game.rolls.at(-1), next = { button: 'Next turn', do: ['endTurn', {}] }, note = (n) => facts?.notes.find((x) => x.name === n)?.text ?? '', name = (t) => game.heroes[t.heroId].name;
+  const blows = me.attacks.map((a, index) => { const far = /range (\d+)/.exec(note(a.name)), d = parseDice(a.dice); return { a, index, range: Number((far ?? /reach (\d+)/.exec(note(a.name)))?.[1] ?? 5), harm: d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) }; }).sort((x, y) => y.harm - x.harm);
+  if (e.did === 'attack' && last?.kind === 'attack' && last.who.tokenId === me.id && last.outcome !== 'miss' && !last.damageDone) return [{ title: `${me.name} hit${last.target ? ` ${last.target.name}` : ''}!`, button: 'Roll the damage', go: { damage: last } }, { title: 'Leave it', ...next }];
+  const heroes = Object.values(map.tokens).filter((t) => t.heroId && game.heroes[t.heroId].hp > 0).sort((a, b) => gap(me, a, me.size) - gap(me, b, me.size));
+  const can = (b, c, t) => gap(c, t, me.size) <= b.range && (b.range <= 5 || sees(map, c, t));
+  const find = (c) => { for (const t of heroes) for (const b of blows) if (can(b, c, t)) return { b, t }; }, now = find(me), hit = now && { title: `${me.name} can attack ${name(now.t)}`, button: `${now.b.a.name}: attack ${name(now.t)}`, go: { attack: { token: me, index: now.b.index, aim: now.t.id } } };
+  if (e.did === 'attack') { const more = note('Multiattack'); return [{ title: `${me.name} has attacked`, ...(more && { text: more }), ...next }, ...(more && hit ? [{ ...hit, button: `Attack again: ${now.b.a.name}` }] : [])]; }
+  if (hit) return [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, { title: 'Leave it', ...next }];
+  if (!blows.length) return [{ title: `${me.name} is up`, text: 'It has no plain attack. Select it to read what it can do, then press Next turn.', button: `Select ${me.name}`, go: { pick: me.id } }, { title: 'Finished', ...next }];
+  const speed = me.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : Number(/^\d+/.exec(facts?.speed)?.[0] ?? 30), spots = standing(map, me, speed, e.from), go = (c) => ({ do: ['moveToken', { token: me.id, x: c.x, y: c.y }] });
+  for (const c of spots) { const f = find(c); if (f) return [{ title: `${me.name} can get to ${name(f.t)}`, text: `Move it first. Then it can attack with ${f.b.a.name}.`, button: `Move it towards ${name(f.t)}`, ...go(c) }, { title: 'Leave it', ...next }]; }
+  const ways = heroes.map((t) => walk(map, t)), far = (c) => Math.min(...ways.map((d) => d[c.y * map.cols + c.x])), best = spots.reduce((a, b) => (far(b) < far(a) ? b : a), me);
+  if (far(best) < far(me)) return [{ title: `${me.name} is too far to attack`, text: 'It can get closer this turn.', button: 'Move it closer', ...go(best) }, { title: 'Leave it', ...next }];
+  if (e.from && (e.from.x !== me.x || e.from.y !== me.y)) return [{ title: `${me.name} has moved as far as it can`, ...next }];
+  return [{ title: `${me.name} cannot reach anyone`, text: 'It could hide, shout for help or guard its spot.', ...next }];
+}
+
+/**
  * The steps that make sense now, best first. Each has a title, and may have:
  * text (advice), say (words to read out), button with do: [action, data], or go: { tab | dialog | pick | map }.
  */
-export function nextSteps(game, map) {
+export function nextSteps(game, map, book) {
   const heroes = Object.values(game.heroes), e = game.encounter, name = (t) => game.heroes[t.heroId]?.name ?? t.name, steps = [];
   if (!heroes.length) return [{ title: 'Get your heroes', text: 'Open the address in the Party tab on each tablet, and make a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
   if (!map) return [{ title: 'Pick an adventure', text: 'The story, maps and monsters come ready to play.', button: 'Pick an adventure', go: { dialog: 'adventures' } }];
@@ -35,9 +58,12 @@ export function nextSteps(game, map) {
     else if (!pieces.some((t) => !t.heroId && t.hp > 0)) steps.unshift({ title: 'The fight is won!', say: 'The dust settles, and it is quiet again. You did it!', button: 'End the fight', do: ['endEncounter', {}] });
     else if (!now) { if (!waiting.length) steps.push({ title: 'Everyone has rolled', say: 'Here they come!', button: 'Begin the first turn', do: ['endTurn', {}] }); }
     else if (now.heroId) steps.push({ title: `It is ${name(now)}'s turn`, say: game.heroes[now.heroId].hp > 0 ? `${name(now)}, what do you do?` : `${name(now)} is down. Who can help?`, ...(e.did && { text: `They chose ${ACTIONS[e.did].name}. ${ACTIONS[e.did].dm}` }), button: 'Next turn', do: ['endTurn', {}] });
-    else steps.push({ title: `${now.name} is up`, text: now.attacks.length ? 'Select it to see its attacks. Move it, attack the nearest hero, then press Next turn.' : 'Move it and say what it does, then press Next turn.', button: `Select ${now.name}`, go: { pick: now.id } }, { title: `${now.name} is finished`, button: 'Next turn', do: ['endTurn', {}] });
+    else steps.push(...monsterTurn(game, field, now, book?.[now.monster]));
     return steps;
   }
+
+  // A hero struck first.
+  if (last?.who.heroId && ['attack', 'damage'].includes(last.kind) && map.tokens[last.target?.tokenId]?.hp > 0) steps.push({ title: `${last.who.name} attacked ${last.target.name}`, text: 'Time to fight back. Everyone rolls to see who goes first.', button: 'Start the fight', do: ['startEncounter', { map: map.id }] });
 
   if (map.id !== game.activeMap) return [...steps, { title: `The players cannot see ${map.name} yet`, button: 'Show it to them', do: ['showMap', { map: map.id }] }];
   const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId), alive = foes.filter((t) => t.hp > 0), hidden = alive.filter((t) => t.hidden);

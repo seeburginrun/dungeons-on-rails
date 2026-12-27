@@ -218,16 +218,18 @@ test('ready-made adventures import cleanly and can be played through', () => {
 test('doing what the guide says plays every adventure to the end', () => {
   for (const adventure of adventures) {
     const t = table(), h = t.kid('createHero', hero()).hero, seen = [];
-    let at = null, fights = 0;
+    let at = null, fights = 0, hits = 0;
     assert.equal(nextSteps(viewFor(t.s, true), null)[0].go.dialog, 'adventures');
     at = t.dm('importAdventure', { adventure }).map;
-    for (let n = 0; n < 400; n++) {
-      const game = viewFor(t.s, true), step = nextSteps(game, game.maps[at])[0];
+    for (let n = 0; n < 1500; n++) {
+      const game = viewFor(t.s, true), step = nextSteps(game, game.maps[at], monsters)[0];
       assert.ok(step?.title && ideasFor(game, game.maps[at]).length, 'there is always something to do');
       if (step.go?.dialog) break;
-      if (step.do?.[0] === 'startEncounter') fights++;
+      if (step.do?.[0] === 'startEncounter') { fights++; [...game.maps[at].terrain].forEach((c, cell) => c === 'D' && t.dm('door', { map: at, cell })); }
       if (!step.button) t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [10] });
-      else if (step.go?.pick) { t.dm('updateToken', { token: step.go.pick, delta: -999 }); t.dm('endTurn'); }
+      else if (step.go?.attack) { t.dm('attack', { token: step.go.attack.token.id, attack: step.go.attack.index, target: step.go.attack.aim }); hits++; }
+      else if (step.go?.damage) { t.dm('damage', { roll: step.go.damage.id }); t.dm('hp', { hero: h, delta: 99 }); }
+      else if (/has attacked|is up/.test(step.title)) { t.dm('updateToken', { token: t.s.encounter.turn, delta: -999 }); t.dm('endTurn'); }
       else {
         t.dm(...step.do);
         if (step.go?.map) at = step.go.map;
@@ -237,6 +239,7 @@ test('doing what the guide says plays every adventure to the end', () => {
     }
     assert.equal(seen.filter((x) => x === 'Tell the story').length, adventure.scenes.length, seen.join(' > '));
     assert.equal(fights, adventure.scenes.length);
+    assert.ok(hits, 'monsters are told to attack');
     assert.equal(at, Object.keys(t.s.maps).at(-1));
   }
 });
@@ -444,4 +447,27 @@ test('heroes clear the fog they can see through, but not past walls and shut doo
 test("the way walked goes round the wall", () => {
   const map = { cols: 5, rows: 3, terrain: "fffff" + "####f" + "fffff" };
   assert.deepEqual(R.wayTo(map, { x: 3, y: 0 }, { x: 3, y: 2 }), [{ x: 4, y: 2 }, { x: 4, y: 1 }, { x: 4, y: 0 }]);
+});
+
+test('the guide tells the Dungeon Master how each monster fights back', () => {
+  const { t, h, map, heroToken, goblin } = fight(), step = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters)[0]; };
+  t.dm('showMap', { map });
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [2] });
+  assert.match(step().title, /Mia attacked Goblin Warrior/);
+  t.dm('updateToken', { token: goblin, hidden: false });
+  t.dm(...step().do);
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === goblin ? 20 : 1 });
+  t.dm('moveToken', { token: heroToken, x: 0, y: 0 });
+  t.dm('moveToken', { token: goblin, x: 9, y: 9 });
+  t.dm('endTurn');
+  assert.equal(step().button, 'Shortbow: attack Mia', 'far away, so it shoots');
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: [77] });
+  assert.equal(step().button, 'Move it towards Mia', 'a wall is in the way');
+  t.dm(...step().do);
+  assert.match(step().button, /attack Mia/);
+  t.dm('attack', { token: goblin, attack: step().go.attack.index, target: heroToken, dice: [20] });
+  assert.equal(step().button, 'Roll the damage');
+  t.dm('damage', { roll: step().go.damage.id, total: 1 });
+  assert.equal(step().title, 'Goblin Warrior has attacked');
+  assert.equal(step().button, 'Next turn');
 });

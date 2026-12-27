@@ -86,6 +86,8 @@ Heroes clear the fog as they move. They see up to 40 feet, but not through walls
 
 Fog drifts, thins out when you clear it and rolls back when you cover it. It stays still on a device set to show less motion. On Windows, that setting is **Settings > Accessibility > Visual effects > Animation effects**.
 
+On a monster's turn, the gold button on the **Table** tab says what it can do: move towards a hero, attack, roll the damage, then **Next turn**. It picks the nearest hero and the hardest hit that reaches. You can do something else instead. If a hero attacks before a fight has begun, it suggests starting one.
+
 ## A map for the whole table
 
 To lay a tablet on the table as a shared map, open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.

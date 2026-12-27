@@ -13,13 +13,14 @@ const LINES = {
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
-/** Feet from a square to the nearest part of a piece, which may be more than one square wide. */
-const gap = (c, t) => 5 * Math.max(t.x - c.x, c.x - (t.x + t.size - 1), t.y - c.y, c.y - (t.y + t.size - 1), 0);
+/** Feet between two pieces, which may be more than one square wide. A plain square counts as one wide. */
+export const gap = (c, t, wide = 1) => 5 * Math.max(t.x - (c.x + wide - 1), c.x - (t.x + t.size - 1), t.y - (c.y + wide - 1), c.y - (t.y + t.size - 1), 0);
 const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id !== me.id).flatMap((t) => Array.from({ length: t.size * t.size }, (_, i) => (t.y + Math.floor(i / t.size)) * map.cols + t.x + (i % t.size))));
-/** The squares a hero could stand on this turn, nearest first. The one they are on comes first. */
-function standing(map, me, reach, from) {
+/** The squares a piece could stand on this turn, nearest first. The one it is on comes first. */
+export function standing(map, me, reach, from) {
   const total = R.walk(map, R.walkStart(map, me, from)), now = R.walk(map, me), busy = taken(map, me);
-  return total.flatMap((d, i) => (d <= reach && !busy.has(i) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
+  const fits = (i) => Array.from({ length: me.size * me.size }, (_, k) => [(i % map.cols) + (k % me.size), Math.floor(i / map.cols) + Math.floor(k / me.size)]).every(([x, y]) => x < map.cols && y < map.rows && !busy.has(y * map.cols + x) && !'#D'.includes(map.terrain[y * map.cols + x]));
+  return total.flatMap((d, i) => (d <= reach && (now[i] === 0 || fits(i)) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
 }
 /** What this hero can keep doing all day: weapons and cantrips, each with its range in feet and its usual damage. */
 const blows = (h, srd) => R.attacks(h, srd).flatMap((a) => {
@@ -42,7 +43,8 @@ export function nextMove(game, srd) {
   if (h.hp <= 0) return done('I am down! Can anyone help me?');
   if (last?.kind === 'attack' && last.who.heroId === hero && last.outcome !== 'miss' && !last.damageDone) return { act: ['damage', { hero, roll: last.id }] };
 
-  const spots = standing(map, me, R.reachNow(h, srd, e.did), e.from), step = (c, says) => ({ act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }], says }), here = (c) => c.x === me.x && c.y === me.y;
+  // One walk a turn. Without this, two good squares could keep them going back and forth for ever.
+  const walked = e.from && (e.from.x !== me.x || e.from.y !== me.y), spots = walked ? [{ x: me.x, y: me.y }] : standing(map, me, R.reachNow(h, srd, e.did), e.from), step = (c, says) => ({ act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }], says }), here = (c) => c.x === me.x && c.y === me.y;
   const friends = Object.values(map.tokens).filter((t) => t.heroId), share = (t) => game.heroes[t.heroId].hp / R.maxHp(game.heroes[t.heroId], srd);
   const hurt = friends.filter((t) => share(t) <= (style === 'helpful' || (style === 'careful' && t.id === me.id) ? 0.5 : 0)).sort((a, b) => share(a) - share(b))[0];
   if (hurt && !(last?.kind === 'heal' && last.who.heroId === hero)) {

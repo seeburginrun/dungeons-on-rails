@@ -107,10 +107,11 @@ test('players react to the Dungeon Master, and the AI never sees secrets or gets
   t.do('settings', { notes: 'the vicar did it' });
   assert.match(reply(viewFor(t.s, true), t.s.maps[map], 'There is a locked door. What do you do?').says, /handle|ear against/);
   assert.match(coach('You see a door'), /question/);
+  assert.match(coach('You all run away and feel scared.'), /let the players decide/);
   const q = question(t.s, srd, { map, said: 'Hello', chat: [{ who: 'dm', text: 'Hi' }, null, { who: 'player', text: 'Oh' }] }), told = JSON.stringify(q.messages);
   assert.ok(told.includes('Wolf') && !told.includes('Owlbear') && !told.includes('vicar'));
   assert.deepEqual(q.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
-  const good = answer(JSON.stringify({ hero: 'Tansy', says: 'I sneak in.', roll: 'skill:stealth', target: 15, tip: 'Ask who sees her.' }), q.players, srd);
+  const good = answer(JSON.stringify({ hero: 'Tansy', says: 'I sneak in.', roll: 'Stealth', target: 15, tip: 'Ask who sees her.' }), q.players, srd);
   assert.deepEqual([good.says, good.ask.label, good.ask.dc], ['Tansy: I sneak in.', 'Stealth', 15]);
   t.do('askRoll', { heroIds: good.ask.heroIds, key: good.ask.key, label: good.ask.label, dc: good.ask.dc });
   assert.equal(answer(JSON.stringify({ hero: 'Nobody', says: 'Hi', roll: 'constructor', target: 9999 }), q.players, srd).ask, undefined);

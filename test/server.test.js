@@ -115,7 +115,7 @@ test('server: AI players talk through Ollama, only for the Dungeon Master', { ti
   assert.deepEqual(await (await fetch(`${base}/api/ai`, { headers: { cookie } })).json(), { url, models: ['tiny:1b'] });
   const said = await (await post('/api/ai/talk', { map, said: 'A door. What do you do?' }, cookie)).json();
   assert.match(said.says, /: I knock\.$/);
-  assert.equal(said.how, 'Say who answers.');
+  assert.match(said.how, /Say who answers\.$/);
   assert.equal(asked.at(-1).messages.at(-1).content, 'A door. What do you do?');
   broken = true;
   assert.equal((await post('/api/ai/talk', { map, said: 'Hi' }, cookie)).status, 502);

@@ -29,7 +29,7 @@ export const LESSONS = {
 export function coach(said) {
   const words = said.trim().split(/\s+/).length;
   if (words > 90) return 'That was a lot to take in. Try three sentences, then let them act.';
-  if (/\b(you (decide|attack|run|walk|open|pick|feel (scared|angry|happy|sad)))\b/i.test(said)) return 'Say what happens around the heroes, and let the players decide what their heroes do and feel.';
+  if (/\b(you (?:all |both )?(decide|attack|run|walk|open|pick|feel (scared|angry|happy|sad)))\b/i.test(said)) return 'Say what happens around the heroes, and let the players decide what their heroes do and feel.';
   if (!/\?/.test(said)) return 'Good. Now finish with a question, such as: what do you do?';
   if (words < 8) return 'Add one thing they can see, hear or smell. It helps everyone picture it.';
   if (!/\b(hear|smell|see|sound|cold|warm|dark|light|bright|noise|smoke|wet|creak|whisper)/i.test(said)) return 'Nice. Next time, add a sound or a smell as well.';

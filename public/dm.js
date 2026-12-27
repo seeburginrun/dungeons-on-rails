@@ -59,7 +59,7 @@ function Adventures({ onClose, onMade }) {
     e.target.value = '';
     if (!f) return;
     let adventure;
-    try { adventure = JSON.parse(await f.text()); } catch { return toast('That is not a Questboard adventure file.'); }
+    try { adventure = JSON.parse(await f.text()); } catch { return toast('That is not a DoR adventure file.'); }
     add(adventure, dialog);
   };
   return html`<${Dialog} title="Add an adventure" onClose=${onClose}><p>The maps are added to yours, with monsters, story and rolls ready. Made for three or four heroes.</p>
@@ -135,7 +135,7 @@ function App({ srd, me }) {
   const [mapId, setMapId] = useState(null), [mode, setMode] = useState('move'), [size, setSize] = useState(3), [ground, setGround] = useState('#'), [tab, setTab] = useState('table'), [pickedId, setPicked] = useState(null);
   const [dialog, setDialog] = useState(null), [flow, setFlow] = useState(null), [list, setList] = useState(null);
   useEffect(() => { api('/api/monsters').then(setList, (e) => toast(e.message)); }, []);
-  if (!game) return html`<main class="page"><h1>Questboard</h1><p>Opening the table.</p></main>`;
+  if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>Opening the table.</p></main>`;
   if (!game.dm) return html`<main class="page"><h1>Signed out</h1><a href="/dm">Sign in again</a></main>`;
 
   const heroes = Object.values(game.heroes), map = game.maps[mapId] ?? game.maps[game.activeMap] ?? null, close = () => setDialog(null);

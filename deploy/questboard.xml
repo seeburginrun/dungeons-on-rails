@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Unraid container template for Questboard.
+<!-- Unraid container template for DoR.
      Install: copy to /boot/config/plugins/dockerMan/templates-user/my-questboard.xml, then
      Docker > Add Container > Template: questboard. -->
 <Container version="2">

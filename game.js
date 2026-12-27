@@ -266,7 +266,7 @@ const dmOnly = {
   /** Adds every scene of an adventure file as a map with its monsters. Existing maps are left alone. */
   importAdventure(s, a, ctx) {
     const adv = a.adventure, list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That adventure has a problem with its ${what}.`));
-    if (adv?.format !== 'questboard-adventure' || adv.v !== 1) refuse('That is not a Questboard adventure file.');
+    if (adv?.format !== 'dor-adventure' || adv.v !== 1) refuse('That is not a DoR adventure file.');
     oneOf(adv.world, ['fantasy'], 'world');
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {
       const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;

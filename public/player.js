@@ -17,7 +17,7 @@ function App({ srd }) {
   const fresh = waiting.find((q) => !later.includes(q.id));
   useEffect(() => { if (fresh && !flow && !making) setFlow({ request: fresh, hero: h }); }, [fresh?.id, flow, making]);
 
-  if (!game) return html`<main class="page"><h1>Questboard</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that Questboard is running.'}</p></main>`;
+  if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   if (making) return html`<${CreateHero} srd=${srd} onCancel=${() => setMaking(false)} onDone=${(id) => { setMaking(false); pick(id); }} />`;
   if (!h) {
     const heroes = Object.values(game.heroes);

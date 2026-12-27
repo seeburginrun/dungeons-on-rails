@@ -1,4 +1,4 @@
-// Questboard server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
+// DoR server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -162,7 +162,7 @@ if (import.meta.main) {
   if (process.argv.includes('--reset-pin')) {
     const path = join(dataDir, 'state.json');
     writeFileSync(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
-    console.log('PIN cleared. Restart Questboard, then open /dm to choose a new one.');
+    console.log('PIN cleared. Restart DoR, then open /dm to choose a new one.');
   } else {
     createApp(dataDir).listen(port, () => {
       console.log(`Dungeon Master: http://localhost:${port}/dm`);

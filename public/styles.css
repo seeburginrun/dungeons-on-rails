@@ -137,7 +137,7 @@ textarea { resize: vertical; }
 .stepper { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .stepper output { min-width: 2ch; text-align: center; font-weight: 800; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--color-rule); padding: var(--space-sm) 0; }
-.stats div { display: flex; flex-direction: column-reverse; align-items: center; }
+.stats div { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; text-align: center; }
 .stats dt { font-size: var(--text-sm); color: var(--color-muted); } .stats dd { margin: 0; font-size: var(--text-xl); font-weight: 900; line-height: 1.1; }
 .attacks { display: grid; gap: var(--space-sm); }
 .attack { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-xs) var(--space-md); text-align: left; gap: 0 var(--space-sm); }
@@ -309,3 +309,8 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .lesson strong { display: block; }
 .guide .lesson .btn--quiet, .guide .lesson .btn--quiet:not(:disabled):hover { color: var(--color-ink); }
 .said { display: grid; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.party li > .row { flex: none; align-content: start; }
+.how { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-2xs); }
+.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+.plain > legend { padding: 0; font-weight: 700; }
+.roll-edit { display: grid; gap: var(--space-sm); padding-block: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule); }

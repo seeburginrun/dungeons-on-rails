@@ -14,7 +14,7 @@ const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id 
 /** The squares a piece could stand on this turn, nearest first. The one it is on comes first. */
 export function standing(map, me, reach, from) {
   const total = R.walk(map, R.walkStart(map, me, from)), now = R.walk(map, me), busy = taken(map, me);
-  const fits = (i) => Array.from({ length: me.size * me.size }, (_, k) => [(i % map.cols) + (k % me.size), Math.floor(i / map.cols) + Math.floor(k / me.size)]).every(([x, y]) => x < map.cols && y < map.rows && !busy.has(y * map.cols + x) && !'#D'.includes(map.terrain[y * map.cols + x]));
+  const fits = (i) => Array.from({ length: me.size * me.size }, (_, k) => [(i % map.cols) + (k % me.size), Math.floor(i / map.cols) + Math.floor(k / me.size)]).every(([x, y]) => x < map.cols && y < map.rows && !busy.has(y * map.cols + x) && !R.solidAt(map, y * map.cols + x));
   return total.flatMap((d, i) => (d <= reach && (now[i] === 0 || fits(i)) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
 }
 /** What this hero can keep doing all day: weapons and cantrips, each with its range in feet and its usual damage. */

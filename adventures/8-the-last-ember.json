@@ -1,0 +1,248 @@
+{
+  "format": "dor-adventure",
+  "v": 1,
+  "world": "epic",
+  "name": "The Last Ember",
+  "about": "Spring has been stolen, and there is one warm coal left in the whole world. Carry it to the top of the mountain. Three maps, three evenings.",
+  "levels": "Level 3",
+  "scenes": [
+    {
+      "name": "The Village Under the Snow",
+      "mood": "calm",
+      "start": {
+        "x": 2,
+        "y": 9
+      },
+      "map": [
+        "wwwwwwwwwwwwwwwwwwwwwwwwww",
+        "wwwwwwwwwwwwwwwwwwwwwwwwww",
+        "gggggggggggggggggggggggggg",
+        "ggggg#####ggggg######ggggg",
+        "ggtgg#fff#ggggg#ffff#ggtgg",
+        "ggggg#fff#ggggg#ffff#ggggg",
+        "ggggg##O##ggggg#ffff#ggggg",
+        "ggggggggggggggg##O###ggggg",
+        "gggggggggggggggggggggggggg",
+        "dddddddddddddddddddddddddd",
+        "dddddddddddddddddddddddddd",
+        "gggggggggggggggggggggggggg",
+        "gggggg##O##ggggggggggggtgg",
+        "gggggg#fff#gggggtggggggggg",
+        "gggtgg#fff#ggtgggggggggggg",
+        "gggggg#####gggggggggtggggg",
+        "gggggggggggggggggggggggggg",
+        "gggggggggggggggggggggggggg"
+      ],
+      "read": "Snow covers the houses, right up to the windows. It is the middle of June. In the great hall, the oldest woman in the village opens her hands. In them sits one small coal, glowing like a sunset. \"This is the last ember of spring,\" she says. \"Winter knows that it is here.\" Outside, all at once, the wolves begin to sing.",
+      "notes": "Winter is a person: a giant queen called Hrimra. She stole spring because it always leaves, and she was tired of being left.\nThe wolves are under her spell. The ember’s light breaks it. Holding it up counts as the one thing a hero does that turn.\nWhoever carries the ember is never cold. They also cannot tell a lie. Do not say so. Let them find out.\nReward: a warm cloak each, and the old woman’s blessing: one roll they may take again.",
+      "rolls": [
+        {
+          "label": "Hear what the wolves sing",
+          "key": "skill:animal-handling",
+          "dc": 12,
+          "success": "It is not a hunting song. It is a sad one. They are asking for help.",
+          "fail": "It is a long, cold song, and you do not like it."
+        },
+        {
+          "label": "Remember the old tale",
+          "key": "skill:history",
+          "dc": 12,
+          "success": "The saga says that Winter had a sister once. Her name was Spring.",
+          "fail": "The saga has a lot of verses. You remember the one about the goat."
+        },
+        {
+          "label": "Carry the ember safely",
+          "key": "save:con",
+          "dc": 10,
+          "success": "It is warm in your hand, like holding a small, sleepy bird.",
+          "fail": "Ouch! You drop it, and it melts a perfect circle in the snow."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "wolf",
+          "x": 13,
+          "y": 7
+        },
+        {
+          "monster": "wolf",
+          "x": 18,
+          "y": 11
+        },
+        {
+          "monster": "dire-wolf",
+          "x": 21,
+          "y": 9
+        },
+        {
+          "monster": "wolf",
+          "x": 12,
+          "y": 12,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "The ember glows brighter when somebody is kind.",
+        "A child gives the heroes one mitten. She lost the other, and says it is lucky.",
+        "There are footprints in the snow. Each one is as long as a boat."
+      ]
+    },
+    {
+      "name": "The Singing Bridge",
+      "mood": "storm",
+      "start": {
+        "x": 1,
+        "y": 8
+      },
+      "map": [
+        "0000000000000000000000000000",
+        "0000000000000000000000000000",
+        "0000000000000000000000000000",
+        "00000000000000000000dddddddd",
+        "00000000000000000000ddddtddd",
+        "ddddd#d00000fff00000#ddddddd",
+        "ddddddd00000fff00000#ddddddd",
+        "dddddddfffffffffffffdddddddd",
+        "dddddddfffffffffffffdddddddd",
+        "dddddddfffffffffffffdddddddd",
+        "ggggddd00000fff00000#ddddddd",
+        "ggggd#d00000fff00000#ddddddd",
+        "00000000000000000000ddddddtd",
+        "00000000000000000000dddddddd",
+        "0000000000000000000000000000",
+        "0000000000000000000000000000",
+        "0000000000000000000000000000"
+      ],
+      "read": "A bridge of ice, thin as a ribbon, over a gap with no bottom. The wind blows through it, and it sings: one long, low note. In the middle sits a young giant with his feet hanging over the edge. He is only as tall as a house. \"Nobody crosses,\" he says. \"Mum said so.\" He sniffs.",
+      "notes": "The giant is Bolli, Hrimra’s son. He is bored and lonely, and he has a cold. He would love somebody to play with.\nIf they win a game, tell him a story or make him laugh, he carries them across.\nThe bridge joins in with music. A hero who sings makes it wider for one round.\nA hero who falls lands on a ledge, takes 2d6 damage and has to climb.\nReward: Bolli’s lucky pebble. It is as big as a shield, and works as one.",
+      "rolls": [
+        {
+          "label": "Make Bolli laugh",
+          "key": "skill:performance",
+          "dc": 13,
+          "success": "He laughs so hard that snow falls off three mountains.",
+          "fail": "\"I have heard that one,\" he says. He has not, but he is being difficult."
+        },
+        {
+          "label": "Sing with the bridge",
+          "key": "skill:perception",
+          "dc": 12,
+          "success": "You find the note. The bridge hums with you, and the ice grows thick and strong.",
+          "fail": "That was a different note. The bridge shivers."
+        },
+        {
+          "label": "Keep your feet",
+          "key": "save:dex",
+          "dc": 12,
+          "success": "You bend your knees, and slide like a skater.",
+          "fail": "You are sitting down now. The edge is quite close."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "ogre",
+          "name": "Bolli the Young Giant",
+          "hp": 45,
+          "x": 13,
+          "y": 7
+        },
+        {
+          "monster": "ice-mephit",
+          "x": 17,
+          "y": 8
+        },
+        {
+          "monster": "harpy",
+          "x": 22,
+          "y": 6,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "Bolli sneezes. Everybody has to hold on to something.",
+        "Far, far down in the gap, there is a green light.",
+        "The Storm Maiden stops singing, and asks: \"Is that really the last one?\""
+      ]
+    },
+    {
+      "name": "The Throne of Winter",
+      "mood": "battle",
+      "start": {
+        "x": 13,
+        "y": 17
+      },
+      "map": [
+        "###########################",
+        "###########################",
+        "####ffffffgggggggffffff####",
+        "####ffffffgggggggffffff####",
+        "####ffffffgggggggffffff####",
+        "####fff##fffffffff##fff####",
+        "####fff##fffffffff##fff####",
+        "####fffffffffffffffffff####",
+        "####fffffffwwwwwfffffff####",
+        "####fffffffwwwwwfffffff####",
+        "####fffffffwwwwwfffffff####",
+        "####fff##fffffffff##fff####",
+        "####fff##fffffffff##fff####",
+        "####fffffffffffffffffff####",
+        "####fffffffffffffffffff####",
+        "####fffffffffffffffffff####",
+        "####fffffffffffffffffff####",
+        "############fff############",
+        "############fff############",
+        "###########################"
+      ],
+      "read": "The hall is made of blue ice, and it goes up until it turns into sky. On a throne as tall as a tower sits Hrimra, Queen of Winter. In a cage beside her is a small green bird. It is not singing. \"You have carried that such a long way,\" she says. Her breath turns to snow. \"Give it to me. Then nothing will ever have to end.\"",
+      "notes": "Hrimra herself does not fight. She sends the Barrow King, a frozen warrior and a hound, and watches. She is much too strong to beat, so this is not about winning a fight with her.\nThe green bird is Spring. The ember opens the cage. So does Hrimra, if someone makes her understand that spring always comes back.\nWhat reaches her: the truth. Remember who has been carrying the ember.\nThe Barrow King only wants his crown. It is under the ice of the pool.\nReward: Spring gives each hero a feather that brings one person back from 0 HP, once. And it is June again.",
+      "rolls": [
+        {
+          "label": "Tell Winter the truth",
+          "key": "skill:persuasion",
+          "dc": 15,
+          "success": "A single tear runs down her cheek, and it is warm. She looks at the cage for a long time. Then she opens it.",
+          "fail": "\"Everybody says that,\" she whispers. \"Then they go home.\""
+        },
+        {
+          "label": "Reach the cage",
+          "key": "skill:stealth",
+          "dc": 13,
+          "success": "You are beside it. The small green bird puts its head on one side, and looks at the ember.",
+          "fail": "The ice creaks. Every head in the hall turns."
+        },
+        {
+          "label": "Break the ice on the pool",
+          "key": "ability:str",
+          "dc": 13,
+          "success": "Crack! Something golden shines at the bottom. The Barrow King stops where he is.",
+          "fail": "You make a small hole, and a very cold hand."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "wight",
+          "name": "The Barrow King",
+          "hp": 45,
+          "x": 13,
+          "y": 6
+        },
+        {
+          "monster": "skeleton",
+          "x": 9,
+          "y": 8
+        },
+        {
+          "monster": "wolf",
+          "x": 20,
+          "y": 13,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "The green bird sings one note, and one icicle drips.",
+        "Bolli puts his head round the door. \"Mum? Are you being mean to my friends?\"",
+        "The ember is getting smaller. There is not much time."
+      ]
+    }
+  ]
+}

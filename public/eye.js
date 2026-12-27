@@ -9,11 +9,12 @@ const chance = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.545
 const shades = {};
 /** A colour token as red, green and blue. */
 function rgb(token) {
-  if (shades[token]) return shades[token];
+  const kept = `${document.documentElement.dataset.world} ${token}`;
+  if (shades[kept]) return shades[kept];
   const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   g.fillRect(0, 0, 1, 1);
-  return (shades[token] = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3));
+  return (shades[kept] = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3));
 }
 const FLOOR = { f: '--map-floor', O: '--map-floor', g: '--map-grass', t: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava' };
 

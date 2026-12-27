@@ -160,9 +160,11 @@ export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
 export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
 export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
+/** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
+export const solidAt = (map, i) => '#D'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
 /** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
 export function walk(map, from) {
-  const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
+  const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => solidAt(map, y * cols + x);
   out[queue[0]] = 0;
   // Someone inside a wall steps out to the nearest open squares.
   if (solid(from.x, from.y)) {

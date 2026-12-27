@@ -8,11 +8,12 @@ import { HeroBag, HeroMagic, HeroMain, heroLine } from './sheet.js';
 import { CreateHero } from './create.js';
 import { MapView } from './map.js';
 import { Eye } from './eye.js';
+import { dress } from './worlds.js';
 
 const KEY = 'questboard.hero', wideQuery = matchMedia('(min-width: 56rem)');
 
-function App({ srd }) {
-  const { game, online } = useGame();
+function App({ srd: plain }) {
+  const { game, online } = useGame(), srd = dress(plain, game?.world);
   const [heroId, setHeroId] = useState(() => localStorage.getItem(KEY)), [making, setMaking] = useState(false), [tab, setTab] = useState('hero');
   const [flow, setFlow] = useState(null), [later, setLater] = useState([]), [wide, setWide] = useState(wideQuery.matches);
   const [ownTips, setTips] = useState(() => localStorage.getItem('dor.tips') !== 'off'), [step, setStep] = useState('ask');
@@ -62,7 +63,7 @@ function App({ srd }) {
     ${e && html`<div class=${`turns ${myTurn ? 'is-mine' : ''}`}><p role="status"><strong>${!e.started ? 'A fight is starting!' : myTurn ? 'Your turn!' : e.turn ? `${nameOf(e.turn)}'s turn` : 'Something is happening'}</strong></p>
       <ol>${e.order.filter((o) => o.ready).map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(o.tokenId)}</li>`)}</ol>
       ${myTurn && !tips && html`<button type="button" class="btn" data-tip="Ends your turn, so the next one can play." onClick=${() => act('endTurn', { hero: h.id })}>I am done</button>`}</div>`}
-    ${map ? html`<${MapView} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${map.id} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
+    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
 
   return html`<div class=${`player tab-${at}`}>
     ${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}

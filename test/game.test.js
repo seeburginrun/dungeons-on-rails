@@ -6,6 +6,7 @@ import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/g
 import { SONGS } from '../public/music.js';
 import { monsters } from '../monsters.js';
 import * as R from '../public/rules.js';
+import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -516,4 +517,79 @@ test('a monster rolls its own dodge, or the Dungeon Master types a real die', ()
     assert.equal(t.s.rolls.at(-2).outcome, die === 20 ? 'success' : 'fail');
   }
   assert.ok(!('dc' in viewFor(t.s, false).rolls.at(-2)) || viewFor(t.s, false).rolls.at(-2).dc === null);
+});
+
+test('every world renames things that exist, and changes no rules', () => {
+  for (const [id, w] of Object.entries(WORLDS)) {
+    if (id === 'fantasy') continue;
+    for (const part of ['classes', 'species', 'backgrounds', 'skills', 'weapons', 'armors', 'spells']) for (const k of Object.keys(w[part] ?? {})) assert.ok(srd[part][k], `${id} ${part} ${k}`);
+    const kinds = Object.values(srd.species).flatMap((x) => Object.keys(x.kinds)), icons = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8'), gear = JSON.stringify([srd.classes, srd.backgrounds]);
+    for (const k of Object.keys(w.kinds ?? {})) assert.ok(kinds.includes(k), k);
+    for (const k of Object.keys(w.gear ?? {})) assert.ok(gear.includes(JSON.stringify(k)), k);
+    for (const [k, [, , icon]] of Object.entries(w.monsters)) assert.ok(monsters[k] && (!icon || icons.includes(`id="${icon}"`)), `${id} ${k}`);
+    assert.deepEqual([Object.keys(w.classes), Object.keys(w.species), Object.keys(w.backgrounds)], [Object.keys(srd.classes), Object.keys(srd.species), Object.keys(srd.backgrounds)]);
+    const names = Object.values(w.skills ?? {});
+    assert.equal(new Set(Object.values(dress(srd, id).skills).map((x) => x.name)).size, 18, `${id}: two skills share a name ${names}`);
+    assert.equal(new Set(Object.values(dress(srd, id).weapons).map((x) => x.name)).size, 38, `${id}: two weapons share a name`);
+    for (const [k, m] of Object.entries(dressMonsters(monsters, id))) assert.deepEqual([m.hp, m.ac, m.attacks], [monsters[k].hp, monsters[k].ac, monsters[k].attacks]);
+  }
+});
+
+test('a home-made adventure comes back the same', () => {
+  const t = table();
+  t.dm('settings', { world: 'space' });
+  const a = t.dm('addMap', { name: 'Dock', cols: 6, rows: 5, fogOn: true }).map, b = t.dm('addMap', { name: 'Bridge', cols: 7, rows: 5 }).map;
+  t.dm('paint', { map: a, layer: 'terrain', value: '#', cells: [0, 1, 2] });
+  t.dm('addMonster', { map: a, monster: 'skeleton', count: 2, x: 4, y: 3 });
+  t.dm('addMonster', { map: a, name: 'Dave', hp: 7, ac: 9, x: 1, y: 3, hidden: true });
+  const scene = { mood: 'storm', read: 'It beeps.', notes: 'It is Dave.', ideas: ['', 'A spoon floats by.'], rolls: [{ label: 'Listen', key: 'skill:perception', dc: 10, success: 'Beep', fail: 'Boop' }] };
+  t.dm('updateScene', { map: a, scene, next: b, start: { x: 2, y: 2 } });
+  assert.throws(() => t.dm('updateScene', { map: a, scene, next: a }), /itself/);
+  assert.throws(() => t.dm('updateScene', { map: a, scene: { ...scene, rolls: [{ key: 'skill:nope' }] } }), Refused);
+  assert.throws(() => t.kid('updateScene', { map: a, scene }), /Only the Dungeon Master/);
+  const adventure = JSON.parse(JSON.stringify(toAdventure([t.s.maps[a], t.s.maps[b]], { name: 'Beep', about: 'Beeping', levels: 'Level 1', world: 'space' }))), t2 = table();
+  t2.dm('importAdventure', { adventure });
+  const [a2, b2] = Object.values(t2.s.maps), old = t.s.maps[a], pieces = (m) => Object.values(m.tokens).map(({ id, name, ...x }) => x);
+  assert.equal(t2.s.world, 'space');
+  assert.deepEqual([a2.scene, a2.terrain, a2.start, a2.next, b2.terrain], [old.scene, old.terrain, { x: 2, y: 2 }, b2.id, t.s.maps[b].terrain]);
+  assert.deepEqual(pieces(a2), pieces(old));
+  assert.equal(pieces(a2)[0].base, 'Rusted Repair Bot');
+});
+
+test('campaigns wait on the shelf untouched', () => {
+  const { t, h } = fight(), before = structuredClone(t.s);
+  t.dm('newCampaign', { name: 'Moon trip', world: 'space', heroes: true });
+  assert.deepEqual([t.s.name, t.s.world, Object.keys(t.s.maps).length, Object.keys(t.s.heroes)], ['Moon trip', 'space', 0, [h]]);
+  const [first] = viewFor(t.s, true).shelf;
+  assert.equal(first.name, before.name);
+  assert.ok(!('shelf' in viewFor(t.s, false)) && !JSON.stringify(viewFor(t.s, true)).includes('goblin'));
+  assert.throws(() => t.kid('openCampaign', { campaign: first.id }), /Only the Dungeon Master/);
+  t.dm('startPractice', { party: 'ready' });
+  assert.throws(() => t.dm('openCampaign', { campaign: first.id }), /End the practice/);
+  t.dm('endPractice');
+  t.dm('openCampaign', { campaign: first.id });
+  const { shelf, ...now } = t.s;
+  delete now.ai;
+  assert.deepEqual(now, before);
+  assert.equal(Object.values(shelf)[0].name, 'Moon trip');
+  t.dm('deleteCampaign', { campaign: Object.keys(shelf)[0] });
+  assert.deepEqual(t.s.shelf, {});
+});
+
+test('nobody walks over a gap in a drawn map, and flying monsters use their wings', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, { map } = t.dm('addMap', { name: 'Roofs', cols: 9, rows: 5, fogOn: true });
+  t.dm('paint', { map, layer: 'terrain', value: '0', cells: [0, 1, 2, 3, 4].map((y) => y * 9 + 4) });
+  t.dm('addHeroes', { map, x: 1, y: 2 });
+  const token = Object.values(t.s.maps[map].tokens)[0].id;
+  assert.throws(() => t.kid('moveToken', { hero: h, token, x: 6, y: 2 }), /no way through/);
+  t.kid('moveToken', { hero: h, token, x: 3, y: 2 });
+  const seen = viewFor(t.s, false).map;
+  assert.equal(R.walk(seen, { x: 3, y: 2 })[2 * 9 + 6], Infinity);
+  assert.ok(R.walk({ ...seen, fog: '0'.repeat(45) }, { x: 3, y: 2 })[2 * 9 + 6] < Infinity, 'squares they have not seen may be open');
+  t.dm('addMonster', { map, monster: 'animated-flying-sword', x: 0, y: 0 });
+  t.dm('moveToken', { token, x: 3, y: 4 });
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === token ? 1 : 20 });
+  t.dm('endTurn');
+  assert.match(nextSteps(viewFor(t.s, true), t.s.maps[map], monsters)[0].title, /can get to Mia/);
 });

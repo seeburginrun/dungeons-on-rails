@@ -1,0 +1,240 @@
+{
+  "format": "dor-adventure",
+  "v": 1,
+  "world": "cyber",
+  "name": "The Midnight Noodle Job",
+  "about": "Somebody has stolen the best noodle recipe in Neon City. Steal it back before breakfast. Three maps, two or three evenings.",
+  "levels": "Level 1",
+  "scenes": [
+    {
+      "name": "The Night Market",
+      "mood": "tavern",
+      "start": {
+        "x": 2,
+        "y": 9
+      },
+      "map": [
+        "##########################",
+        "##########################",
+        "dddddddddddddddddddddddddd",
+        "dddtdddddddddddddddddddtdd",
+        "ddddd####dd####dd####ddddd",
+        "ddddd####dd####dd####ddddd",
+        "dddddddddddddddddddddddddd",
+        "dddddddddddddddddddddddddd",
+        "dddddddddwwwddddddddwwdddd",
+        "dddddddddwwwddddddddwwdddd",
+        "dddddddddddddddddddddddddd",
+        "dddddddddddddddddddddddddd",
+        "ddddd####dd####ddffffffddd",
+        "ddddd####dd####ddffffffddd",
+        "dddddddddddddddtdffffffddd",
+        "dddddddddddddddddffffffddd",
+        "##########################",
+        "##########################"
+      ],
+      "read": "Rain drums on a hundred umbrellas. Pink and green signs buzz over your heads, and you can smell ginger and hot oil. But the longest queue in the city is not moving. Granny Wu is sitting on an upside-down bucket outside her noodle stall. \"They took it,\" she says. \"Sixty years of soup. Gone!\"",
+      "notes": "The recipe chip was taken by OmniSnack, who want to put her soup in tubes. They paid a gang to do it.\nThe gang are hanging round the scooter park. They talk big, but they love Granny’s noodles, and feel bad about it.\nA hero who offers them noodles can learn everything without a fight.\nReward: free noodles for life, and a scooter with one wobbly wheel.",
+      "rolls": [
+        {
+          "label": "Find a witness",
+          "key": "skill:persuasion",
+          "dc": 10,
+          "success": "A boy with a glowing kite saw it all: \"Two of them. They went up to the roof of the OmniSnack tower!\"",
+          "fail": "Everyone is suddenly very busy looking at their shoes."
+        },
+        {
+          "label": "Check the stall for clues",
+          "key": "skill:investigation",
+          "dc": 12,
+          "success": "There is a sticky blue thumbprint. It smells of fake blueberry. That is an OmniSnack snack tube!",
+          "fail": "You find a noodle. It is a good noodle, but it is not a clue."
+        },
+        {
+          "label": "Follow them through the crowd",
+          "key": "skill:stealth",
+          "dc": 12,
+          "success": "You slip between the umbrellas. They never look round.",
+          "fail": "You step on a squeaky toy. Of course you do."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "bandit",
+          "x": 18,
+          "y": 9
+        },
+        {
+          "monster": "bandit",
+          "x": 19,
+          "y": 13
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 14,
+          "y": 7
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 22,
+          "y": 14,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "A vending machine whispers: \"Psst. Want a biscuit?\"",
+        "Every screen in the street shows the same smiling man, eating soup from a tube.",
+        "A cat in a raincoat sits down next to the heroes, as if it knows them."
+      ]
+    },
+    {
+      "name": "Over the Rooftops",
+      "mood": "storm",
+      "start": {
+        "x": 2,
+        "y": 3
+      },
+      "map": [
+        "00000000000000000000000000",
+        "0fffffff000ffffff000000000",
+        "0fffffff000fggggf000000000",
+        "0fffffffffffggggf000000000",
+        "0fffffff000fgggtf000000000",
+        "0fffffff000ffffff000000000",
+        "0fffffff000ffffff00ffffff0",
+        "00000000000ffffff00ffffff0",
+        "0000000000000f00000ff##ff0",
+        "0000000000000f00000ff##ff0",
+        "0000000000000f00000ffffff0",
+        "000000000ffffffff00ffffff0",
+        "000000000f##fffff00ffffff0",
+        "000000000f##fffffffffffff0",
+        "000000000ffffffff00ffffff0",
+        "000000000ffffffff00ffffff0",
+        "00000000000000000000000000"
+      ],
+      "read": "The city glows far below, like spilled jewels. Wind tugs at your coats. The rooftops go on like stepping stones, all the way to the OmniSnack tower. Something buzzes past your ear. Then it turns round, and comes back. It has a little red light, and a very sharp propeller.",
+      "notes": "The drones used to slice sushi. They were thrown away, and OmniSnack found them. They like having a job to do.\nFalling should be scary but not the end. A hero who falls lands in an awning, takes 1d6 damage and climbs back up next turn.\nThe roof garden belongs to a retired spy called Mr Finch. He feeds the birds, and will open a shortcut for good manners.\nReward: a grappling hook, and Mr Finch’s spare tower pass.",
+      "rolls": [
+        {
+          "label": "Jump the gap",
+          "key": "skill:athletics",
+          "dc": 12,
+          "success": "For a moment you are flying. Then you are not, but in the right place.",
+          "fail": "You catch the edge by your fingers. Who is going to pull you up?"
+        },
+        {
+          "label": "Hack a drone",
+          "key": "skill:arcana",
+          "dc": 13,
+          "success": "Its light turns green, and it follows you like a duckling.",
+          "fail": "Its light turns even redder."
+        },
+        {
+          "label": "Charm Mr Finch",
+          "key": "skill:persuasion",
+          "dc": 10,
+          "success": "\"In my day, we knocked,\" he says. Then he smiles, and shows you a hidden ladder.",
+          "fail": "He gives you a long talk about pigeons. It is quite interesting."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "animated-flying-sword",
+          "x": 13,
+          "y": 6
+        },
+        {
+          "monster": "scout",
+          "x": 21,
+          "y": 12
+        },
+        {
+          "monster": "stirge",
+          "x": 11,
+          "y": 15,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "Lightning. For a second, every sign in the city goes dark.",
+        "A pigeon lands on someone’s head. It is wearing a tiny camera.",
+        "Far below, Granny Wu is waving a ladle at them. For luck."
+      ]
+    },
+    {
+      "name": "The OmniSnack Vault",
+      "mood": "magic",
+      "start": {
+        "x": 2,
+        "y": 14
+      },
+      "map": [
+        "########################",
+        "########ffffffff#ffffff#",
+        "########ffffffff#ffffff#",
+        "########ffffffffDffffff#",
+        "########ffwwwwff#ffffff#",
+        "########ffwwwwff#ffffff#",
+        "########ffwwwwff#ffffff#",
+        "########ffffffff########",
+        "########ffffffff########",
+        "########f##ff##f########",
+        "########f##ff##f#ffffff#",
+        "########ffffffff#ffffff#",
+        "#ffffff#ffffffffDffffff#",
+        "#ffffff#ffffffff#ffffff#",
+        "#ffffffDffffffff#ffflll#",
+        "#ffffff#ffffffff#ffflll#",
+        "########################"
+      ],
+      "read": "It is cold, and very clean. Thousands of silver tubes stand in rows, and they all hum the same tune. In the far room, on a velvet cushion, sits one greasy little chip with a noodle stuck to it. The door behind you says: \"Thank you for visiting. You may not leave.\"",
+      "notes": "The recipe is in the north-east room. The live wires in the south-east room do 1d10 lightning damage. Tell the players that they are sparking.\nThe guard robot has to obey anyone who gives it an order in rhyme. The staff find this very annoying.\nMr Smile, the boss, is only a hologram. Behind the curtain is a tired cook, who would much rather work for Granny.\nReward: the recipe, 40 gold, and the best soup anyone has ever had. Everyone gets their HP back.",
+      "rolls": [
+        {
+          "label": "Sneak past the cameras",
+          "key": "skill:stealth",
+          "dc": 12,
+          "success": "You move when the cameras blink. They never see you.",
+          "fail": "\"SMILE,\" say the cameras. \"YOU ARE ON SCREEN.\""
+        },
+        {
+          "label": "Swap the chip for a biscuit",
+          "key": "skill:sleight-of-hand",
+          "dc": 14,
+          "success": "One smooth move. The cushion does not even wobble.",
+          "fail": "The cushion says: \"That is a biscuit.\""
+        },
+        {
+          "label": "Order the robot in rhyme",
+          "key": "skill:performance",
+          "dc": 12,
+          "success": "It bows. \"A rhyme so fine! The door is thine.\"",
+          "fail": "\"THAT DID NOT RHYME,\" it says, and cracks its metal knuckles."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "animated-armor",
+          "x": 19,
+          "y": 4
+        },
+        {
+          "monster": "guard",
+          "x": 11,
+          "y": 2
+        },
+        {
+          "monster": "guard",
+          "x": 13,
+          "y": 13
+        }
+      ],
+      "ideas": [
+        "One of the tubes sneezes.",
+        "The hologram freezes, halfway through a smile. It is quite scary.",
+        "A door opens behind them. It is the cat in the raincoat."
+      ]
+    }
+  ]
+}

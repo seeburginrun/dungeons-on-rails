@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas agreed or under discussion. Section 1 is built. Section 4 is built, apart from its optional second step and fast-forwarding. Section 2 has its file format, importing and three ready-made adventures; making and exporting them in the app is still to come.
+Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of each is listed there.
 
 ## 1. Play levels, from age 8 to adult (built)
 
@@ -9,19 +9,21 @@ Ideas agreed or under discussion. Section 1 is built. Section 4 is built, apart 
 - Monsters and items are the full adult versions at every level. Only the wording and the number of choices change.
 - The Dungeon Master sees how hard a fight is for this party before starting it.
 
-## 2. Campaign builder
+## 2. Campaign builder (built)
 
 - A campaign is a list of scenes. Each scene holds a map, placed monsters, ready-to-send rolls with their outcomes, treasure, pictures or letters for the players, and notes.
 - Built, ready-made and imported campaigns use one file format, so any of them can be edited, copied and backed up.
 - Several campaigns can exist side by side, each with its own heroes and progress.
+- Still to come: treasure, pictures and letters to show the players, and picture maps in adventure files.
 - The format records which world it belongs to from the start (see 3).
 
-## 3. Other worlds
+## 3. Other worlds (built)
 
 - A world pack swaps the peoples, classes, skills, gear, monsters, map terrain, words and colours. The d20 rules underneath stay the same.
 - First packs: standard fantasy (today's data), space exploration, cyberpunk, epic quest.
 - Packs shipped with the app use original names. Star Trek, Lord of the Rings and similar names stay in the family's own packs, outside this repository.
-- To change first: class-specific rules and descriptions in `public/rules.js` need to move into the pack data.
+- A world renames things and changes the colours. Every rule, number and rule description comes from the fantasy data.
+- Still to come: loading a family's own world from a file, painted portraits for the new worlds, and rule descriptions in each world's words.
 
 ## 4. Practice mode for the Dungeon Master
 

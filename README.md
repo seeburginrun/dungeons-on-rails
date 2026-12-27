@@ -65,6 +65,28 @@ The Dungeon Master sees what they chose and what it means in the rules. Walls, s
 
 The **Table** tab explains why, as well as what to press. Each step comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Teach me as I go**.
 
+## Worlds and campaigns
+
+A world changes the names, colours and monsters. The rules underneath stay the same, so heroes and saved games work in all of them. Pick one in **Settings**:
+
+- **Fantasy**: swords, spells and dragons.
+- **Space**: starships, robots and strange planets.
+- **Neon City**: rain, rooftops and hackers.
+- **Epic Quest**: myths, giants and the fate of the world.
+
+Adding an adventure from another world switches the table to it. Rule descriptions keep the wording of the fantasy rules. Space and Neon City use drawn faces, because the painted ones are fantasy.
+
+To run several campaigns, open **Settings** and press **Other campaigns**. Each one has its own heroes, maps, notes and progress. Swapping changes every screen at once.
+
+## Make your own adventure
+
+1. Press **New map**, and draw it with **Paint**.
+2. Add monsters from the **Monsters** tab, and drag them into place.
+3. On the **Table** tab, press **Write the story**. Fill in what to read out, your notes, rolls, music and where the heroes go next. Lessons explain what makes each part work.
+4. Press **Adventures**, then **Save as an adventure**. It joins your list, or downloads as a file to share.
+
+To start from a ready-made adventure, add it, change it and save it under a new name. If you use a local AI model, the story editor can write a first draft. Your adventures are plain files in `data/adventures`. Maps made from a picture cannot be saved as adventures yet.
+
 ## Practise on your own
 
 To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.

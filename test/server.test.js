@@ -96,6 +96,7 @@ test('server: AI players talk through Ollama, only for the Dungeon Master', { ti
     if (data) asked.push(data);
     const say = (status, out) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(out)); };
     if (req.url === '/api/tags') return say(200, { models: [{ name: 'tiny:1b' }, { name: 'huge:cloud' }] });
+    if (data.format.properties.read) return say(200, { message: { content: JSON.stringify({ read: 'It beeps.', notes: 'Dave.', ideas: ['A spoon.', 7], rolls: [{ label: 'Listen', skill: 'Perception', target: 10, success: 'Beep', fail: 'Boop' }, { label: 'Fly', skill: 'constructor', target: 10 }] }) } });
     if (broken) return say(500, { error: 'out of memory' });
     if ('think' in data) return say(400, { error: 'does not support thinking' });
     say(200, { message: { content: JSON.stringify({ hero: data.format.properties.hero.enum[0], says: 'I knock.', roll: 'none', target: 10, tip: 'Say who answers.' }) } });
@@ -117,6 +118,30 @@ test('server: AI players talk through Ollama, only for the Dungeon Master', { ti
   assert.match(said.says, /: I knock\.$/);
   assert.match(said.how, /Say who answers\.$/);
   assert.equal(asked.at(-1).messages.at(-1).content, 'A door. What do you do?');
+  assert.equal((await post('/api/ai/draft', { map })).status, 403);
+  const wrote = await (await post('/api/ai/draft', { map, idea: 'a robot' }, cookie)).json();
+  assert.deepEqual(wrote, { read: 'It beeps.', notes: 'Dave.', ideas: ['A spoon.'], rolls: [{ label: 'Listen', key: 'skill:perception', dc: 10, success: 'Beep', fail: 'Boop' }] });
+  await act('updateScene', { map, scene: wrote });
   broken = true;
   assert.equal((await post('/api/ai/talk', { map, said: 'Hi' }, cookie)).status, 502);
+});
+
+test('server: home-made adventures are kept as files', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), app = createApp(dir);
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  const base = await new Promise((ok) => app.listen(0, '127.0.0.1', () => ok(`http://127.0.0.1:${app.address().port}`)));
+  const post = (path, data, cookie = '') => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(data) });
+  const cookie = (await post('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0], list = async () => (await (await fetch(`${base}/api/adventures`, { headers: { cookie } })).json()).filter((a) => a.own);
+  const adventure = { ...JSON.parse(readFileSync(new URL('../adventures/1-rats-of-barrel-inn.json', import.meta.url))), name: '../../Évil name' };
+  assert.equal((await post('/api/adventures', { adventure })).status, 403);
+  assert.equal((await post('/api/adventures', { adventure: { ...adventure, world: 'nope' } }, cookie)).status, 400);
+  assert.equal((await post('/api/adventures', { adventure: { ...adventure, about: '' } }, cookie)).status, 400);
+  assert.equal((await post('/api/adventures', { adventure }, cookie)).status, 200);
+  writeFileSync(join(dir, 'adventures', 'broken.json'), '{');
+  const [mine, ...others] = await list();
+  assert.equal(others.length, 0);
+  assert.equal(mine.own, 'e-vil-name.json');
+  assert.equal((await post('/api/adventures', { remove: '../state.json' }, cookie)).status, 404);
+  assert.equal((await post('/api/adventures', { remove: mine.own }, cookie)).status, 200);
+  assert.equal((await list()).length, 0);
 });

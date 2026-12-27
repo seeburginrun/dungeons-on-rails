@@ -1,0 +1,159 @@
+{
+  "format": "dor-adventure",
+  "v": 1,
+  "world": "fantasy",
+  "name": "The Sleepy Lighthouse",
+  "about": "The light has gone out, and the ships are coming home tonight. Two maps, one evening.",
+  "levels": "Level 1",
+  "scenes": [
+    {
+      "name": "Crab Beach",
+      "mood": "storm",
+      "start": {
+        "x": 2,
+        "y": 8
+      },
+      "map": [
+        "wwwwwwwwwwwwwwwwwwwwwwww",
+        "wwwwwwwwwwwwwwwwwwwwwwww",
+        "wwwwwwwwwwwwwwwwwwwwwwww",
+        "wwwwwwwwwwwwwwwwwwwwwwww",
+        "wwwwwwwwwddddddwwwwwwwww",
+        "dddddddddddddddddddddddd",
+        "dddddd##dddddddddddddfff",
+        "dddddd##dddddddd###ddfff",
+        "dddddddddddddddddddddfff",
+        "dddddddddddddddddddddfff",
+        "dddddddddddddddddddddfff",
+        "dddddddddwwwwwdddddddfff",
+        "dddddddddwwwwwdddddddddd",
+        "dddddddddwwwwwdddddddddd",
+        "gggtgggggggggggggtgggggg",
+        "ggggggggggggtggggggggggg"
+      ],
+      "read": "Rain blows sideways. The great lighthouse on the rocks is dark for the first time in a hundred years. Far out at sea, small lights bob up and down. The fishing boats are coming home, and they cannot see the rocks. Something on the beach goes click, click, click.",
+      "notes": "The crabs came up because it is dark. They hate bright light, and run from a torch.\nThe boats arrive at midnight. That gives the heroes a reason to hurry.\nA way past without a fight: throw them the fish from the broken barrel.\nReward: a pearl the size of a pea, worth 15 gold, in the biggest shell.",
+      "rolls": [
+        {
+          "label": "Spot the safe path",
+          "key": "skill:perception",
+          "dc": 10,
+          "success": "You see a line of white stones, just above the waves. It goes all the way to the door.",
+          "fail": "You find a path. It is mostly puddle."
+        },
+        {
+          "label": "Climb the wet rocks",
+          "key": "skill:athletics",
+          "dc": 12,
+          "success": "You pull yourself up, and give a friend a hand.",
+          "fail": "You slide back down with a crab on your boot."
+        },
+        {
+          "label": "Work out the crabs",
+          "key": "skill:nature",
+          "dc": 10,
+          "success": "They keep turning away from your light. They do not like it at all.",
+          "fail": "They are crabs. They are cross. That is all you know."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "giant-crab",
+          "x": 10,
+          "y": 7
+        },
+        {
+          "monster": "giant-crab",
+          "x": 17,
+          "y": 9
+        },
+        {
+          "monster": "giant-crab",
+          "x": 20,
+          "y": 13,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "A wave leaves a boot on the sand. There is a very small octopus living in it.",
+        "One of the boats blows its horn. It sounds closer.",
+        "The lighthouse door is open, and it swings in the wind."
+      ]
+    },
+    {
+      "name": "The Lamp Room",
+      "mood": "spooky",
+      "start": {
+        "x": 2,
+        "y": 8
+      },
+      "map": [
+        "####################",
+        "#######fffffff#ffff#",
+        "#######fffffff#ffff#",
+        "#######fffffffDffff#",
+        "#######fffffff#ffff#",
+        "#######ff###ff#ffff#",
+        "#fffff#ff###ff######",
+        "#fffff#ff###ff######",
+        "#fffffDfffffff######",
+        "#fffff#fffffff######",
+        "#fffff#fffffff#ffff#",
+        "#######fffffff#ffff#",
+        "#######fffffffDffff#",
+        "#######fffffff#ffff#",
+        "#######fffffff#ffff#",
+        "#######fffffff#ffff#",
+        "####################"
+      ],
+      "read": "The stairs go round and round. At the top, the big lamp is cold. Someone is snoring. It is Old Wick, the lighthouse keeper, fast asleep in the middle of the floor with his boots on. Purple dust sparkles on his beard. Up in the roof, something giggles.",
+      "notes": "A sprite put Old Wick to sleep because the light kept her awake. The imps of smoke are only following her.\nShe will help if someone promises her a dark, quiet place to sleep. The cupboard to the south is perfect.\nThe lamp needs oil from the north room. Three heroes working together can light it without a roll.\nReward: Old Wick gives them 25 gold, and a whistle that every ship knows.",
+      "rolls": [
+        {
+          "label": "Wake Old Wick",
+          "key": "skill:medicine",
+          "dc": 12,
+          "success": "He sits up. \"I was having a lovely dream about soup,\" he says. \"Is it dark? It should not be dark!\"",
+          "fail": "He turns over and hugs your leg."
+        },
+        {
+          "label": "Talk to the sprite",
+          "key": "skill:persuasion",
+          "dc": 13,
+          "success": "\"Nobody ever asks nicely,\" she says, and lands on your shoulder.",
+          "fail": "She blows a raspberry, and purple dust goes everywhere."
+        },
+        {
+          "label": "Light the great lamp",
+          "key": "skill:investigation",
+          "dc": 10,
+          "success": "The flame jumps up. White light sweeps across the sea, and far away the boats cheer.",
+          "fail": "It coughs, and goes out. You will need more oil."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "sprite",
+          "x": 12,
+          "y": 3
+        },
+        {
+          "monster": "dust-mephit",
+          "x": 8,
+          "y": 13
+        },
+        {
+          "monster": "swarm-of-bats",
+          "x": 11,
+          "y": 12,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "Old Wick mumbles in his sleep. He is telling someone where the biscuits are.",
+        "A boat scrapes against a rock outside. There is not much time.",
+        "There is a second, tiny bed on the lamp shelf, with a tiny pillow."
+      ]
+    }
+  ]
+}

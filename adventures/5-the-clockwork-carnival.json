@@ -1,0 +1,231 @@
+{
+  "format": "dor-adventure",
+  "v": 1,
+  "world": "fantasy",
+  "name": "The Clockwork Carnival",
+  "about": "The rides move by themselves, and nobody is allowed to leave until they have had FUN. Three maps, two or three evenings.",
+  "levels": "Level 2",
+  "scenes": [
+    {
+      "name": "The Fairground",
+      "mood": "tavern",
+      "start": {
+        "x": 2,
+        "y": 9
+      },
+      "map": [
+        "gggggggggggggggggggggggggg",
+        "gtggggggggggggggggggggggtg",
+        "gggg#####gggdddgg######ggg",
+        "gggg#fff#gggdddgg#ffff#ggg",
+        "gggg#fff#gtgdddgg#ffff#ggg",
+        "gggg##O##gggdddgg###O##ggg",
+        "ggggggggggggdddggggggggggg",
+        "ggggggggggggdddggggggggggg",
+        "dddddddddddddddddddddddddd",
+        "dddddddddddddddddddddddddd",
+        "dddddddddddddddddddddddddd",
+        "ggggggggggggdddggggggggggg",
+        "ggggggggggggdddggggggggggg",
+        "gggg##O##gggdddgggwwwwwggg",
+        "gggg#fff#gggdddgggwwwwwggg",
+        "gggg#fff#gggdddgtgwwwwwggg",
+        "gtgg#####gggggggggggggggtg",
+        "gggggggggggggggggggggggggg"
+      ],
+      "read": "Lights flash. Music tinkles, a bit too fast. You can smell burnt sugar. A sign says: WELCOME. FUN IS NOT OPTIONAL. The whole village is here, going round and round on the rides. They are smiling, but they look very, very tired. Behind you, the gate goes clunk.",
+      "notes": "The carnival was built by a lonely inventor called Tilda Spring. She told it to make sure that everybody has fun. Then she went to bed, and it never stopped.\nThe metal ticket men attack anyone who is NOT having fun. Heroes who play a game, laugh or dance are left alone.\nThe villagers can get off if someone pulls the big lever behind the north-east stall.\nReward: 20 gold in dropped coins, and a toy bird that sings when there is danger.",
+      "rolls": [
+        {
+          "label": "Win the ring toss",
+          "key": "skill:sleight-of-hand",
+          "dc": 12,
+          "success": "Clink! You win a very large, very ugly teddy bear.",
+          "fail": "You win nothing. The stall laughs at you. The stall!"
+        },
+        {
+          "label": "Pretend to have fun",
+          "key": "skill:performance",
+          "dc": 13,
+          "success": "The ticket men clap their metal hands, and let you pass.",
+          "fail": "A ticket man leans in. \"THAT WAS NOT A REAL GIGGLE,\" it says."
+        },
+        {
+          "label": "Stop a ride",
+          "key": "ability:str",
+          "dc": 14,
+          "success": "The ride groans and slows down. Six dizzy villagers fall off, very happy to see you.",
+          "fail": "It drags you round twice. You do not feel well."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "animated-armor",
+          "x": 13,
+          "y": 6
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 6,
+          "y": 4
+        },
+        {
+          "monster": "goblin-minion",
+          "x": 19,
+          "y": 4,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "The ugly teddy bear winks. Nobody else sees it.",
+        "A goblin is running the sweet stall. He has not been paid in weeks.",
+        "The music skips, and every light turns red for a moment."
+      ]
+    },
+    {
+      "name": "The Hall of Mirrors",
+      "mood": "magic",
+      "start": {
+        "x": 1,
+        "y": 8
+      },
+      "map": [
+        "########################",
+        "#####ffffffff###########",
+        "#####ffffffff###########",
+        "#####ff####ff###########",
+        "#####ff####ff#####fffff#",
+        "#####ff#ff#ff#####fffff#",
+        "#####ff#ff#ff#####fffff#",
+        "#ffffff#ff#ffffff#ff#ff#",
+        "#fffffffff#ffffff#ff#ff#",
+        "#ffffff#ff#####ff#ff#ff#",
+        "#####ff#ff#####ff#ff#ff#",
+        "#####ff#ff#####ffOfffff#",
+        "#####ff########ff#fffff#",
+        "#####ff########ff#fffff#",
+        "#####ffffffffffff#fffff#",
+        "#####ffffffffffff#######",
+        "########################"
+      ],
+      "read": "Mirrors, everywhere. One makes you tall and thin. One makes you wide and wobbly. In the next one, you are not there at all. Your steps echo, but there is one step too many. Somewhere ahead, somebody is crying quietly.",
+      "notes": "The one crying is a mirror copy of Tilda, stuck in the glass. She will tell them the word that stops the carnival: BEDTIME.\nOne of the chairs is a mimic. It has only ever eaten hats.\nIf the heroes get lost, let their reflections point the way. One of them points the wrong way, for a joke.\nReward: a hand mirror that shows what is behind you.",
+      "rolls": [
+        {
+          "label": "Find the real way",
+          "key": "skill:investigation",
+          "dc": 12,
+          "success": "You breathe on the glass. The one that does not steam up is not glass at all. It is a doorway.",
+          "fail": "Bonk. That was a mirror."
+        },
+        {
+          "label": "Comfort the girl in the glass",
+          "key": "skill:insight",
+          "dc": 12,
+          "success": "She wipes her nose. \"I only wanted someone to come,\" she says. \"The word is BEDTIME.\"",
+          "fail": "She hides behind her own reflection."
+        },
+        {
+          "label": "Spot the odd chair",
+          "key": "skill:perception",
+          "dc": 14,
+          "success": "That chair has teeth. Just a few. It is trying not to smile.",
+          "fail": "What a comfy-looking chair."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "mimic",
+          "hp": 30,
+          "x": 12,
+          "y": 7,
+          "hidden": true
+        },
+        {
+          "monster": "animated-flying-sword",
+          "x": 19,
+          "y": 12
+        }
+      ],
+      "ideas": [
+        "Your reflection waves. You did not wave.",
+        "One mirror shows this room, but tidy, with a birthday cake in it.",
+        "A hat rolls out of a corner. It has been chewed."
+      ]
+    },
+    {
+      "name": "The Big Top",
+      "mood": "battle",
+      "start": {
+        "x": 12,
+        "y": 16
+      },
+      "map": [
+        "#########################",
+        "#####dddddfffffddddd#####",
+        "#####dddddfffffddddd#####",
+        "###ddddddddddddddddddd###",
+        "###dddd#ddddddddd#dddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddddfffffffffddddd###",
+        "###dddd#ddddddddd#dddd###",
+        "###ddddddddddddddddddd###",
+        "###ddddddddddddddddddd###",
+        "###ddddddddddddddddddd###",
+        "###ddddddddddddddddddd###",
+        "###########ddd###########",
+        "#########################"
+      ],
+      "read": "Drums roll. A spotlight finds you. High above, a huge brass Ringmaster unfolds from the roof, all top hat and cogs. \"LADIES AND GENTLEMEN,\" it booms. \"OUR FINAL ACT. IT NEVER ENDS.\" Rows of empty seats begin to clap by themselves.",
+      "notes": "Saying BEDTIME loudly makes the Ringmaster stop for one round. Three different heroes saying it, on three turns, turns it off for good.\nIt is not evil. It is doing what it was told, and it is worn out too.\nThe flying swords are the knife act. They stop at once if someone takes a bow.\nReward: Tilda wakes up. She gives them 60 gold, free rides for life and the Ringmaster’s hat.",
+      "rolls": [
+        {
+          "label": "Swing on the trapeze",
+          "key": "skill:acrobatics",
+          "dc": 13,
+          "success": "You fly over the ring, and land by the big brass key in its back.",
+          "fail": "You swing out, and back, and out, and back. It is quite nice up here, but you are stuck."
+        },
+        {
+          "label": "Find the wind-up key",
+          "key": "skill:perception",
+          "dc": 12,
+          "success": "There! Between its shoulders, a golden key is slowly turning.",
+          "fail": "There are so many cogs. One of them must matter."
+        },
+        {
+          "label": "Give it a new order",
+          "key": "skill:arcana",
+          "dc": 15,
+          "success": "You find the little card with its orders on. You cross out FUN, and write REST.",
+          "fail": "The card is stuck. It says FUN, FUN, FUN, all the way down."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "ogre",
+          "name": "The Ringmaster",
+          "hp": 45,
+          "x": 11,
+          "y": 6
+        },
+        {
+          "monster": "animated-flying-sword",
+          "x": 18,
+          "y": 9,
+          "hidden": true
+        }
+      ],
+      "ideas": [
+        "The seats throw popcorn. It is very old popcorn.",
+        "The Ringmaster stops, and quietly asks: \"Is it late?\"",
+        "The tent roof tears a little, and real stars show through."
+      ]
+    }
+  ]
+}

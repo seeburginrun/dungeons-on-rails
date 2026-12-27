@@ -1,6 +1,7 @@
 // Optional: pretend players that talk through a local Ollama model. Nothing here runs until the Dungeon Master picks a model.
 import * as R from './public/rules.js';
 import { coach } from './public/lessons.js';
+import { WORLDS } from './public/worlds.js';
 import { STYLES } from './public/practice.js';
 
 export const DEFAULT_URL = process.env.OLLAMA_URL ?? 'http://localhost:11434';
@@ -32,7 +33,8 @@ export function question(state, srd, { map: mapId, said, chat }) {
   if (!players.length) throw oops(400, 'Put the heroes on this map first.');
   const seen = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && t.hp > 0 && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1')).map((t) => t.name);
   const rolls = [...rollsFor(srd).keys()], names = players.map((h) => h.name);
-  const system = `You play the players in a family fantasy tabletop game, so that a beginner Dungeon Master can rehearse. The person writing to you is the Dungeon Master.
+  const system = `You play the players in a family tabletop game, so that a beginner Dungeon Master can rehearse. The person writing to you is the Dungeon Master.
+The world: ${WORLDS[state.world]?.story ?? WORLDS.fantasy.story}.
 The heroes you play:
 ${players.map((h) => { const [n, about] = STYLES[state.practice.styles[h.id] ?? 'helpful']; return `- ${h.name}: ${srd.species[h.species].name} ${srd.classes[h.class].name}. ${n}: ${about}`; }).join('\n')}
 Place: ${map.name}. ${map.told ? text(map.scene?.read, 1500) : ''}
@@ -70,4 +72,29 @@ export async function talk(state, srd, body) {
   const out = answer(data.message?.content, players, srd), said = text(body.said, 1500);
   // Judging what the Dungeon Master said is left to fixed rules: small models miss plain mistakes.
   return { ...out, how: `${said && !body.ready ? `${coach(said)} ` : ''}${out.how}`.trim() };
+}
+
+/** A first draft of a scene, for the Dungeon Master to change. */
+export async function draft(state, srd, body) {
+  if (!state.ai?.model) throw oops(400, 'Pick an AI model first.');
+  const map = state.maps[body.map], rolls = rollsFor(srd);
+  if (!map) throw oops(400, 'That map is not here any more.');
+  const foes = [...new Set(Object.values(map.tokens).filter((t) => !t.heroId).map((t) => t.base ?? t.name))].join(', ') || 'none yet';
+  const lines = { type: 'array', items: { type: 'string' }, minItems: 3, maxItems: 3 };
+  const format = { type: 'object', properties: { read: { type: 'string' }, notes: { type: 'string' }, ideas: lines, rolls: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object', properties: { label: { type: 'string' }, skill: { type: 'string', enum: [...rolls.keys()] }, target: { type: 'integer', enum: [10, 13, 15] }, success: { type: 'string' }, fail: { type: 'string' } }, required: ['label', 'skill', 'target', 'success', 'fail'] } } }, required: ['read', 'notes', 'ideas', 'rolls'] };
+  const system = `You write one scene of a family tabletop adventure for a beginner Dungeon Master. The players are aged 8 and up. Use plain, friendly British English with some humour. No gore.
+The world: ${WORLDS[state.world]?.story ?? WORLDS.fantasy.story}.
+Place: ${map.name}. Creatures on the map: ${foes}.
+- "read" is read aloud to the players: three or four short sentences with something to see, hear and smell. Never say what the heroes do or feel. End on something that makes them want to act.
+- "notes" is for the Dungeon Master only: what is really going on, what the creatures want, a way to win without fighting, and a reward. Three or four short sentences.
+- "ideas" are three small surprises, one sentence each.
+- "rolls" are three things the heroes might try. "label" is a few words, such as "Listen at the door". "success" and "fail" are one sentence each, read to the player. A fail still moves the story on.`;
+  const ask = { model: state.ai.model, messages: [{ role: 'system', content: system }, { role: 'user', content: text(body.idea, 500) || 'Surprise me.' }], format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 1500 } };
+  const data = await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; });
+  let a;
+  try { a = JSON.parse(data.message?.content); } catch { a = null; }
+  const list = (v) => (Array.isArray(v) ? v : []);
+  if (!text(a?.read, 1500)) throw oops(502, 'The AI gave an answer that made no sense.');
+  return { read: text(a.read, 1500), notes: text(a.notes, 2000), ideas: list(a.ideas).slice(0, 5).map((x) => text(x, 300)).filter(Boolean),
+    rolls: list(a.rolls).slice(0, 5).filter((q) => rolls.has(q?.skill) && text(q.label, 80)).map((q) => ({ label: text(q.label, 80), key: rolls.get(q.skill), dc: [10, 13, 15].includes(q.target) ? q.target : 13, success: text(q.success, 500), fail: text(q.fail, 500) })) };
 }

@@ -21,7 +21,7 @@ function App({ srd }) {
   const flip = () => { localStorage.setItem('dor.sound', sound ? 'off' : 'on'); setSound(!sound); };
   // The strip on the far side is upside down, for whoever sits there.
   return html`<main class="table-map">${!online && html`<p class="offline" role="alert">Lost the game. Trying to get back in.</p>`}<h1 class="visually-hidden">Table map</h1>${strip(true)}
-    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Music on' : 'Music off'}</button>${map ? html`<${MapView} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.kidsMove && (!e?.started || e.turn === t.id)} guide=${guide} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${strip(false)}</main>`;
+    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Music on' : 'Music off'}</button>${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.kidsMove && (!e?.started || e.turn === t.id)} guide=${guide} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${strip(false)}</main>`;
 }
 
 const root = document.getElementById('app');

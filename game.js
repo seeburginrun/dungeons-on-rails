@@ -3,11 +3,12 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { look } from './monsters.js';
 import * as R from './public/rules.js';
 import { STYLES } from './public/practice.js';
+import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
 
-export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
+export const newState = () => ({ v: 1, world: 'fantasy', name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
 
 // The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
 const id = () => `i${randomUUID().slice(0, 8)}`;
@@ -294,6 +295,7 @@ const dmOnly = {
   },
   settings(s, a) {
     if ('name' in a) s.name = name(a.name);
+    if ('world' in a) s.world = oneOf(a.world, Object.keys(WORLDS), 'world');
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
     if ('tips' in a) s.tips = oneOf(a.tips, ['off', ...Object.keys(R.PLAY)], 'choice of tips');
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
@@ -318,15 +320,14 @@ const dmOnly = {
   importAdventure(s, a, ctx) {
     const adv = a.adventure, list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That adventure has a problem with its ${what}.`));
     if (adv?.format !== 'dor-adventure' || adv.v !== 1) refuse('That is not a DoR adventure file.');
-    oneOf(adv.world, ['fantasy'], 'world');
+    s.world = oneOf(adv.world, Object.keys(WORLDS), 'world');
+    ctx = { ...ctx, srd: dress(ctx.srd, s.world), monsters: dressMonsters(ctx.book, s.world) };
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {
       const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
-      const rolls = list(scene.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, ctx.srd), key: (keyLabel(q.key, ctx.srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
-      const ideas = list(scene.ideas ?? [], 20, 'ideas').map((x) => str(x, 300));
-      Object.assign(map, { terrain: rows.join(''), start, scene: { mood: scene.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
+      Object.assign(map, { terrain: rows.join(''), start, scene: story(scene, ctx.srd) });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
@@ -335,6 +336,27 @@ const dmOnly = {
     made.forEach((m, i) => { s.maps[m].next = made[i + 1] ?? null; });
     return { map: made[0] ?? refuse('That adventure has no scenes.') };
   },
+  /** Writes the story of one map: what to read out, notes, rolls, ideas, where heroes start and which map comes next. */
+  updateScene(s, a, { srd }) {
+    const map = own(s.maps, a.map, 'map');
+    map.scene = story(a.scene, srd);
+    if ('next' in a) map.next = a.next === null ? null : a.next === map.id ? refuse('A map cannot lead to itself.') : own(s.maps, a.next, 'map').id;
+    if ('start' in a) map.start = { x: int(a.start?.x, 0, map.cols - 1, 'start'), y: int(a.start?.y, 0, map.rows - 1, 'start') };
+  },
+  /** Each campaign has its own heroes, maps and notes. The ones not being played wait on the shelf. */
+  newCampaign(s, a) {
+    if (Object.keys(s.shelf ?? {}).length >= 20) refuse('Delete an old campaign first.');
+    const fresh = { ...newState(), name: name(a.name), world: oneOf(a.world, Object.keys(WORLDS), 'world') };
+    if (a.heroes) fresh.heroes = structuredClone(s.heroes);
+    swapCampaign(s, fresh);
+  },
+  openCampaign(s, a, { book }) {
+    const next = own(s.shelf ?? {}, a.campaign, 'campaign');
+    delete s.shelf[a.campaign];
+    swapCampaign(s, next);
+    for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(book, t.monster ?? '')) Object.assign(t, look(dressMonsters(book, s.world)[t.monster]));
+  },
+  deleteCampaign(s, a) { own(s.shelf ?? {}, a.campaign, 'campaign'); delete s.shelf[a.campaign]; },
   updateMap(s, a) {
     const map = own(s.maps, a.map, 'map');
     if ('name' in a) map.name = name(a.name);
@@ -399,7 +421,7 @@ const dmOnly = {
   /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
   startPractice(s, a, ctx) {
     if (s.practice) refuse('You are already practising.');
-    const { auth, sessions, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
+    const { auth, sessions, shelf, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
     if (party === 'mine' && !Object.keys(s.heroes).length) refuse('Make a hero first, or use the ready-made ones.');
     if (party === 'ready') {
       s.heroes = {};
@@ -426,7 +448,7 @@ const dmOnly = {
   endPractice(s) {
     if (!s.practice) refuse('There is no practice running.');
     const { saved } = s.practice, { ai } = s;
-    for (const k of Object.keys(s)) if (k !== 'auth' && k !== 'sessions') delete s[k];
+    for (const k of Object.keys(s)) if (!KEEP.includes(k)) delete s[k];
     Object.assign(s, saved, ai && { ai });
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
@@ -489,16 +511,32 @@ const dmOnly = {
   },
 };
 
+// These belong to the table, not to one campaign.
+const KEEP = ['auth', 'sessions', 'shelf'];
+function swapCampaign(s, next) {
+  if (s.practice) refuse('End the practice first.');
+  const { auth, sessions, shelf = {}, ai, ...now } = s;
+  for (const k of Object.keys(s)) delete s[k];
+  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai });
+}
+/** Checks the story of one scene, from a file or from the editor. */
+function story(scene, srd) {
+  const list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That story has a problem with its ${what}.`));
+  const rolls = list(scene?.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, srd), key: (keyLabel(q.key, srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
+  const ideas = list(scene?.ideas ?? [], 20, 'ideas').map((x) => str(x, 300)).filter(Boolean);
+  return { mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene?.read ?? '', 2000), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
+}
+
 /** The nearest spot to x, y where a piece `size` squares wide fits, clear of walls, doors and other pieces. */
 function freeCell(map, x, y, size) {
   const cells = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)]);
   const taken = new Set();
   for (const t of Object.values(map.tokens)) for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) taken.add(`${t.x + i},${t.y + j}`);
   // A big monster may only fit over a wall, so a second try allows that.
-  for (const solid of ['#D', '']) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
+  for (const strict of [true, false]) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const cx = x + dx, cy = y + dy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`) || (solid && solid.includes(map.terrain[(cy + j) * map.cols + cx + i])))) return { x: cx, y: cy };
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`) || (strict && R.solidAt(map, (cy + j) * map.cols + cx + i)))) return { x: cx, y: cy };
     }
   }
   return { x, y };
@@ -525,21 +563,22 @@ export function act(state, action, ctx) {
   const type = action?.type, next = structuredClone(state);
   const fn = typeof type === 'string' && (Object.hasOwn(everyone, type) ? everyone[type] : Object.hasOwn(dmOnly, type) ? (ctx.dm ? dmOnly[type] : refuse('Only the Dungeon Master can do that.')) : null);
   if (!fn) refuse('Unknown action.');
+  ctx = { ...ctx, book: ctx.monsters, srd: dress(ctx.srd, next.world), monsters: dressMonsters(ctx.monsters, next.world) };
   const result = fn(next, action, ctx) ?? {};
   return { state: next, result };
 }
 
 /** What one screen may know. Kids never receive hidden pieces, monster numbers, secret targets or DM notes. */
 export function viewFor(s, dm) {
-  const { auth, sessions, ...open } = s;
-  if (dm) return { dm: true, ...open, practice: s.practice && { styles: s.practice.styles } };
+  const { auth, sessions, shelf = {}, ...open } = s, world = s.world ?? 'fantasy';
+  if (dm) return { dm: true, ...open, world, shelf: Object.entries(shelf).map(([k, c]) => ({ id: k, name: c.name, world: c.world ?? 'fantasy', heroes: Object.values(c.heroes).map((h) => h.name), maps: Object.keys(c.maps).length })), practice: s.practice && { styles: s.practice.styles } };
   const map = s.maps[s.activeMap], shown = map ? Object.values(map.tokens).filter((t) => visible(map, t)) : [];
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
+    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
     map: map && {
-      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
+      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
       tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
     },

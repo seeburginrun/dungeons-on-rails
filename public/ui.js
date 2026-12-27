@@ -3,6 +3,7 @@ import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { HelpButton } from './help.js';
 import { playMood } from './music.js';
+import { dress } from './worlds.js';
 
 let game = null, online = true, wasDm = false;
 const listeners = new Set();
@@ -22,7 +23,7 @@ export function connect(dm = false) {
   wasDm = dm;
   source?.close();
   source = new EventSource(`/api/events${dm ? '?dm' : ''}`);
-  source.onmessage = (e) => { game = JSON.parse(e.data); online = true; tell(); };
+  source.onmessage = (e) => { game = JSON.parse(e.data); document.documentElement.dataset.world = game.world; online = true; tell(); };
   source.onerror = () => { online = false; tell(); };
 }
 // iPads drop the connection when the cover closes, and do not always notice on waking.
@@ -169,10 +170,10 @@ function HealFlow({ flow, onClose }) {
       <div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`
     : heal.slots?.length === 0 ? html`<p class="ask">You have no spell slot left for this. A long rest brings them back.</p>`
     : heal.left <= 0 ? html`<p class="ask">This is used up. A long rest brings it back.</p>`
-    : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, srdCache)).toLowerCase()}</button>`)}</fieldset>`}
+    : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, dress(book, game.world))).toLowerCase()}</button>`)}</fieldset>`}
       ${heal.slots?.length > 1 && html`<${Pills} label="Which spell slot? Bigger ones heal more." options=${heal.slots.map((l) => [l, `Level ${l}`])} value=${slot} onPick=${setSlot} />`}
       ${heal.left > 0 && html`<p class="muted">${heal.pool ? `You have ${heal.left} HP to give before a long rest. No dice needed.` : `You can do this ${heal.left === 1 ? 'once' : `${heal.left} times`} more before a long rest.`}</p>`}
-      ${heal.pool ? html`<div class="row row--center"><${NumberField} label="HP to give" min=${1} max=${heal.left} value=${Math.min(much, heal.left)} onSave=${setMuch} /><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => (who.length ? go(Math.min(much, heal.left)) : toast('Pick who to heal.'))}>Heal</button></div>` : html`<${SumDice} dice=${R.healDice(hero, srdCache, heal, slot)} busy=${busy} onRoll=${(n) => (who.length ? go(n) : toast('Pick who to heal.'))} />`}`}</${Dialog}>`;
+      ${heal.pool ? html`<div class="row row--center"><${NumberField} label="HP to give" min=${1} max=${heal.left} value=${Math.min(much, heal.left)} onSave=${setMuch} /><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => (who.length ? go(Math.min(much, heal.left)) : toast('Pick who to heal.'))}>Heal</button></div>` : html`<${SumDice} dice=${R.healDice(hero, dress(book, game.world), heal, slot)} busy=${busy} onRoll=${(n) => (who.length ? go(n) : toast('Pick who to heal.'))} />`}`}</${Dialog}>`;
 }
 export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${props} />` : html`<${RollSteps} ...${props} />`);
 
@@ -233,5 +234,5 @@ export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.ou
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
   ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${children}</li>`;
 
-let srdCache;
-export const loadSrd = async () => (srdCache ??= await api('/srd.json'));
+let book;
+export const loadSrd = async () => (book ??= await api('/srd.json'));

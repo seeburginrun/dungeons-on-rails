@@ -1,12 +1,13 @@
 // DoR server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
-import { DEFAULT_URL, models, talk } from './ai.js';
+import { DEFAULT_URL, draft, models, talk } from './ai.js';
+import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
@@ -47,13 +48,31 @@ export function createApp(dataDir) {
   }
   const view = (dm) => {
     const v = viewFor(state, dm);
-    return { ...v, tracks, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
+    // The painted heroes are fantasy ones, so a world that looks different uses the drawn faces.
+    return { ...v, tracks, heroes: WORLDS[v.world].plain ? v.heroes : Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
   // Monsters already on a map get today's portraits.
-  for (const map of Object.values(state.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(monsters[t.monster]));
+  for (const map of Object.values(state.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, state.world)[t.monster]));
+
+  // Adventures made here are plain files, so they can be copied, shared and backed up.
+  const shelf = join(dataDir, 'adventures');
+  mkdirSync(shelf, { recursive: true });
+  const ownAdventures = () => readdirSync(shelf).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { try { const a = readJson(join(shelf, f)); if (a.format === 'dor-adventure' && Array.isArray(a.scenes)) return [{ ...a, own: f }]; } catch { /* Said below. */ } { console.log(`Not used: adventures/${f} is damaged.`); return []; } });
+  function saveAdventure({ adventure, remove }) {
+    if (remove) {
+      if (!ownAdventures().some((a) => a.own === remove)) throw httpError(404, 'That adventure is not here any more.');
+      return rmSync(join(shelf, remove));
+    }
+    // Adding it to an empty game checks every part of it.
+    act(newState(), { type: 'importAdventure', adventure }, { dm: true, srd, monsters });
+    const { name, about, levels } = adventure, short = (v, max, what) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw httpError(400, `Write ${what} for the adventure.`); };
+    short(name, 60, 'a name'); short(about, 200, 'a short description'); short(levels, 20, 'a level');
+    const file = `${name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'adventure'}.json`;
+    writeFileSync(join(shelf, file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
+  }
 
   const save = (next) => {
     writeFileSync(`${stateFile}.tmp`, JSON.stringify(next));
@@ -145,7 +164,13 @@ export function createApp(dataDir) {
       return send(res, 200, { ok: true }, { 'set-cookie': 'qb=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
     if (path.startsWith('/api/ai') && !dm) throw httpError(403, 'Only the Dungeon Master can use the AI.');
-    if (req.method === 'POST' && path === '/api/ai/talk') return send(res, 200, await talk(state, srd, await json(req)));
+    if (req.method === 'POST' && path === '/api/ai/talk') return send(res, 200, await talk(state, dress(srd, state.world), await json(req)));
+    if (req.method === 'POST' && path === '/api/ai/draft') return send(res, 200, await draft(state, dress(srd, state.world), await json(req)));
+    if (req.method === 'POST' && path === '/api/adventures') {
+      if (!dm) throw httpError(403, 'Only the Dungeon Master can save adventures.');
+      saveAdventure(await json(req));
+      return send(res, 200, { ok: true });
+    }
     if (req.method === 'PUT' && path === '/api/upload') {
       // shortcut: replaced and deleted pictures stay on disk; add a clean-up if the folder ever grows large.
       if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
@@ -166,7 +191,7 @@ export function createApp(dataDir) {
     }
     if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
-    if (path === '/api/adventures') return dm ? send(res, 200, adventures) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
+    if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
     if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');

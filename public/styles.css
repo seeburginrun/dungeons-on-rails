@@ -247,3 +247,21 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .monsters .linky { flex: 1; } .facts { padding-bottom: var(--space-md); }
 .address { font-size: var(--text-xl); font-weight: 900; user-select: all; overflow-wrap: anywhere; }
 @media (max-width: 64rem) { .dm { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .side { border-left: 0; overflow: visible; } .stage .map { flex: none; height: 60dvh; } }
+
+/* Tool tips, "What's this?" and the tour */
+#tip { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(19rem, 100vw - 16px); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--gilt); border-radius: var(--radius-input); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); font-weight: 600; box-shadow: var(--shadow-card); }
+.is-helping, .is-helping * { cursor: help !important; }
+.is-helping [data-tip] { outline: 2px dashed var(--color-accent-deep); outline-offset: 1px; }
+.is-helping :is(input, select, textarea, button:disabled) { pointer-events: none; }
+[data-help-button][aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.tabs .tabs-help { flex: 0 0 44px; font-size: var(--text-lg); font-weight: 800; }
+.now { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-md); border-radius: var(--radius-stock); color: var(--on-leather); background: var(--hide); }
+.now h2 { color: var(--gilt); font-size: var(--text-lg); }
+.map-spot { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+dialog.tour { inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; }
+dialog.tour::backdrop { background: none; }
+dialog.tour.is-plain { background: var(--color-scrim); }
+.tour-hole { position: absolute; border-radius: var(--radius-stock); box-shadow: 0 0 0 3px var(--gilt), 0 0 0 200vmax var(--color-scrim); }
+.tour-card { position: absolute; display: grid; gap: var(--space-xs); width: min(23rem, 100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; padding: var(--space-md); border: 6px double var(--color-accent-deep); border-radius: var(--radius-card); background: var(--grain), var(--color-paper); }
+.tour-card h2:focus-visible { outline: none; }
+.tour-card > .row { margin-top: var(--space-xs); }

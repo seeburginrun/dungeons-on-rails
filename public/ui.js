@@ -1,6 +1,7 @@
 // Shared by both screens: live state, dialogs, dice.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
+import { HelpButton } from './help.js';
 
 let game = null, online = true, wasDm = false;
 const listeners = new Set();
@@ -73,7 +74,7 @@ export function Dialog({ title, onClose, wide, children }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
   return html`<dialog ref=${ref} class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${onClose}>
-    <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></header>
+    <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><div class="row"><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></div></header>
     ${children}
   </dialog>`;
 }
@@ -103,14 +104,14 @@ export const Hp = ({ hp, max, temp = 0 }) => html`<div class=${`hp hp--${R.heroS
   <span class="hp-fill" style=${{ transform: `scaleX(${Math.max(0, hp / max)})` }}></span>
   <span class="hp-text"><strong>${hp}</strong> of ${max} HP${temp ? `, ${temp} extra` : ''}</span></div>`;
 
-export function NumberField({ label, value, onSave, min = 0, max = 999999 }) {
-  return html`<label class="field field--num"><span>${label}</span>
+export function NumberField({ label, value, onSave, min = 0, max = 999999, tip }) {
+  return html`<label class="field field--num" data-tip=${tip}><span>${label}</span>
     <input type="number" inputmode="numeric" name=${label} autocomplete="off" min=${min} max=${max} value=${value}
       onChange=${(e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isInteger(n) && n >= min && n <= max) onSave(n); else { e.target.value = value; toast(`Use a whole number from ${min} to ${max}.`); } }} /></label>`;
 }
 export const Pills = ({ label, options, value, onPick }) => html`<fieldset class="pills"><legend>${label}</legend>
-  ${options.map(([v, text]) => html`<button type="button" class="pill" key=${v} aria-pressed=${v === value} onClick=${() => onPick(v)}>${text}</button>`)}</fieldset>`;
-const ADV = [['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']];
+  ${options.map(([v, text, tip]) => html`<button type="button" class="pill" key=${v} data-tip=${tip} aria-pressed=${v === value} onClick=${() => onPick(v)}>${text}</button>`)}</fieldset>`;
+export const ADV = [['normal', 'Normal', 'Roll one d20.'], ['advantage', 'Advantage', 'Something helps. Roll two d20s and keep the higher.'], ['disadvantage', 'Disadvantage', 'Something gets in the way. Roll two d20s and keep the lower.']];
 const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the higher'], ['disadvantage', 'Two dice, keep the lower']];
 
 export const outcomeText = (r) => {
@@ -135,9 +136,9 @@ function D20Board({ adv, onRoll, busy }) {
     if (next.length === need) onRoll(next).then((ok) => ok || setPicked([]));
   };
   return html`<p class="ask">${need === 1 ? 'Roll your d20, then tap its number.' : picked.length ? `First die: ${picked[0]}. Now tap the second.` : 'Roll two d20s, then tap both numbers.'}</p>
-    <div class="board" role="group" aria-label="Number on your die">${Array.from({ length: 20 }, (_, i) => i + 1).map((n) => html`
+    <div class="board" role="group" data-help="Tap the number showing on your real d20. Your bonus is added for you." aria-label="Number on your die">${Array.from({ length: 20 }, (_, i) => i + 1).map((n) => html`
       <button type="button" key=${n} class="die-num" disabled=${busy} aria-pressed=${picked.includes(n)} onClick=${() => tap(n)}>${n}</button>`)}</div>
-    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div>`;
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" data-tip="The app rolls for you and adds your bonus." disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div>`;
 }
 
 /**
@@ -175,7 +176,7 @@ export function RollFlow({ flow, onClose }) {
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`;
   } else {
     body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
-      ${atk && flow.targets.length > 0 && html`<label class="field"><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
+      ${atk && flow.targets.length > 0 && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
         : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />`}
@@ -189,9 +190,9 @@ export function DiceTray({ hero, secret }) {
   const [expr, setExpr] = useState('1d6'), [last, setLast] = useState(null), [hidden, setHidden] = useState(false);
   const roll = async (dice) => { const out = await act('dice', { hero: hero?.id, dice, secret: hidden }); if (out) setLast(out.roll); };
   return html`<section class="block"><h2>Dice</h2>
-    <div class="tray">${[4, 6, 8, 10, 12, 20, 100].map((n) => html`<button type="button" class="die" key=${n} onClick=${() => roll(`1d${n}`)}>d${n}</button>`)}</div>
-    <form class="row" onSubmit=${(e) => { e.preventDefault(); roll(expr); }}><label class="field"><span>Or write your own</span><input name="dice" autocomplete="off" autocapitalize="off" maxlength="40" value=${expr} onInput=${(e) => setExpr(e.target.value)} /></label><button type="submit" class="btn">Roll</button></form>
-    ${secret && html`<label class="check"><input type="checkbox" name="secret" checked=${hidden} onChange=${(e) => setHidden(e.target.checked)} /> Keep it secret from the kids</label>`}
+    <div class="tray">${[4, 6, 8, 10, 12, 20, 100].map((n) => html`<button type="button" class="die" key=${n} data-tip=${`Roll one die with ${n} sides.`} onClick=${() => roll(`1d${n}`)}>d${n}</button>`)}</div>
+    <form class="row" onSubmit=${(e) => { e.preventDefault(); roll(expr); }}><label class="field" data-tip="2d6+3 means roll two six-sided dice, add them up, then add 3."><span>Or write your own</span><input name="dice" autocomplete="off" autocapitalize="off" maxlength="40" value=${expr} onInput=${(e) => setExpr(e.target.value)} /></label><button type="submit" class="btn">Roll</button></form>
+    ${secret && html`<label class="check" data-tip="Only you see the result."><input type="checkbox" name="secret" checked=${hidden} onChange=${(e) => setHidden(e.target.checked)} /> Keep it secret from the kids</label>`}
     ${last && html`<div class="result" role="status"><strong class="total">${last.total}</strong><p>${last.label}: ${sums(last)}</p></div>`}</section>`;
 }
 

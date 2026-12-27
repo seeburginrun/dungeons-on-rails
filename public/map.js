@@ -220,7 +220,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) onMove(t, x, y);
   };
 
-  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${map.cols * CELL} height=${map.rows * CELL}></canvas>
@@ -233,6 +233,6 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
           <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
-    <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" onClick=${fit}>Fit</button></div>
+    <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip="Show the whole map." onClick=${fit}>Fit</button></div>
   </div>`;
 }

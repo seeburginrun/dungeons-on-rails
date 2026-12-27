@@ -52,3 +52,39 @@ export function nextSteps(game, map) {
   else if (next && alive.length) steps.push({ title: 'Did they get past without a fight?', button: `Go to ${next.name}`, do: ['showMap', { map: next.id }], go: { map: next.id } });
   return steps;
 }
+
+/** One line of "what now?" for a player. `mine` is their piece's id, `waiting` the rolls they still owe. */
+export function playerNext(game, hero, mine, waiting) {
+  const e = game.encounter, now = game.map?.tokens[e?.turn];
+  if (waiting.length) return { title: 'Time to roll!', text: `The Dungeon Master asked for ${waiting[0].label}. Press the gold bar at the top.` };
+  if (hero.hp <= 0) return { title: 'You are down', text: 'A friend can heal you. The Dungeon Master may ask you for a death save.' };
+  if (e && !e.started) return { title: 'A fight is starting', text: 'Wait for everyone to roll. The highest number goes first.' };
+  if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Move on the map, press one of your attacks, then press I am done.' };
+  if (e) return { title: now ? `${game.heroes[now.heroId]?.name ?? now.name} is playing` : 'Something is happening', text: 'Plan your next move while you wait.' };
+  if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
+  return { title: 'What do you want to do?', text: 'Look at the map and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
+}
+
+// The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.
+export const dmTour = (map) => [
+  { title: 'Welcome, Dungeon Master', text: 'You tell the story and play the monsters. This look around takes about a minute, and changes nothing in your game.' },
+  { at: 'guide', tab: 'table', title: 'Always start here', text: 'This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
+  { at: 'maps', title: 'Pick a story', text: 'Adventures has stories ready to play, with maps and monsters. New map lets you draw your own.' },
+  { at: 'map', title: 'This is the table', text: 'Drag a piece to move it. Press one to hurt it, heal it or make it attack.' },
+  ...(map ? [{ at: 'tools', title: 'Hide the surprises', text: 'Fog covers the map on the players’ screens. Pick Clear fog, then rub it away as they explore.' }] : []),
+  { at: 'join', tab: 'party', title: 'Get the players in', text: 'Open this address on each tablet or phone, on the same Wi-Fi. Each player makes a hero there.' },
+  { at: 'monsters', tab: 'monsters', title: 'Add monsters', text: 'Every monster has a picture and a short description. Add puts it in the middle of your map.' },
+  { at: 'ask', tab: 'table', title: 'Ask for a roll', text: 'Is a hero trying something tricky? This sends the question to their screen. They can roll real dice or use the app.' },
+  { at: 'help', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. To see this tour again, open Settings.' },
+];
+export const playerTour = (hero, { magic, next }) => [
+  { title: `Hello, ${hero.name}!`, text: 'Here is a quick look at your screen. It does not change anything.' },
+  ...(next ? [{ at: 'next', tab: 'hero', title: 'What now?', text: 'Look here when you are not sure what to do.' }] : []),
+  { at: 'hp', tab: 'hero', title: 'Your health', text: 'Press Ouch when you get hurt, and Heal when you feel better. The number in the middle says how much.' },
+  { at: 'attacks', tab: 'hero', title: 'Fight!', text: 'Press an attack to use it. Roll your own dice and tap the number, or let the app roll for you.' },
+  { at: 'skills', tab: 'hero', title: 'Try something clever', text: 'Sneaking, climbing, spotting: press one to roll it. Bigger numbers are better.' },
+  ...(magic ? [{ at: 'magic', tab: 'magic', title: 'Your magic', text: 'Your spells live here. Press a name to see what it does.' }] : []),
+  { at: 'bag', tab: 'bag', title: 'Your bag', text: 'Your gold, your things and your notes. You can add a picture of your hero here too.' },
+  { at: 'map', tab: 'map', title: 'The map', text: 'Drag your hero to move. Pinch to zoom in and out.' },
+  { at: 'help', tab: 'hero', title: 'What is this?', text: 'Press the question mark, then press anything. It gets explained, and nothing else happens. To see this again, press Show me around at the bottom of your Hero page.' },
+];

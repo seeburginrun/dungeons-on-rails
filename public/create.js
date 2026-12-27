@@ -2,6 +2,7 @@
 import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { act, Face, Icon, toast } from './ui.js';
+import { HelpButton } from './help.js';
 import { PhotoButton, SpellPicker, toggle } from './sheet.js';
 
 const d6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
@@ -27,7 +28,7 @@ export function CreateHero({ srd, onDone, onCancel }) {
         <label class="field"><span>Hero name</span><input name="hero-name" autocomplete="off" maxlength="40" value=${d.name} onInput=${(e) => set({ name: e.target.value })} /></label>
         <label class="field"><span>Your name</span><input name="player-name" autocomplete="off" maxlength="40" value=${d.player} onInput=${(e) => set({ player: e.target.value })} /></label>
         <${PhotoButton} label=${d.portrait ? 'Change the picture' : 'Add a drawing or photo'} onDone=${(portrait) => set({ portrait })} /></div></div>
-        <fieldset class="pills"><legend>How much do you want to see?</legend>${Object.entries(R.PLAY).map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.play === k} onClick=${() => set({ play: k })}>${o.name}</button>`)}</fieldset><p class="muted">${play.about}. The Dungeon Master can change this later.</p>
+        <fieldset class="pills" data-help="This only changes how much your screen shows. Your hero is just as strong."><legend>How much do you want to see?</legend>${Object.entries(R.PLAY).map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.play === k} onClick=${() => set({ play: k })}>${o.name}</button>`)}</fieldset><p class="muted">${play.about}. The Dungeon Master can change this later.</p>
         <fieldset class="pills"><legend>Colour</legend>${R.COLOURS.map((c) => html`<button type="button" class=${`swatch face--${c}`} key=${c} aria-pressed=${d.colour === c} onClick=${() => set({ colour: c })}>${c}</button>`)}</fieldset>` },
     { title: 'What are you?', ok: () => (!d.species ? 'Pick one.' : kinds.length && !d.kind ? 'Pick which kind.' : null), body: () => html`<${Cards} options=${srd.species} value=${d.species} blurbs=${R.SPECIES_BLURB} onPick=${(k) => set({ species: k, kind: null })} />
         ${kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}` },
@@ -36,7 +37,7 @@ export function CreateHero({ srd, onDone, onCancel }) {
     // At 8+ the game fills in good scores, skills and spells.
     ...(play.few ? [] : [{ title: 'How strong, quick and clever?', ok: () => (Object.values(scores).every((n) => Number.isInteger(n) && n >= 3 && n <= 18) ? null : 'Each score goes from 3 to 18.'), body: () => {
       const final = R.boostAbilities(scores, bg);
-      return html`<fieldset class="pills"><legend>Your scores</legend><button type="button" class="pill" aria-pressed=${!d.own} onClick=${() => set({ own: false })}>Good ones for a ${cls.name.toLowerCase()}</button><button type="button" class="pill" aria-pressed=${d.own} onClick=${() => set({ own: true, scores: d.scores ?? ready })}>I will roll my own</button></fieldset>
+      return html`<fieldset class="pills"><legend>Your scores</legend><button type="button" class="pill" aria-pressed=${!d.own} data-tip="Scores that suit this kind of hero. The easy choice." onClick=${() => set({ own: false })}>Good ones for a ${cls.name.toLowerCase()}</button><button type="button" class="pill" aria-pressed=${d.own} data-tip="Roll dice for each score. You could be very strong, or very unlucky." onClick=${() => set({ own: true, scores: d.scores ?? ready })}>I will roll my own</button></fieldset>
         ${d.own && html`<p>For each one, roll four d6 and add up the best three.</p><button type="button" class="btn" onClick=${() => set({ scores: Object.fromEntries(Object.keys(R.ABILITIES).map((k) => [k, fourDice()])) })}>Roll them all for me</button>`}
         <div class="scores">${Object.entries(R.ABILITIES).map(([k, name]) => html`<div class="score" key=${k}><label class="field"><span>${name}</span>${d.own ? html`<input type="number" inputmode="numeric" name=${k} autocomplete="off" min="3" max="18" value=${scores[k]} onInput=${(e) => set({ scores: { ...scores, [k]: e.target.value === '' ? null : Number(e.target.value) } })} />` : html`<output>${scores[k]}</output>`}</label><p class="muted">${R.ABILITY_HELP[k]}${final[k] > scores[k] ? `. Being a ${bg.name.toLowerCase()} makes it ${final[k]}` : ''}</p></div>`)}</div>`;
     } },
@@ -56,5 +57,5 @@ export function CreateHero({ srd, onDone, onCancel }) {
     if (out) onDone(out.hero);
   };
   return html`<main class="page"><p class="muted">Step ${step + 1} of ${cls || play.few ? steps.length : 6}</p><h1>${now.title}</h1>${now.body()}
-    <div class="page-foot"><button type="button" class="btn" onClick=${() => (step ? setStep(step - 1) : onCancel())}>Back</button><button type="button" class="btn btn--primary" disabled=${busy} onClick=${next}>${last ? 'Start the adventure' : 'Next'}</button></div></main>`;
+    <div class="page-foot"><button type="button" class="btn" onClick=${() => (step ? setStep(step - 1) : onCancel())}>Back</button><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--primary" disabled=${busy} onClick=${next}>${last ? 'Start the adventure' : 'Next'}</button></div></main>`;
 }

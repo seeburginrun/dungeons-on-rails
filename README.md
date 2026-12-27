@@ -35,6 +35,8 @@ Select **Adventures** on the Dungeon Master screen to add a ready-made one, or i
 
 **What next?** at the top of the **Table** tab suggests the next step, with words to say and a button that does it. Press **Give me a story idea** when things slow down.
 
+The first time you open each screen, a short tour shows you around. To see it again, open **Settings** on the Dungeon Master screen, or press **Show me around** at the bottom of the **Hero** page. To find out what something does, press **What's this?** (or **?** on the players' screens), then press the thing. With a mouse, you can also rest the pointer on it.
+
 An adventure is a JSON file. The ones in [adventures](adventures) are original to DoR and show the whole format. Each `map` row is a line of letters:
 
 | Letter | Ground | Letter | Ground |

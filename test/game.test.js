@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
-import { ideasFor, nextSteps } from '../public/guide.js';
+import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { monsters } from '../monsters.js';
 import * as R from '../public/rules.js';
 
@@ -284,4 +284,23 @@ test('junk input is refused, not stored', () => {
   for (const [type, a] of bad) assert.throws(() => t.kid(type, a), type);
   assert.throws(() => t.dm('paint', { map, layer: 'fog', value: '1', cells: [5, 5000] }));
   assert.equal(JSON.stringify(t.s), before);
+});
+
+test('every tour stop points at something on the page', () => {
+  const page = ['dm', 'player', 'sheet', 'help'].map((f) => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8')).join('');
+  for (const { at, title } of [...dmTour({}), ...playerTour({ name: 'Pip' }, { magic: true, next: true })]) assert.ok(!at || page.includes(`data-tour="${at}"`), title);
+  assert.ok(!playerTour({ name: 'Pip' }, { magic: false, next: false }).some((s) => s.at === 'magic' || s.at === 'next'));
+});
+
+test('players are told what to do now', () => {
+  const hero = { hp: 5 }, map = { tokens: { a: { heroId: 'h' }, b: { name: 'Wolf' } } }, game = { heroes: { h: { name: 'Pip' } }, map, encounter: null };
+  const title = (patch, owed = [], h = hero) => playerNext({ ...game, ...patch }, h, 'a', owed).title;
+  assert.equal(title({}, [{ label: 'Stealth' }]), 'Time to roll!');
+  assert.equal(title({}, [], { hp: 0 }), 'You are down');
+  assert.equal(title({ encounter: { started: false, turn: null } }), 'A fight is starting');
+  assert.equal(title({ encounter: { started: true, turn: 'a' } }), 'Your turn!');
+  assert.equal(title({ encounter: { started: true, turn: 'b' } }), 'Wolf is playing');
+  assert.equal(title({ encounter: { started: true, turn: null } }), 'Something is happening');
+  assert.equal(title({ map: null }), 'Get to know your hero');
+  assert.equal(title({}), 'What do you want to do?');
 });

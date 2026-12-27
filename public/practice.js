@@ -1,0 +1,93 @@
+// The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
+import * as R from './rules.js';
+
+export const STYLES = {
+  careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
+  helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You or a tablet plays this one.'],
+};
+const LINES = {
+  careful: ['Can I check for traps?', 'I listen first. What do I hear?', 'Is there another way round?', 'Do I know anything about this place?', 'I look for somewhere to hide.'],
+  reckless: ['I kick it open!', 'I shout to see who answers.', 'Can I climb on top of that?', 'I go first. What happens?', 'I pick it up. What does it do?'],
+  helpful: ['Is everyone all right? I check on the others.', 'Can we talk to them instead?', 'I hold the light up for everybody.', 'Can I help with that?', 'I ask if anyone here needs help.'],
+  distracted: ['Is there anything to eat?', 'What is on the ceiling?', 'I draw a face on the wall.', 'Does this place have a gift shop?', 'I name the nearest rock Gary. Can Gary come too?'],
+};
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
+/** Feet from a square to the nearest part of a piece, which may be more than one square wide. */
+const gap = (c, t) => 5 * Math.max(t.x - c.x, c.x - (t.x + t.size - 1), t.y - c.y, c.y - (t.y + t.size - 1), 0);
+const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id !== me.id).flatMap((t) => Array.from({ length: t.size * t.size }, (_, i) => (t.y + Math.floor(i / t.size)) * map.cols + t.x + (i % t.size))));
+/** The squares a hero could stand on this turn, nearest first. The one they are on comes first. */
+function standing(map, me, reach, from) {
+  const total = R.walk(map, R.walkStart(map, me, from)), now = R.walk(map, me), busy = taken(map, me);
+  return total.flatMap((d, i) => (d <= reach && !busy.has(i) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
+}
+/** What this hero can keep doing all day: weapons and cantrips, each with its range in feet and its usual damage. */
+const blows = (h, srd) => R.attacks(h, srd).flatMap((a) => {
+  const spell = srd.spells[a.id], d = R.parseDice(a.dice), range = a.spell ? (/touch/i.test(spell.range) ? 5 : Number(/^(\d+) feet/.exec(spell.range)?.[1] ?? 0)) : srd.weapons[a.id]?.ranged ? 80 : 5;
+  return (a.spell && spell.level > 0) || !range ? [] : [{ ...a, range, harm: d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) }];
+}).sort((a, b) => b.harm - a.harm);
+
+/** The next thing a pretend player does, or null when it is up to a person. Gives { act: [type, data], says }. */
+export function nextMove(game, srd) {
+  const styles = game.practice?.styles;
+  if (!styles) return null;
+  const auto = (id) => game.heroes[id] && (styles[id] ?? 'helpful') !== 'me', last = game.rolls.at(-1);
+  // A dodge needs the Dungeon Master to press Take or Half.
+  if (last?.kind === 'damage' && last.save && !last.applied.length && last.target && Object.values(game.maps).some((m) => m.tokens[last.target.tokenId])) return null;
+  for (const q of game.requests) for (const id of q.heroIds) if (!q.results[id] && auto(id)) return { act: ['answer', { request: q.id, hero: id }] };
+
+  const e = game.encounter, map = e && game.maps[e.mapId], me = map?.tokens[e.turn];
+  if (!me?.heroId || !auto(me.heroId)) return null;
+  const h = game.heroes[me.heroId], hero = h.id, style = styles[hero] ?? 'helpful', done = (says) => ({ act: ['endTurn', { hero }], says });
+  if (h.hp <= 0) return done('I am down! Can anyone help me?');
+  if (last?.kind === 'attack' && last.who.heroId === hero && last.outcome !== 'miss' && !last.damageDone) return { act: ['damage', { hero, roll: last.id }] };
+
+  const spots = standing(map, me, R.reachNow(h, srd, e.did), e.from), step = (c, says) => ({ act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }], says }), here = (c) => c.x === me.x && c.y === me.y;
+  const friends = Object.values(map.tokens).filter((t) => t.heroId), share = (t) => game.heroes[t.heroId].hp / R.maxHp(game.heroes[t.heroId], srd);
+  const hurt = friends.filter((t) => share(t) <= (style === 'helpful' || (style === 'careful' && t.id === me.id) ? 0.5 : 0)).sort((a, b) => share(a) - share(b))[0];
+  if (hurt && !(last?.kind === 'heal' && last.who.heroId === hero)) {
+    // Second Wind is left out: the app does not count how often it is used.
+    for (const x of R.heals(h, srd)) {
+      if (x.slow || x.self || x.slots?.length === 0 || (e.did && (x.action || e.did !== 'attack'))) continue;
+      const spot = /word/.test(x.id) ? me : spots.find((c) => gap(c, hurt) <= 5);
+      if (!spot) continue;
+      const name = hurt.id === me.id ? 'myself' : game.heroes[hurt.heroId].name;
+      return here(spot) ? { act: ['heal', { hero, heal: x.id, heroIds: [hurt.heroId], slot: x.slots?.[0] }], says: `I heal ${name}.` } : step(spot, `I go to help ${name}.`);
+    }
+  }
+  if (e.did) return done();
+  const act = (what, says) => ({ act: ['turnAction', { hero, what }], says });
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)).sort((a, b) => gap(me, a) - gap(me, b));
+  if (!foes.length) return done('I cannot see anyone. I keep watch.');
+  // The same turn always gives the same answer, so looking twice does not change their mind.
+  if (style === 'distracted' && (e.round + e.order.findIndex((o) => o.tokenId === me.id)) % 3 === 0) return act('use', `Can I pet the ${foes[0].name}?`);
+
+  const mine = blows(h, srd), able = (a, c, t) => gap(c, t) <= a.range && (a.range <= 5 || R.sees(map, c, t));
+  const order = style === 'careful' ? [...mine].sort((a, b) => (b.range > 5) - (a.range > 5)) : style === 'reckless' ? [...mine].sort((a, b) => (a.range > 5) - (b.range > 5)) : mine;
+  for (const t of foes) for (const a of order) {
+    const open = spots.filter((c) => able(a, c, t)), back = style === 'careful' && a.range > 5 ? open.find((c) => foes.every((f) => gap(c, f) > 5)) : null, spot = back ?? open[0];
+    if (!spot) continue;
+    return here(spot) ? { act: ['attack', { hero, attack: a.id, target: t.id }], says: `I use ${a.name} on ${t.name}.` } : step(spot, style === 'careful' ? 'I find a good spot.' : `I go for ${t.name}!`);
+  }
+  const way = R.walk(map, foes[0]), far = (c) => way[c.y * map.cols + c.x], best = spots.reduce((a, b) => (far(b) < far(a) ? b : a), me);
+  return far(best) < far(me) ? step(best, 'I get closer.') : act('dodge', 'I cannot reach them, so I get ready to dodge.');
+}
+
+/** Something a player might do between fights: explore, ask about a door, or say what comes to mind. */
+export function playerIdea(game, map) {
+  const here = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
+  if (!here.length) return { says: 'Put the heroes on this map first.' };
+  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`;
+  const clear = (i) => !map.fogOn || map.fog[i] === '1', far = R.walk(map, me), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) });
+  const next = (i) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - 1); y <= Math.min(rows - 1, c.y + 1); y++) for (let x = Math.max(0, c.x - 1); x <= Math.min(cols - 1, c.x + 1); x++) out.push(y * cols + x); return out; };
+  if (map.id === game.activeMap && Math.random() < 0.6) {
+    const edge = (i) => next(i).some((j) => !clear(j)), door = (i) => next(i).some((j) => clear(j) && map.terrain[j] === 'D');
+    if (door(me.y * cols + me.x)) return { says: say(style === 'careful' ? 'I listen at this door. Can I hear anything?' : 'Can I open this door?') };
+    const goals = far.flatMap((d, i) => (d > 0 && d < Infinity && clear(i) && (edge(i) || door(i)) ? [i] : [])).sort((a, b) => far[a] - far[b]);
+    if (goals.length) {
+      const back = R.walk(map, at(goals[0])), busy = taken(map, me), i = far.reduce((n, d, j) => (d <= 30 && !busy.has(j) && back[j] < back[n] ? j : n), me.y * cols + me.x), c = at(i);
+      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : 'I want to see what is over here.') };
+    }
+  }
+  return { says: say(pick(LINES[style])) };
+}

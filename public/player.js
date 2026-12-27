@@ -40,7 +40,7 @@ function App({ srd }) {
   if (making) return html`<${CreateHero} srd=${srd} onCancel=${() => setMaking(false)} onDone=${(id) => { setMaking(false); pick(id); }} />`;
   if (!h) {
     const heroes = Object.values(game.heroes);
-    return html`<main class="page"><h1>${heroes.length ? 'Who are you today?' : 'Make your first hero'}</h1><p>${game.name}</p>
+    return html`${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}<main class="page"><h1>${heroes.length ? 'Who are you today?' : 'Make your first hero'}</h1><p>${game.name}</p>
       <div class="heroes">${heroes.map((x) => html`<button type="button" class="card hero-card" key=${x.id} onClick=${() => pick(x.id)}><${Face} who=${x} size="face--l" /><strong>${x.name}</strong><span>${heroLine(x, srd)}</span>${x.player && html`<span class="muted">${x.player}</span>`}</button>`)}</div>
       <button type="button" class="btn btn--primary" onClick=${() => setMaking(true)}>Make a new hero</button></main>`;
   }
@@ -65,6 +65,7 @@ function App({ srd }) {
     ${map ? html`<${MapView} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${map.id} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
 
   return html`<div class=${`player tab-${at}`}>
+    ${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}
     ${!online && html`<p class="offline" role="alert">Lost the game. Trying to get back in.</p>`}
     ${waiting.length > 0 && !flow && html`<button type="button" class="ask-bar" onClick=${() => setFlow({ request: waiting[0], hero: h })}>The Dungeon Master wants a roll: ${waiting[0].label}</button>`}
     ${myTurn && !tips && !wide && at !== 'map' && html`<button type="button" class="ask-bar" onClick=${() => setTab('map')}>It is your turn! Go to the map</button>`}

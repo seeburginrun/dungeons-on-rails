@@ -303,3 +303,5 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .eye-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; }
 .eye-keys .btn { min-height: 44px; padding: 0; display: grid; place-items: center; }
 .eye-keys svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.practice { margin-bottom: var(--space-sm); padding: var(--space-md); border: 2px dashed var(--color-accent-deep); border-radius: var(--radius-stock); }
+.practice-bar { margin: 0; padding: var(--space-2xs) var(--space-md); text-align: center; color: var(--on-leather); background: var(--leather); }

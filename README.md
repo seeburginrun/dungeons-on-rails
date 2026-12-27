@@ -61,6 +61,17 @@ Hits and heals count by themselves, for heroes and monsters. The nearest target 
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
+## Practise on your own
+
+To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.
+
+- In a fight, the heroes roll, move, attack, heal and end their turn by themselves. Press **Pause the players** to stop them.
+- Between fights, press **What do the players do?** One of them walks somewhere or asks you something.
+- **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.
+- **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet.
+
+The Dungeon Master screen must stay open, because it runs the pretend players. They use weapons, cantrips, healing spells and potions, but no other spells.
+
 ## Doors and walls
 
 Players walk round walls and stop at shut doors, in a fight or out of one. To open or shut a door, press it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.

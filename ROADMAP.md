@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas agreed or under discussion. Section 1 is built. Section 2 has its file format, importing and three ready-made adventures; making and exporting them in the app is still to come.
+Ideas agreed or under discussion. Section 1 is built. Section 4 is built, apart from its optional second step and fast-forwarding. Section 2 has its file format, importing and three ready-made adventures; making and exporting them in the app is still to come.
 
 ## 1. Play levels, from age 8 to adult (built)
 

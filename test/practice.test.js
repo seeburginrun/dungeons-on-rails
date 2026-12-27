@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { act, newState, viewFor } from '../game.js';
+import { monsters } from '../monsters.js';
+import { nextMove, playerIdea } from '../public/practice.js';
+
+const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const srd = load('../public/srd.json');
+function table() {
+  let s = newState();
+  return { get s() { return s; }, do: (type, a = {}) => { const out = act(s, { type, ...a }, { dm: true, srd, monsters }); s = JSON.parse(JSON.stringify(out.state)); return out.result; } };
+}
+
+test('a practice never touches the real game', () => {
+  const t = table();
+  t.do('settings', { name: 'The real one', notes: 'keep me' });
+  const { map } = t.do('addMap', { name: 'Home', cols: 10, rows: 10 }), before = structuredClone(t.s);
+  assert.throws(() => t.do('startPractice', { party: 'mine' }), /Make a hero first/);
+  t.do('startPractice', { party: 'ready' });
+  assert.equal(Object.keys(t.s.heroes).length, 4);
+  assert.throws(() => t.do('startPractice', { party: 'ready' }), /already/);
+  assert.ok(!JSON.stringify(viewFor(t.s, true).practice).includes('keep me'));
+  assert.equal(viewFor(t.s, false).practice, true);
+  t.do('settings', { name: 'Changed' });
+  t.do('deleteMap', { map });
+  t.do('endPractice');
+  assert.deepEqual(t.s, before);
+});
+
+test('pretend players get through every fight in every adventure', () => {
+  for (const f of readdirSync(new URL('../adventures/', import.meta.url))) {
+    const t = table(), adventure = load(`../adventures/${f}`);
+    t.do('startPractice', { party: 'ready' });
+    t.do('importAdventure', { adventure });
+    for (const map of Object.values(t.s.maps)) {
+      t.do('showMap', { map: map.id });
+      t.do('addHeroes', { map: map.id, ...map.start });
+      t.do('updateMap', { map: map.id, fogAll: true });
+      for (const m of Object.values(t.s.maps[map.id].tokens)) if (m.hidden) t.do('updateToken', { token: m.id, hidden: false });
+      t.do('longRest');
+      if (!Object.values(t.s.maps[map.id].tokens).some((x) => !x.heroId)) continue;
+      t.do('startEncounter', { map: map.id });
+      const used = {};
+      let steps = 0;
+      while (steps++ < 1500 && Object.values(t.s.maps[map.id].tokens).some((x) => !x.heroId && x.hp > 0)) {
+        const e = t.s.encounter, last = t.s.rolls.at(-1), move = nextMove(viewFor(t.s, true), srd);
+        if (move) { used[move.act[0]] = (used[move.act[0]] ?? 0) + 1; t.do(...move.act); }
+        else if (last?.kind === 'damage' && last.save && !last.applied.length) t.do('applyDamage', { roll: last.id, target: last.target.tokenId });
+        else t.do('endTurn');
+        // Nobody can open doors here, so the fight comes to them after a few rounds.
+        if (e.round > 6) for (const [i, c] of [...t.s.maps[map.id].terrain].entries()) if (c === 'D') t.do('door', { map: map.id, cell: i });
+        if (e.round > 40) break;
+      }
+      const left = Object.values(t.s.maps[map.id].tokens).filter((x) => !x.heroId && x.hp > 0).map((x) => x.name);
+      assert.ok(used.attack && used.moveToken && used.endTurn, `${map.name}: ${JSON.stringify(used)}`);
+      assert.deepEqual(left, [], `${map.name} after ${steps} steps, round ${t.s.encounter?.round}`);
+      t.do('endEncounter');
+      for (let i = 0; i < 20; i++) { const idea = playerIdea(viewFor(t.s, true), t.s.maps[map.id]); assert.ok(idea.says); if (idea.act) t.do(...idea.act); }
+    }
+  }
+});
+
+test('a downed friend gets healed, and a person keeps their own hero', () => {
+  const t = table();
+  t.do('startPractice', { party: 'ready' });
+  const { map } = t.do('addMap', { name: 'Cave', cols: 12, rows: 12, fogOn: false }), by = (n) => Object.values(t.s.heroes).find((h) => h.name === n).id;
+  t.do('showMap', { map });
+  t.do('addHeroes', { map, x: 2, y: 2 });
+  t.do('addMonster', { map, monster: 'goblin-warrior', x: 10, y: 10 });
+  t.do('startEncounter', { map });
+  const id = (hero) => Object.values(t.s.maps[map].tokens).find((x) => x.heroId === hero).id;
+  for (const o of t.s.encounter.order) t.do('setInitiative', { token: o.tokenId, init: o.tokenId === id(by('Wren')) ? 20 : 1 });
+  t.do('endTurn');
+  t.do('hp', { hero: by('Bram'), delta: -99 });
+  for (let i = 0; i < 4 && t.s.heroes[by('Bram')].hp === 0; i++) t.do(...nextMove(viewFor(t.s, true), srd).act);
+  assert.ok(t.s.heroes[by('Bram')].hp > 0);
+  t.do('practiceStyle', { hero: by('Wren'), style: 'me' });
+  assert.equal(nextMove(viewFor(t.s, true), srd), null);
+});

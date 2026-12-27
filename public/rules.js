@@ -177,6 +177,15 @@ export function walk(map, from) {
   }
   return out;
 }
+/** Whether there is a clear line between two squares. Walls and shut doors in between block it. */
+export function sees(map, a, b) {
+  const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 4;
+  for (let k = 1; k < n; k++) {
+    const x = Math.round(a.x + ((b.x - a.x) * k) / n), y = Math.round(a.y + ((b.y - a.y) * k) / n);
+    if ((x !== a.x || y !== a.y) && (x !== b.x || y !== b.y) && '#D'.includes(map.terrain[y * map.cols + x])) return false;
+  }
+  return true;
+}
 /** The squares walked through on the shortest way, last one first. */
 export function wayTo(map, from, to) {
   const { cols } = map, far = walk(map, from), out = [];

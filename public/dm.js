@@ -2,6 +2,7 @@ import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.j
 import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, toast, uploadPicture, useGame, useMusic } from './ui.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
+import { nextMove, playerIdea, STYLES } from './practice.js';
 import * as R from './rules.js';
 import { dmTour, ideasFor, nextSteps } from './guide.js';
 import { HelpButton, Tour, useTour } from './help.js';
@@ -70,6 +71,21 @@ function Adventures({ onClose, onMade }) {
 }
 
 /** The next thing to do, up to two other choices, and an idea for when the story slows down. */
+/** While practising: what the pretend players say, and buttons to slow them down or stop. */
+function Practice({ game, map, srd, says, setSays, paused, setPaused }) {
+  const [ending, setEnding] = useState(false);
+  const ask = () => { const idea = playerIdea(game, map); setSays(idea.says); if (idea.act) act(...idea.act); };
+  return html`<section class="block practice" aria-label="Practice"><h2>Practice</h2><p class="muted">Your real game is safe. Nothing here is kept.</p><p role="status">${says}</p>
+    <div class="row">${!game.encounter && html`<button type="button" class="btn" data-tip="One of them walks somewhere, or asks you something. Answer as you would on the night." onClick=${ask}>What do the players do?</button>`}<button type="button" class="btn" aria-pressed=${paused} onClick=${() => setPaused(!paused)}>${paused ? 'Let them carry on' : 'Pause the players'}</button><button type="button" class="btn" onClick=${() => setEnding(true)}>End practice</button></div>
+    <details><summary>Who plays how</summary><div class="stack">${Object.values(game.heroes).map((h) => html`<label class="field" key=${h.id}><span>${h.name}</span><select name=${`style-${h.id}`} value=${game.practice.styles[h.id] ?? 'helpful'} onChange=${(e) => act('practiceStyle', { hero: h.id, style: e.target.value })}>${Object.entries(STYLES).map(([k, [n, about]]) => html`<option key=${k} value=${k}>${n}: ${about}</option>`)}</select></label>`)}</div></details>
+    ${ending && html`<${Confirm} title="End the practice?" text="Your real game comes back as it was. Everything from the practice goes." action="End practice" onClose=${() => setEnding(false)} onYes=${() => act('endPractice')} />`}</section>`;
+}
+function StartPractice({ game, onClose }) {
+  const go = async (party, e) => { const dialog = e.target.closest('dialog'); if (await act('startPractice', { party })) dialog.close(); };
+  return html`<${Dialog} title="Practise on your own" onClose=${onClose}><div class="stack"><p>You run the story and the monsters. The app plays the heroes: they answer rolls, move, fight, heal and ask awkward questions.</p><p>It runs on a copy, so your real game is safe. Tablets that are signed in show the practice too.</p>
+    <div class="row">${Object.keys(game.heroes).length > 0 && html`<button type="button" class="btn btn--primary" onClick=${(e) => go('mine', e)}>Use our heroes</button>`}<button type="button" class="btn" data-tip="A fighter, a cleric, a rogue and a wizard." onClick=${(e) => go('ready', e)}>Use four ready-made heroes</button></div></div></${Dialog}>`;
+}
+
 function Guide({ game, map, go }) {
   const [main, ...rest] = nextSteps(game, map), [idea, setIdea] = useState(null), [busy, setBusy] = useState(false), ideas = ideasFor(game, map);
   const run = async (step) => { setBusy(true); const ok = !step.do || (await act(...step.do)); setBusy(false); setIdea(null); if (ok && step.go) go(step.go); };
@@ -160,6 +176,19 @@ function App({ srd, me }) {
   const [here, setHere] = useState(() => localStorage.getItem('dor.sound') !== 'off');
   useMusic(game?.dm ? R.moodNow(game) : null, here);
   useEffect(() => { api('/api/monsters').then(setList, (e) => toast(e.message)); }, []);
+  // Pretend players act one step at a time, slowly enough to follow.
+  const [says, setSays] = useState(''), [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const move = game?.practice && !paused && nextMove(game, srd);
+    if (!move) return;
+    const hero = game.heroes[move.act[1].hero], turn = game.encounter?.turn;
+    const timer = setTimeout(async () => {
+      if (move.says) setSays(`${hero.name}: ${move.says}`);
+      // If something is refused, they finish their turn instead of getting stuck.
+      if (!(await act(...move.act)) && turn && move.act[0] !== 'endTurn' && move.act[0] !== 'answer') act('endTurn', { hero: hero.id });
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [game, paused]);
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>Opening the table.</p></main>`;
   if (!game.dm) return html`<main class="page"><h1>Signed out</h1><a href="/dm">Sign in again</a></main>`;
 
@@ -192,7 +221,7 @@ function App({ srd, me }) {
     <aside class="side" aria-label="Table">
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table', 'What to do next, the story, fights and rolls.'], ['party', 'Party', 'The heroes, and how to join from a tablet.'], ['monsters', 'Monsters', 'Find monsters and add them to the map.'], ['notes', 'Notes', 'Your own notes. The players never see them.']].map(([k, n, tip]) => html`<button type="button" key=${k} data-tip=${tip} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`<${Guide} game=${game} map=${map} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`${game.practice && html`<${Practice} game=${game} map=${map} srd=${srd} says=${says} setSays=${setSays} paused=${paused} setPaused=${setPaused} />`}<${Guide} game=${game} map=${map} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" data-tip="Takes the question off the players’ screens." onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" data-tip="For when a player has no screen, or needs a hand." onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
@@ -203,12 +232,13 @@ function App({ srd, me }) {
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
     ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
     ${dialog?.kind === 'adventures' && html`<${Adventures} onClose=${close} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
+    ${dialog?.kind === 'practice' && html`<${StartPractice} game=${game} onClose=${close} />`}
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
     ${dialog?.kind === 'rest' && html`<${Confirm} title="Long rest" text="Every hero gets all their HP and spell slots back." action="Rest until morning" onClose=${close} onYes=${() => act('longRest')} />`}
     ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}
     ${dialog?.kind === 'music' && html`<${Music} game=${game} here=${here} setHere=${(on) => { localStorage.setItem('dor.sound', on ? 'on' : 'off'); setHere(on); }} onClose=${close} />`}
     ${dialog?.kind === 'settings' && html`<${Dialog} title="Settings" onClose=${close}><div class="stack"><label class="field"><span>Adventure name</span><input name="adventure" autocomplete="off" maxlength="40" value=${game.name} onChange=${(e) => act('settings', { name: e.target.value })} /></label>
-      <label class="check" data-tip="Turn it off to move every piece yourself."><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><${Pills} label="Who gets turn tips?" options=${[['off', 'Nobody', 'Players see only that it is their turn.'], ['8', '8+ only', 'Heroes made for 8+.'], ['11', 'Up to 11+', 'Heroes made for 8+ and 11+.'], ['14', 'Up to 14+', 'Everyone except adults.'], ['adult', 'Everyone', 'Each player can still turn tips off on their own screen.']]} value=${game.tips ?? 'adult'} onPick=${(tips) => act('settings', { tips })} /><button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); startTour(); }}>Show me around again</button><button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
+      <label class="check" data-tip="Turn it off to move every piece yourself."><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><${Pills} label="Who gets turn tips?" options=${[['off', 'Nobody', 'Players see only that it is their turn.'], ['8', '8+ only', 'Heroes made for 8+.'], ['11', 'Up to 11+', 'Heroes made for 8+ and 11+.'], ['14', 'Up to 14+', 'Everyone except adults.'], ['adult', 'Everyone', 'Each player can still turn tips off on their own screen.']]} value=${game.tips ?? 'adult'} onPick=${(tips) => act('settings', { tips })} /><button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); startTour(); }}>Show me around again</button>${!game.practice && html`<button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); setTimeout(() => setDialog({ kind: 'practice' })); }}>Practise on your own</button>`}<button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
     ${hero && html`<${Dialog} title=${hero.name} wide onClose=${close}><${Pills} label="Page" options=${[['main', 'Hero'], ...(R.spellAbility(hero, srd) ? [['magic', 'Magic']] : []), ['bag', 'Bag']]} value=${dialog.part} onPick=${(part) => setDialog({ ...dialog, part })} />
       ${dialog.part === 'main' ? html`<${HeroMain} h=${hero} srd=${srd} dm startRoll=${startRoll} />` : dialog.part === 'magic' ? html`<${HeroMagic} h=${hero} srd=${srd} dm />` : html`<${HeroBag} h=${hero} srd=${srd} />`}</${Dialog}>`}
     ${flow && html`<${RollFlow} flow=${flow} onClose=${() => setFlow(null)} />`}

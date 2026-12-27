@@ -2,6 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { look } from './monsters.js';
 import * as R from './public/rules.js';
+import { STYLES } from './public/practice.js';
 
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
@@ -392,6 +393,33 @@ const dmOnly = {
     map.terrain = map.terrain.slice(0, i) + (now === 'D' ? 'O' : 'D') + map.terrain.slice(i + 1);
     if (now === 'D') lookAround(map, heroSpots(map));
   },
+  /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
+  startPractice(s, a, ctx) {
+    if (s.practice) refuse('You are already practising.');
+    const { auth, sessions, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
+    if (party === 'mine' && !Object.keys(s.heroes).length) refuse('Make a hero first, or use the ready-made ones.');
+    if (party === 'ready') {
+      s.heroes = {};
+      for (const m of Object.values(s.maps)) for (const t of Object.values(m.tokens)) if (t.heroId) delete m.tokens[t.id];
+      Object.assign(s, { encounter: null, requests: [], rolls: [] });
+      for (const [called, cls, species, background, colour] of READY_PARTY) {
+        const c = ctx.srd.classes[cls], bg = ctx.srd.backgrounds[background], abilities = Object.fromEntries(Object.keys(R.ABILITIES).map((k, n) => [k, R.READY_SCORES[cls][n]]));
+        everyone.createHero(s, { name: called, class: cls, species, kind: Object.keys(ctx.srd.species[species].kinds)[0], background, colour, abilities, skills: R.readySkills(c, bg, abilities, ctx.srd), spells: R.READY_SPELLS[cls] ?? [] }, ctx);
+      }
+    }
+    const styles = Object.keys(STYLES).filter((k) => k !== 'me');
+    s.practice = { saved, styles: Object.fromEntries(Object.keys(s.heroes).map((h, n) => [h, styles[n % styles.length]])) };
+  },
+  practiceStyle(s, a) {
+    if (!s.practice) refuse('There is no practice running.');
+    s.practice.styles[own(s.heroes, a.hero, 'hero').id] = oneOf(a.style, Object.keys(STYLES), 'style');
+  },
+  endPractice(s) {
+    if (!s.practice) refuse('There is no practice running.');
+    const { saved } = s.practice;
+    for (const k of Object.keys(s)) if (k !== 'auth' && k !== 'sessions') delete s[k];
+    Object.assign(s, saved);
+  },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd }) {
     const r = s.rolls.find((x) => x.id === a.roll && x.kind === 'damage') ?? refuse('That damage has gone from the list.');
@@ -461,19 +489,16 @@ const SIGHT = 8, SIGHT_PICTURE = 2; // Squares. A picture may have walls the app
 function lookAround(map, spots) {
   if (!map.fogOn) return;
   const { cols, rows } = map, far = map.image ? SIGHT_PICTURE : SIGHT, fog = [...map.fog], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
-  const clearLine = (a, x, y) => {
-    const n = Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) * 4;
-    for (let k = 1; k < n; k++) { const cx = Math.round(a.x + ((x - a.x) * k) / n), cy = Math.round(a.y + ((y - a.y) * k) / n); if ((cx !== a.x || cy !== a.y) && solid(cx, cy)) return false; }
-    return true;
-  };
   for (const a of spots) for (let y = Math.max(0, a.y - far); y <= Math.min(rows - 1, a.y + far); y++) for (let x = Math.max(0, a.x - far); x <= Math.min(cols - 1, a.x + far); x++) {
-    if (Math.hypot(x - a.x, y - a.y) > far + 0.5 || (solid(x, y) && (x !== a.x || y !== a.y)) || !clearLine(a, x, y)) continue;
+    if (Math.hypot(x - a.x, y - a.y) > far + 0.5 || (solid(x, y) && (x !== a.x || y !== a.y)) || !R.sees(map, a, { x, y })) continue;
     fog[y * cols + x] = '1';
     for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(cols - 1, x + 1); i++) if (solid(i, j)) fog[j * cols + i] = '1';
   }
   map.fog = fog.join('');
 }
 const heroSpots = (map) => Object.values(map.tokens).filter((t) => t.heroId);
+
+const READY_PARTY = [['Bram', 'fighter', 'human', 'soldier', 'red'], ['Wren', 'cleric', 'dwarf', 'acolyte', 'yellow'], ['Tansy', 'rogue', 'halfling', 'criminal', 'green'], ['Orrin', 'wizard', 'elf', 'sage', 'blue']];
 
 /** Runs one action on a copy, so a refused action never leaves the game half changed. */
 export function act(state, action, ctx) {
@@ -487,12 +512,12 @@ export function act(state, action, ctx) {
 /** What one screen may know. Kids never receive hidden pieces, monster numbers, secret targets or DM notes. */
 export function viewFor(s, dm) {
   const { auth, sessions, ...open } = s;
-  if (dm) return { dm: true, ...open };
+  if (dm) return { dm: true, ...open, practice: s.practice && { styles: s.practice.styles } };
   const map = s.maps[s.activeMap], shown = map ? Object.values(map.tokens).filter((t) => visible(map, t)) : [];
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
+    dm: false, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

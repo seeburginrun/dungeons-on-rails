@@ -7,6 +7,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
 import { look, monsters as bookMonsters } from './monsters.js';
+import { CLASS_BLURB, SPECIES_BLURB } from './public/rules.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
@@ -27,6 +28,18 @@ export function createApp(dataDir) {
     if (key && Object.hasOwn(monsters, key.toLowerCase())) monsters[key.toLowerCase()].portrait = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/monsters/${f} does not match a monster.`);
   }
+  // A picture named class-species, such as wizard-elf.png, is for heroes with no picture of their own.
+  const heroPictures = join(uploads, 'heroes'), stock = {};
+  mkdirSync(heroPictures, { recursive: true });
+  for (const f of readdirSync(heroPictures)) {
+    const [, c, s] = /^([a-z]+)-([a-z]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? [];
+    if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s)) stock[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
+    else console.log(`Not used: uploads/heroes/${f} does not match a class and species.`);
+  }
+  const view = (dm) => {
+    const v = viewFor(state, dm);
+    return { ...v, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
+  };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
@@ -47,7 +60,7 @@ export function createApp(dataDir) {
     setTimeout(() => {
       queued = false;
       const text = { true: null, false: null };
-      for (const c of clients) c.res.write((text[c.dm] ??= `data: ${JSON.stringify(viewFor(state, c.dm))}\n\n`));
+      for (const c of clients) c.res.write((text[c.dm] ??= `data: ${JSON.stringify(view(c.dm))}\n\n`));
     }, 30).unref();
   };
   const beat = setInterval(() => { for (const c of clients) c.res.write(': still here\n\n'); }, 20000);
@@ -138,7 +151,7 @@ export function createApp(dataDir) {
       const client = { res, dm: dm && new URL(req.url, 'http://x').searchParams.has('dm') };
       clients.add(client);
       req.on('close', () => clients.delete(client));
-      return res.write(`retry: 1500\ndata: ${JSON.stringify(viewFor(state, client.dm))}\n\n`);
+      return res.write(`retry: 1500\ndata: ${JSON.stringify(view(client.dm))}\n\n`);
     }
     if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });

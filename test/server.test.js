@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { newState } from '../game.js';
+import { CLASS_BLURB, SPECIES_BLURB } from '../public/rules.js';
 import { createApp } from '../server.js';
 
 test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, async (t) => {
@@ -58,4 +60,26 @@ test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, as
   await r2.cancel();
   for (let i = 0; i < 5; i++) assert.equal((await post('/api/login', { pin: '0000' })).status, 403);
   assert.equal((await post('/api/login', { pin: '2468' })).status, 429);
+});
+
+test('heroes with no picture get the one for their class and species', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-'));
+  const hero = (id, portrait) => ({ id, name: id, class: 'wizard', species: 'elf', portrait });
+  writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...newState(), heroes: { a: hero('a', null), b: hero('b', 'mine.png') } }));
+  mkdirSync(join(dir, 'uploads', 'heroes'), { recursive: true });
+  writeFileSync(join(dir, 'uploads', 'heroes', 'wizard-elf.jpg'), 'x');
+  const app = createApp(dir);
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.address().port}`, reader = (await fetch(`${base}/api/events`)).body.getReader();
+  const { heroes } = JSON.parse(/data: (.*)/.exec(new TextDecoder().decode((await reader.read()).value))[1]);
+  await reader.cancel();
+  assert.match(heroes.a.stock, /^heroes\/wizard-elf\.jpg\?v=\d+$/);
+  assert.equal((await fetch(`${base}/uploads/${heroes.a.stock}`)).headers.get('content-type'), 'image/jpeg');
+  assert.equal(heroes.b.portrait, 'mine.png');
+});
+
+test('the hero prompts cover every class and species once', () => {
+  const ids = [...readFileSync(join(import.meta.dirname, '..', 'hero-prompts.md'), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
+  assert.deepEqual(ids.sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
 });

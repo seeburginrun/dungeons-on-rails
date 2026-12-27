@@ -53,6 +53,8 @@ Every monster has a drawn portrait. To use your own picture, save it in `data/up
 
 To cut finished sheets on Windows, save them as `data/sheets/sheet-01.png` and so on, run `npm run portraits`, then restart.
 
+[hero-prompts.md](hero-prompts.md) does the same for heroes: one sheet for each class, saved as `data/sheets/hero-01.png` and so on. A hero with no picture of their own gets the one for their class and species.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.

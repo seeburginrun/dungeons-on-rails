@@ -305,3 +305,6 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .eye-keys svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .practice { margin-bottom: var(--space-sm); padding: var(--space-md); border: 2px dashed var(--color-accent-deep); border-radius: var(--radius-stock); }
 .practice-bar { margin: 0; padding: var(--space-2xs) var(--space-md); text-align: center; color: var(--on-leather); background: var(--leather); }
+.lesson { display: grid; gap: var(--space-2xs); margin: 0; padding: var(--space-sm); color: var(--color-ink); background: var(--color-paper); border-radius: var(--radius-stock); }
+.lesson strong { display: block; }
+.guide .lesson .btn--quiet, .guide .lesson .btn--quiet:not(:disabled):hover { color: var(--color-ink); }

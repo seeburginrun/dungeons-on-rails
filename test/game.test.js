@@ -355,6 +355,17 @@ test('the Dungeon Master picks who gets turn tips by age', () => {
   assert.throws(() => act(s, { type: 'settings', tips: '9' }, { dm: true }), Refused);
 });
 
+test('damage that is dodged can be halved or skipped', () => {
+  const { t, map, goblin } = fight(), h = t.kid('createHero', hero({ name: 'Wren', class: 'cleric', skills: ['history', 'medicine'], spells: ['sacred-flame'] })).hero;
+  t.dm('showMap', { map });
+  t.kid('attack', { hero: h, attack: 'sacred-flame', target: goblin });
+  t.kid('damage', { hero: h, roll: t.last().id, total: 6 });
+  const g = viewFor(t.s, true), steps = nextSteps(g, g.maps[map]), hp = g.maps[map].tokens[goblin].hp;
+  t.dm(...steps.find((s) => s.button === 'No damage').do);
+  assert.equal(t.s.maps[map].tokens[goblin].hp, hp);
+  assert.deepEqual(t.last().applied, [goblin]);
+});
+
 test('hits take the HP off by themselves', () => {
   const { t, h, heroToken, goblin } = fight(), full = t.s.heroes[h].hp;
   t.dm('attack', { token: goblin, attack: 0, target: heroToken, dice: [20] });

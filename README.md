@@ -61,6 +61,10 @@ Hits and heals count by themselves, for heroes and monsters. The nearest target 
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
+## Learning to be the Dungeon Master
+
+The **Table** tab explains why, as well as what to press. Each step comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Teach me as I go**.
+
 ## Practise on your own
 
 To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.

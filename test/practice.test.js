@@ -3,7 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, viewFor } from '../game.js';
 import { monsters } from '../monsters.js';
-import { nextMove, playerIdea } from '../public/practice.js';
+
+import { LESSONS, LINES } from '../public/lessons.js';
+import { nextMove, playerIdea, STYLES } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -81,4 +83,14 @@ test('a downed friend gets healed, and a person keeps their own hero', () => {
   assert.ok(t.s.heroes[by('Bram')].hp > 0);
   t.do('practiceStyle', { hero: by('Wren'), style: 'me' });
   assert.equal(nextMove(viewFor(t.s, true), srd), null);
+});
+
+test('every step has its lesson, and every question a hint and a roll that works', () => {
+  const used = [...readFileSync(new URL('../public/guide.js', import.meta.url), 'utf8').matchAll(/learn: ([^,]*(?:\?[^,]*)?), title/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]));
+  assert.deepEqual([...new Set(used)].sort(), Object.keys(LESSONS).sort());
+  const t = table();
+  t.do('startPractice', { party: 'ready' });
+  const heroIds = [Object.keys(t.s.heroes)[0]];
+  for (const k of Object.keys(STYLES)) if (k !== 'me') assert.ok(LINES[k].length);
+  for (const [text, how, ask] of Object.values(LINES).flat()) { assert.ok(text && how); if (ask) { t.do('askRoll', { ...ask, heroIds }); t.do('closeRequest', { request: t.s.requests[0].id }); } }
 });

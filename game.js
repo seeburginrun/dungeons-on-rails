@@ -424,7 +424,7 @@ const dmOnly = {
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd }) {
     const r = s.rolls.find((x) => x.id === a.roll && x.kind === 'damage') ?? refuse('That damage has gone from the list.');
-    const { token } = findToken(s, a.target), amount = a.half ? Math.floor(r.total / 2) : r.total;
+    const { token } = findToken(s, a.target), amount = a.none ? 0 : a.half ? Math.floor(r.total / 2) : r.total;
     if (r.applied.includes(token.id)) refuse('That one already took this damage.');
     if (token.heroId) hurt(s.heroes[token.heroId], R.maxHp(s.heroes[token.heroId], srd), -amount);
     else hurt(token, token.maxHp, -amount);

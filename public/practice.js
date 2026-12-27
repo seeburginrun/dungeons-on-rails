@@ -1,15 +1,10 @@
 // The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
 import * as R from './rules.js';
+import { LINES } from './lessons.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
   helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You or a tablet plays this one.'],
-};
-const LINES = {
-  careful: ['Can I check for traps?', 'I listen first. What do I hear?', 'Is there another way round?', 'Do I know anything about this place?', 'I look for somewhere to hide.'],
-  reckless: ['I kick it open!', 'I shout to see who answers.', 'Can I climb on top of that?', 'I go first. What happens?', 'I pick it up. What does it do?'],
-  helpful: ['Is everyone all right? I check on the others.', 'Can we talk to them instead?', 'I hold the light up for everybody.', 'Can I help with that?', 'I ask if anyone here needs help.'],
-  distracted: ['Is there anything to eat?', 'What is on the ceiling?', 'I draw a face on the wall.', 'Does this place have a gift shop?', 'I name the nearest rock Gary. Can Gary come too?'],
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
@@ -75,21 +70,21 @@ export function nextMove(game, srd) {
   return far(best) < far(me) ? step(best, 'I get closer.') : act('dodge', 'I cannot reach them, so I get ready to dodge.');
 }
 
-/** Something a player might do between fights: explore, ask about a door, or say what comes to mind. */
+/** Something a player might do between fights: explore, ask about a door, or say what comes to mind. how: a hint for answering. ask: a roll that fits. */
 export function playerIdea(game, map) {
   const here = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`;
+  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = ([text, how, roll]) => ({ says: say(text), how, ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
   const clear = (i) => !map.fogOn || map.fog[i] === '1', far = R.walk(map, me), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) });
   const next = (i) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - 1); y <= Math.min(rows - 1, c.y + 1); y++) for (let x = Math.max(0, c.x - 1); x <= Math.min(cols - 1, c.x + 1); x++) out.push(y * cols + x); return out; };
   if (map.id === game.activeMap && Math.random() < 0.6) {
     const edge = (i) => next(i).some((j) => !clear(j)), door = (i) => next(i).some((j) => clear(j) && map.terrain[j] === 'D');
-    if (door(me.y * cols + me.x)) return { says: say(style === 'careful' ? 'I listen at this door. Can I hear anything?' : 'Can I open this door?') };
+    if (door(me.y * cols + me.x)) return talk(LINES.door[0]);
     const goals = far.flatMap((d, i) => (d > 0 && d < Infinity && clear(i) && (edge(i) || door(i)) ? [i] : [])).sort((a, b) => far[a] - far[b]);
     if (goals.length) {
       const back = R.walk(map, at(goals[0])), busy = taken(map, me), i = far.reduce((n, d, j) => (d <= 30 && !busy.has(j) && back[j] < back[n] ? j : n), me.y * cols + me.x), c = at(i);
-      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : 'I want to see what is over here.') };
+      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : 'I want to see what is over here.'), how: 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.' };
     }
   }
-  return { says: say(pick(LINES[style])) };
+  return talk(pick(LINES[style]));
 }

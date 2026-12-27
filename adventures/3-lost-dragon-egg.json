@@ -8,6 +8,7 @@
   "scenes": [
     {
       "name": "The Toll Bridge",
+      "mood": "forest",
       "start": {
         "x": 1,
         "y": 7
@@ -70,6 +71,7 @@
     },
     {
       "name": "The Fire Caves",
+      "mood": "cave",
       "start": {
         "x": 1,
         "y": 13
@@ -143,6 +145,7 @@
     },
     {
       "name": "The Hatching",
+      "mood": "magic",
       "start": {
         "x": 2,
         "y": 8

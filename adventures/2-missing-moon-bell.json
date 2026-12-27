@@ -8,6 +8,7 @@
   "scenes": [
     {
       "name": "Whispering Wood",
+      "mood": "forest",
       "start": {
         "x": 1,
         "y": 8
@@ -82,6 +83,7 @@
     },
     {
       "name": "The Goblin Burrow",
+      "mood": "cave",
       "start": {
         "x": 1,
         "y": 7
@@ -160,6 +162,7 @@
     },
     {
       "name": "The Bell Chamber",
+      "mood": "magic",
       "start": {
         "x": 10,
         "y": 13

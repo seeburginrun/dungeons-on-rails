@@ -6,7 +6,7 @@ import * as R from './public/rules.js';
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
 
-export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, requests: [], rolls: [], encounter: null, notes: '' });
+export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
 
 // The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
 const id = () => `i${randomUUID().slice(0, 8)}`;
@@ -254,6 +254,11 @@ const dmOnly = {
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
   },
+  music(s, a) {
+    s.music ??= newState().music;
+    if ('mood' in a) s.music.mood = a.mood === null ? null : oneOf(a.mood, ['auto', ...Object.keys(R.MOODS)], 'mood');
+    if ('volume' in a) s.music.volume = typeof a.volume === 'number' && a.volume >= 0 && a.volume <= 1 ? a.volume : refuse('The volume goes from 0 to 1.');
+  },
   longRest(s, a, { srd }) {
     for (const h of Object.values(s.heroes)) Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0) });
   },
@@ -277,7 +282,7 @@ const dmOnly = {
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
       const rolls = list(scene.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, ctx.srd), key: (keyLabel(q.key, ctx.srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
       const ideas = list(scene.ideas ?? [], 20, 'ideas').map((x) => str(x, 300));
-      Object.assign(map, { terrain: rows.join(''), start, scene: { ideas, read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
+      Object.assign(map, { terrain: rows.join(''), start, scene: { mood: scene.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
@@ -420,7 +425,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, name: s.name, kidsMove: s.kidsMove, heroes: s.heroes,
+    dm: false, name: s.name, kidsMove: s.kidsMove, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

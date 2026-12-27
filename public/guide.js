@@ -75,6 +75,7 @@ export const dmTour = (map) => [
   { at: 'join', tab: 'party', title: 'Get the players in', text: 'Open this address on each tablet or phone, on the same Wi-Fi. Each player makes a hero there.' },
   { at: 'monsters', tab: 'monsters', title: 'Add monsters', text: 'Every monster has a picture and a short description. Add puts it in the middle of your map.' },
   { at: 'ask', tab: 'table', title: 'Ask for a roll', text: 'Is a hero trying something tricky? This sends the question to their screen. They can roll real dice or use the app.' },
+  { at: 'music', title: 'Set the mood', text: 'Pick background music, or choose Follow the story and let the game change it for you.' },
   { at: 'help', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. To see this tour again, open Settings.' },
 ];
 export const playerTour = (hero, { magic, next }) => [

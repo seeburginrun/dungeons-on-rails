@@ -8,6 +8,7 @@
   "scenes": [
     {
       "name": "The Cellar",
+      "mood": "cave",
       "start": {
         "x": 2,
         "y": 2

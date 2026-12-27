@@ -55,6 +55,14 @@ To lay a tablet on the table as a shared map, open `/table` on it, such as `http
 
 In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
 
+## Music
+
+Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.
+
+It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Music off** on that tablet to turn it on, then clear **Play on this screen** in the **Music** box.
+
+To use your own track, save it in `data/uploads/music` with a mood as its name, such as `battle.mp3`, then restart. The names are `calm`, `tavern`, `forest`, `cave`, `spooky`, `storm`, `magic`, `battle` and `victory`. MP3, M4A, OGG and WAV work, but Safari may not play OGG.
+
 ## Monster portraits
 
 Every monster has a drawn portrait. To use your own picture, save it in `data/uploads/monsters` with the monster's id from [monsters.json](monsters.json) as its name, such as `owlbear.png`, then restart. Use a square PNG, JPEG or WebP, about 512 pixels wide. Everyone at the table can see these pictures. [portrait-prompts.md](portrait-prompts.md) has prompts for making them nine at a time.

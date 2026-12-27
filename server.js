@@ -7,11 +7,11 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
 import { look, monsters as bookMonsters } from './monsters.js';
-import { CLASS_BLURB, SPECIES_BLURB } from './public/rules.js';
+import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const srd = readJson(join(PUBLIC, 'srd.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
@@ -36,9 +36,17 @@ export function createApp(dataDir) {
     if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s)) stock[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/heroes/${f} does not match a class and species.`);
   }
+  // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
+  const music = join(uploads, 'music'), tracks = {};
+  mkdirSync(music, { recursive: true });
+  for (const f of readdirSync(music)) {
+    const [, mood] = /^([a-z]+)\.(?:mp3|m4a|ogg|wav)$/.exec(f) ?? [];
+    if (mood && Object.hasOwn(MOODS, mood)) tracks[mood] = `music/${f}?v=${Math.floor(statSync(join(music, f)).mtimeMs)}`;
+    else console.log(`Not used: uploads/music/${f} does not match a mood.`);
+  }
   const view = (dm) => {
     const v = viewFor(state, dm);
-    return { ...v, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
+    return { ...v, tracks, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();

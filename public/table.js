@@ -1,13 +1,14 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
-import { html, render, useEffect } from './vendor/preact-htm.js';
-import { act, connect, useGame } from './ui.js';
+import { html, render, useEffect, useState } from './vendor/preact-htm.js';
+import { act, connect, useGame, useMusic } from './ui.js';
 import { MapView } from './map.js';
 
 // Browsers only allow this over HTTPS. Without it, the tablet's own Auto-Lock setting decides.
 const stayAwake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
 
 function App() {
-  const { game, online } = useGame();
+  const { game, online } = useGame(), [sound, setSound] = useState(() => localStorage.getItem('dor.sound') === 'on');
+  useMusic(game?.music.mood ?? null, sound);
   useEffect(() => { stayAwake(); document.addEventListener('visibilitychange', stayAwake); }, []);
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   const e = game.encounter, map = game.map, now = map?.tokens[e?.turn], nameOf = (t) => game.heroes[t?.heroId]?.name ?? t?.name;
@@ -15,9 +16,10 @@ function App() {
   const strip = (far) => e && html`<div class=${`turns ${far ? 'is-far' : ''} ${now?.heroId ? 'is-mine' : ''}`} aria-hidden=${far ? 'true' : null}><p role=${far ? null : 'status'}><strong>${!e.started ? 'A fight is starting!' : now ? `${nameOf(now)}'s turn` : 'Something is happening'}</strong></p>
     <ol>${order.map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(map.tokens[o.tokenId])}</li>`)}</ol>
     ${!far && now?.heroId && html`<button type="button" class="btn" onClick=${() => act('endTurn', { hero: now.heroId })}>${nameOf(now)} is done</button>`}</div>`;
+  const flip = () => { localStorage.setItem('dor.sound', sound ? 'off' : 'on'); setSound(!sound); };
   // The strip on the far side is upside down, for whoever sits there.
   return html`<main class="table-map">${!online && html`<p class="offline" role="alert">Lost the game. Trying to get back in.</p>`}<h1 class="visually-hidden">Table map</h1>${strip(true)}
-    ${map ? html`<${MapView} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.kidsMove && (!e?.started || e.turn === t.id)} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}${strip(false)}</main>`;
+    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Music on' : 'Music off'}</button>${map ? html`<${MapView} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.kidsMove && (!e?.started || e.turn === t.id)} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${strip(false)}</main>`;
 }
 
 const root = document.getElementById('app');

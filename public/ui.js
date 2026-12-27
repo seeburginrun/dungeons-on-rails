@@ -2,6 +2,7 @@
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { HelpButton } from './help.js';
+import { playMood } from './music.js';
 
 let game = null, online = true, wasDm = false;
 const listeners = new Set();
@@ -96,6 +97,12 @@ export function Rules({ text, short, brief }) {
   return html`<${Rich} text=${start} />${start !== text && html`<details class="rest"><summary>Read the full rule</summary><${Rich} text=${text} /></details>`}`;
 }
 export const More = ({ items, brief }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rules} text=${f.text} short=${f.short} brief=${brief} /></details>`)}</div>`;
+
+/** Plays the game's music on this device while `on` is set. */
+export function useMusic(mood, on) {
+  const volume = game?.music?.volume ?? 0.6, track = game?.tracks?.[mood];
+  useEffect(() => { playMood(on ? mood : null, volume, track && `/uploads/${track}`); }, [mood, on, volume, track]);
+}
 
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">

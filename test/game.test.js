@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
+import { SONGS } from '../public/music.js';
 import { monsters } from '../monsters.js';
 import * as R from '../public/rules.js';
 
@@ -303,4 +304,20 @@ test('players are told what to do now', () => {
   assert.equal(title({ encounter: { started: true, turn: null } }), 'Something is happening');
   assert.equal(title({ map: null }), 'Get to know your hero');
   assert.equal(title({}), 'What do you want to do?');
+});
+
+test('music follows the story, or the Dungeon Master', () => {
+  assert.deepEqual(Object.keys(SONGS), Object.keys(R.MOODS));
+  const map = { id: 'm', terrain: 'ggtf' }, s = { ...newState(), maps: { m: map }, activeMap: 'm' };
+  assert.equal(R.moodNow(s), null);
+  assert.equal(R.moodNow({}), null, 'games saved before there was music');
+  assert.throws(() => act(s, { type: 'music', mood: 'auto' }, { dm: false }), Refused);
+  assert.throws(() => act(s, { type: 'music', mood: 'jazz' }, { dm: true }), Refused);
+  assert.throws(() => act(s, { type: 'music', volume: 2 }, { dm: true }), Refused);
+  const on = act({ ...s, music: undefined }, { type: 'music', mood: 'auto' }, { dm: true }).state;
+  assert.equal(R.moodNow(on), 'forest');
+  assert.equal(R.moodNow({ ...on, maps: { m: { ...map, terrain: 'ffff' } } }), 'cave');
+  assert.equal(R.moodNow({ ...on, maps: { m: { ...map, scene: { mood: 'magic' } } } }), 'magic');
+  assert.equal(R.moodNow({ ...on, encounter: { mapId: 'm' } }), 'battle');
+  assert.equal(R.moodNow({ ...on, music: { mood: 'tavern' }, encounter: { mapId: 'm' } }), 'tavern');
 });

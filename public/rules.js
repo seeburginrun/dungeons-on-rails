@@ -24,6 +24,20 @@ export const PLAY = {
   14: { name: '14+', about: 'The full rules, with reminders', help: true }, adult: { name: 'Adult', about: 'The full rules and nothing extra' },
 };
 export const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'plum', 'brown'];
+// Music. The names match the songs in music.js.
+export const MOODS = {
+  calm: ['Campfire', 'Resting, planning and quiet talks.'], tavern: ['Tavern', 'Inns, towns and parties.'], forest: ['Forest', 'Travelling outdoors.'],
+  cave: ['Dungeon', 'Caves, cellars and tunnels.'], spooky: ['Spooky', 'Something is not right here.'], storm: ['Storm', 'Bad weather, and bad news.'],
+  magic: ['Magic', 'Wonders, fairies and old secrets.'], battle: ['Battle', 'Fights and chases.'], victory: ['Victory', 'They did it!'],
+};
+/** The mood to play now, or null for silence. 'auto' follows the story. */
+export function moodNow({ music, encounter, maps, activeMap }) {
+  if (music?.mood !== 'auto') return music?.mood ?? null;
+  const map = maps[activeMap];
+  if (!map) return 'calm';
+  if (encounter?.mapId === map.id) return 'battle';
+  return map.scene?.mood ?? ([...map.terrain].filter((c) => c === 'g' || c === 't').length > map.terrain.length / 4 ? 'forest' : 'cave');
+}
 export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Door', t: 'Tree' };
 
 export const mod = (score) => Math.floor((score - 10) / 2);

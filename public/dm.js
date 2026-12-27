@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, toast, uploadPicture, useGame } from './ui.js';
+import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, toast, uploadPicture, useGame, useMusic } from './ui.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import * as R from './rules.js';
@@ -141,12 +141,24 @@ function Damage({ r, map, game }) {
     <button type="button" class="btn" disabled=${r.applied.includes(to)} data-tip="Takes the damage off their HP." onClick=${() => go(false)}>Take ${r.total}</button><button type="button" class="btn" disabled=${r.applied.includes(to)} data-tip="For when they dodged part of it." onClick=${() => go(true)}>Half</button></div>`;
 }
 
+function Music({ game, here, setHere, onClose }) {
+  const { mood = null, volume = 0.6 } = game.music ?? {}, now = R.moodNow(game);
+  return html`<${Dialog} title="Music" onClose=${onClose}><div class="stack">
+    <${Pills} label="When" options=${[[null, 'Off', 'Silence.'], ['auto', 'Follow the story', 'Battle music in a fight. The rest of the time, music that suits the map the players see.']]} value=${mood} onPick=${(m) => act('music', { mood: m })} />
+    <${Pills} label="Or pick a mood" options=${Object.entries(R.MOODS).map(([k, [n, about]]) => [k, n, about])} value=${mood} onPick=${(m) => act('music', { mood: m })} />
+    <p role="status">${now ? `Playing: ${R.MOODS[now][0]}.` : 'Nothing is playing.'}</p>
+    <label class="field"><span>Volume</span><input type="range" name="volume" min="0" max="1" step="0.05" value=${volume} onChange=${(e) => act('music', { volume: Number(e.target.value) })} /></label>
+    <label class="check" data-tip="Turn this off if the tablet on the table plays the music."><input type="checkbox" name="here" checked=${here} onChange=${(e) => setHere(e.target.checked)} /> Play on this screen</label></div></${Dialog}>`;
+}
+
 const TOOLS = [['move', 'Move', 'Drag pieces and look around the map.'], ['reveal', 'Clear fog', 'Rub away the fog, so the players can see.'], ['cover', 'Add fog', 'Hide part of the map from the players again.'], ['paint', 'Paint', 'Draw walls, water, grass and more.']];
 function App({ srd, me }) {
   const { game, online } = useGame(), centre = useRef(() => ({ x: 1, y: 1 }));
   const [mapId, setMapId] = useState(null), [mode, setMode] = useState('move'), [size, setSize] = useState(3), [ground, setGround] = useState('#'), [tab, setTab] = useState('table'), [pickedId, setPicked] = useState(null);
   const [dialog, setDialog] = useState(null), [flow, setFlow] = useState(null), [list, setList] = useState(null);
   const [touring, startTour, endTour] = useTour('dor.tour.dm');
+  const [here, setHere] = useState(() => localStorage.getItem('dor.sound') !== 'off');
+  useMusic(game?.dm ? R.moodNow(game) : null, here);
   useEffect(() => { api('/api/monsters').then(setList, (e) => toast(e.message)); }, []);
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>Opening the table.</p></main>`;
   if (!game.dm) return html`<main class="page"><h1>Signed out</h1><a href="/dm">Sign in again</a></main>`;
@@ -160,7 +172,7 @@ function App({ srd, me }) {
   const host = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? me.addresses.map((a) => `http://${a}:${location.port}`) : [location.origin];
 
   return html`<div class="dm">${!online && html`<p class="offline" role="alert">Lost the server. Trying to reconnect.</p>`}
-    <header class="bar"><h1>${game.name}</h1><div class="row"><button type="button" class="btn btn--primary" data-tour="ask" data-tip="Send a question to the players’ screens, such as: can you spot the trap?" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'ask' })}>Ask for a roll</button><button type="button" class="btn" data-tip="Roll any dice. You can keep it secret." onClick=${() => setDialog({ kind: 'dice' })}>Dice</button><button type="button" class="btn" data-tip="The heroes sleep, and get all their HP and spells back." disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'rest' })}>Long rest</button><button type="button" class="btn" data-tip="The adventure’s name, who can move, and the tour." onClick=${() => setDialog({ kind: 'settings' })}>Settings</button><${HelpButton}>What's this?</${HelpButton}></div></header>
+    <header class="bar"><h1>${game.name}</h1><div class="row"><button type="button" class="btn btn--primary" data-tour="ask" data-tip="Send a question to the players’ screens, such as: can you spot the trap?" disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'ask' })}>Ask for a roll</button><button type="button" class="btn" data-tip="Roll any dice. You can keep it secret." onClick=${() => setDialog({ kind: 'dice' })}>Dice</button><button type="button" class="btn" data-tip="The heroes sleep, and get all their HP and spells back." disabled=${!heroes.length} onClick=${() => setDialog({ kind: 'rest' })}>Long rest</button><button type="button" class="btn" data-tour="music" data-tip="Background music for the story." onClick=${() => setDialog({ kind: 'music' })}>Music</button><button type="button" class="btn" data-tip="The adventure’s name, who can move, and the tour." onClick=${() => setDialog({ kind: 'settings' })}>Settings</button><${HelpButton}>What's this?</${HelpButton}></div></header>
     <main class="stage"><div class="stage-bar" data-tour="maps">
         <label class="field field--inline" data-tip="Which map you are looking at. The players stay on theirs until you press Show to kids."><span>Map</span><select name="map" value=${map?.id ?? ''} onChange=${(e) => { setMapId(e.target.value); setPicked(null); }}>${!map && html`<option value="">No maps yet</option>`}${Object.values(game.maps).map((m) => html`<option key=${m.id} value=${m.id}>${m.name}${m.id === game.activeMap ? ' (kids see this)' : ''}</option>`)}</select></label>
         <button type="button" class="btn" data-tip="Draw one, or use a picture." onClick=${() => setDialog({ kind: 'map' })}>New map</button><button type="button" class="btn" data-tip="Stories ready to play, with maps and monsters." onClick=${() => setDialog({ kind: 'adventures' })}>Adventures</button>
@@ -190,6 +202,7 @@ function App({ srd, me }) {
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
     ${dialog?.kind === 'rest' && html`<${Confirm} title="Long rest" text="Every hero gets all their HP and spell slots back." action="Rest until morning" onClose=${close} onYes=${() => act('longRest')} />`}
     ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}
+    ${dialog?.kind === 'music' && html`<${Music} game=${game} here=${here} setHere=${(on) => { localStorage.setItem('dor.sound', on ? 'on' : 'off'); setHere(on); }} onClose=${close} />`}
     ${dialog?.kind === 'settings' && html`<${Dialog} title="Settings" onClose=${close}><div class="stack"><label class="field"><span>Adventure name</span><input name="adventure" autocomplete="off" maxlength="40" value=${game.name} onChange=${(e) => act('settings', { name: e.target.value })} /></label>
       <label class="check" data-tip="Turn it off to move every piece yourself."><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); startTour(); }}>Show me around again</button><button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
     ${hero && html`<${Dialog} title=${hero.name} wide onClose=${close}><${Pills} label="Page" options=${[['main', 'Hero'], ...(R.spellAbility(hero, srd) ? [['magic', 'Magic']] : []), ['bag', 'Bag']]} value=${dialog.part} onPick=${(part) => setDialog({ ...dialog, part })} />

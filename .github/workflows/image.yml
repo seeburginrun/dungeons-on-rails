@@ -1,4 +1,4 @@
-# Builds the questboard image and pushes it to GHCR, on a version tag (v*) or by hand.
+# Builds the dungeons-on-rails image and pushes it to GHCR, on a version tag (v*) or by hand.
 name: image
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/questboard
+          images: ghcr.io/${{ github.repository_owner }}/dungeons-on-rails
           tags: |
             type=ref,event=tag
             type=raw,value=latest

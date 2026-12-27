@@ -6,7 +6,7 @@ import test from 'node:test';
 import { createApp } from '../server.js';
 
 test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'questboard-'));
+  const dir = mkdtempSync(join(tmpdir(), 'dor-'));
   let app = createApp(dir), base;
   const start = () => new Promise((ok) => app.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${app.address().port}`; ok(); }));
   const stop = () => new Promise((ok) => { app.close(ok); app.closeAllConnections(); });

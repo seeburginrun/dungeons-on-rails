@@ -158,7 +158,7 @@ export function createApp(dataDir) {
 const lanAddresses = () => Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address);
 
 if (import.meta.main) {
-  const dataDir = process.env.QUESTBOARD_DATA ?? join(HERE, 'data'), port = Number(process.env.PORT ?? 8770);
+  const dataDir = process.env.DOR_DATA ?? join(HERE, 'data'), port = Number(process.env.PORT ?? 8770);
   if (process.argv.includes('--reset-pin')) {
     const path = join(dataDir, 'state.json');
     writeFileSync(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));

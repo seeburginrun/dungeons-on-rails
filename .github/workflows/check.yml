@@ -11,9 +11,9 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      - run: docker build -t questboard .
+      - run: docker build -t dungeons-on-rails .
       - name: The container starts and answers
         run: |
-          docker run -d --name qb -p 8770:8770 questboard
+          docker run -d --name qb -p 8770:8770 dungeons-on-rails
           for i in $(seq 20); do curl -fs localhost:8770/healthz && curl -fs localhost:8770/dm > /dev/null && exit 0; sleep 1; done
           docker logs qb; exit 1

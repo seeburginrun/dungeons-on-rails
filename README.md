@@ -54,7 +54,7 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 - Everything is saved in `data/`. Copy that folder to back up. `state.json.bak` is the save from the last start.
 - Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.
 
-`PORT` and `QUESTBOARD_DATA` change the port and the save folder. For Unraid, use [deploy/questboard.xml](deploy/questboard.xml).
+`PORT` and `DOR_DATA` change the port and the save folder. For Unraid, use [deploy/dungeons-on-rails.xml](deploy/dungeons-on-rails.xml).
 
 ## Work on it
 

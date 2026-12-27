@@ -7,7 +7,55 @@ const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', t: '--map-grass' };
 
+/** The same "random" number every time for a square, so the ground does not shimmer when it is redrawn. */
+const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
+/** Pen marks that make each kind of ground look hand drawn. */
+function marks(g, c, i, x, y, colour) {
+  const r = (k) => chance(i, k), at = (k) => 6 + r(k) * (CELL - 12), line = (...pts) => { g.beginPath(); pts.forEach(([a, b], n) => (n ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b))); g.stroke(); };
+  const wave = (h, w) => { g.beginPath(); g.moveTo(x + w, y + h); g.bezierCurveTo(x + w + 6, y + h - 6, x + w + 10, y + h + 6, x + w + 18, y + h); g.stroke(); };
+  g.strokeStyle = g.fillStyle = colour('--map-ink');
+  g.lineCap = 'round';
+  g.globalAlpha = r(0) * 0.09;
+  g.fillRect(x, y, CELL, CELL);
+  g.globalAlpha = 0.4;
+  g.lineWidth = 1.4;
+  if (c === 'g') for (let k = 1; k < 4; k++) if (r(k) > 0.45) { const a = at(k + 3), b = at(k + 6); line([a - 4, b - 5], [a - 1, b], [a, b - 7], [a + 1, b], [a + 5, b - 4]); }
+  if (c === 'd') for (let k = 1; k < 5; k++) if (r(k) > 0.5) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 1.5 + r(k + 12) * 2, 1.3, 0, 0, 7); g.stroke(); }
+  if (c === 'f') { const a = 14 + r(1) * 20, b = 14 + r(2) * 20; g.globalAlpha = 0.28; line([0, b], [CELL, b]); line([a, 0], [a, b]); line([CELL - a, b], [CELL - a, CELL]); }
+  if (c === 'w') { wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
+  if (c === 'l') { g.globalAlpha = 0.85; g.strokeStyle = colour('--map-glow'); g.lineWidth = 2.5; wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
+  if (c === '#' && r(1) > 0.4) { const a = at(2), b = 8 + r(3) * 12; line([a - 6, b + 5], [a, b], [a + 7, b + 3]); }
+  if (c === 'D') { g.globalAlpha = 0.8; for (const a of [16, 24, 32]) line([a, CELL * 0.3], [a, CELL * 0.7]); g.strokeRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4); }
+  if (c === 't') {
+    const puffs = [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.283 + r(1); return [x + CELL / 2 + Math.cos(a) * 11, y + CELL / 2 + Math.sin(a) * 10, 10 + r(k + 2) * 3]; });
+    g.globalAlpha = 1;
+    g.lineWidth = 3;
+    for (const [a, b, s] of puffs) { g.beginPath(); g.arc(a, b, s, 0, 7); g.stroke(); }
+    g.fillStyle = colour('--map-tree');
+    for (const [a, b, s] of [...puffs, [x + CELL / 2, y + CELL / 2, 12]]) { g.beginPath(); g.arc(a, b, s, 0, 7); g.fill(); }
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1.5;
+    for (const [a, b] of puffs.slice(0, 3)) { g.beginPath(); g.arc(a, b, 5, 3.4, 5.6); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+/** An ink line wherever wall, water or lava meets something else. Squares nobody has seen yet get none. */
+function shores(g, { cols, rows }, at, colour) {
+  const kind = (c) => ('#wl'.includes(c) ? c : 'D' === c ? '#' : '.');
+  g.strokeStyle = colour('--map-ink');
+  g.lineWidth = 3;
+  g.beginPath();
+  for (let i = 0; i < cols * rows; i++) {
+    const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL, right = x < (cols - 1) * CELL && at('terrain', i + 1), below = y < (rows - 1) * CELL && at('terrain', i + cols);
+    if (c === '0') continue;
+    if (right && right !== '0' && kind(right) !== kind(c)) { g.moveTo(x + CELL, y); g.lineTo(x + CELL, y + CELL); }
+    if (below && below !== '0' && kind(below) !== kind(c)) { g.moveTo(x, y + CELL); g.lineTo(x + CELL, y + CELL); }
+  }
+  g.stroke();
+}
+
 function draw(canvas, map, dm, wet, layer) {
+  const known = {}, colour = (name) => (known[name] ??= css(name));
   const g = canvas.getContext('2d'), { cols, rows } = map;
   const at = (which, i) => (layer === which && wet.has(i) ? wet.get(i) : map[which][i]);
   g.clearRect(0, 0, canvas.width, canvas.height);
@@ -15,12 +63,13 @@ function draw(canvas, map, dm, wet, layer) {
   for (let i = 0; i < cols * rows; i++) {
     const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL;
     if (c === '0') continue;
-    g.fillStyle = css(GROUND[c]);
+    g.fillStyle = colour(GROUND[c]);
     g.fillRect(x, y, CELL, CELL);
-    if (c === '#') { g.fillStyle = css('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
-    if (c === 'D') { g.fillStyle = css('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
-    if (c === 't') { g.fillStyle = css('--map-tree'); g.beginPath(); g.arc(x + CELL / 2, y + CELL / 2, CELL * 0.42, 0, 7); g.fill(); }
+    if (c === '#') { g.fillStyle = colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
+    if (c === 'D') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
+    marks(g, c, i, x, y, colour);
   }
+  shores(g, map, at, colour);
   g.strokeStyle = css('--map-line');
   g.lineWidth = 1;
   g.beginPath();
@@ -181,7 +230,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
         return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
           style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { name }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+          <${Face} who=${hero ?? { name, icon: t.icon }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
     <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" onClick=${fit}>Fit</button></div>

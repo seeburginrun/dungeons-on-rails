@@ -33,6 +33,8 @@ Before a fight, the **Table** tab shows how hard it is for the heroes on the map
 
 Select **Adventures** on the Dungeon Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
 
+**What next?** at the top of the **Table** tab suggests the next step, with words to say and a button that does it. Press **Give me a story idea** when things slow down.
+
 An adventure is a JSON file. The ones in [adventures](adventures) are original to DoR and show the whole format. Each `map` row is a line of letters:
 
 | Letter | Ground | Letter | Ground |
@@ -64,4 +66,4 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. DoR is not affiliated with Wizards of the Coast.
 
-Also included: Preact (MIT), htm (Apache 2.0) and the Nunito typeface (SIL Open Font License). Their licences are in [licences](licences).
+Also included: Preact (MIT), htm (Apache 2.0) and the Alegreya, Bitter and Grenze Gotisch typefaces (SIL Open Font License). Icons made by Lorc, Delapouite, Carl Olsen and Sbed, from <https://game-icons.net>, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/), recoloured and combined into one file. The other licences are in [licences](licences).

@@ -61,6 +61,11 @@
           "y": 7,
           "name": "Dunk the ogre"
         }
+      ],
+      "ideas": [
+        "The dragon paces above them, asking if they are there yet.",
+        "Dunk has a collection of shiny spoons and wants to show someone.",
+        "There are cart tracks in the mud, and a dropped black glove."
       ]
     },
     {
@@ -129,6 +134,11 @@
           "x": 24,
           "y": 5
         }
+      ],
+      "ideas": [
+        "The peeping gets louder when they walk the right way.",
+        "The azer is hammering out a tiny suit of armour, just the right size for a baby dragon.",
+        "The floor shakes. Something fell into the lava behind them."
       ]
     },
     {
@@ -198,6 +208,11 @@
           "x": 13,
           "y": 13
         }
+      ],
+      "ideas": [
+        "The egg rocks. A tiny claw pokes out.",
+        "A hobgoblin mutters: \"I wanted to be a baker.\"",
+        "Captain Vask tells everyone about his evil plan. It takes a whole minute."
       ]
     }
   ]

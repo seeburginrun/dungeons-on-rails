@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
+import { ideasFor, nextSteps } from '../public/guide.js';
 import * as R from '../public/rules.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -100,7 +101,7 @@ test('kids cannot do Dungeon Master things or see secrets', () => {
   t.kid('moveToken', { hero: h, token: heroToken, x: 3, y: 4 });
   t.dm('settings', { notes: 'the vicar did it' });
   let v = viewFor(t.s, false);
-  assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'id', 'name', 'size', 'status', 'x', 'y']);
+  assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'icon', 'id', 'name', 'size', 'status', 'x', 'y']);
   assert.ok(!JSON.stringify(v).includes('vicar') && !('auth' in v) && !('sessions' in viewFor(t.s, true)));
   t.dm('updateMap', { map, fogOn: true });
   assert.equal(viewFor(t.s, false).map.tokens[goblin], undefined);
@@ -213,12 +214,61 @@ test('ready-made adventures import cleanly and can be played through', () => {
   }
 });
 
+test('doing what the guide says plays every adventure to the end', () => {
+  for (const adventure of adventures) {
+    const t = table(), h = t.kid('createHero', hero()).hero, seen = [];
+    let at = null, fights = 0;
+    assert.equal(nextSteps(viewFor(t.s, true), null)[0].go.dialog, 'adventures');
+    at = t.dm('importAdventure', { adventure }).map;
+    for (let n = 0; n < 400; n++) {
+      const game = viewFor(t.s, true), step = nextSteps(game, game.maps[at])[0];
+      assert.ok(step?.title && ideasFor(game, game.maps[at]).length, 'there is always something to do');
+      if (step.go?.dialog) break;
+      if (step.do?.[0] === 'startEncounter') fights++;
+      if (!step.button) t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [10] });
+      else if (step.go?.pick) { t.dm('updateToken', { token: step.go.pick, delta: -999 }); t.dm('endTurn'); }
+      else {
+        t.dm(...step.do);
+        if (step.go?.map) at = step.go.map;
+        if (t.s.encounter?.turn && step.title.includes(`${t.s.heroes[h].name}'s turn`)) t.dm('hp', { hero: h, delta: 99 });
+      }
+      seen.push(step.title);
+    }
+    assert.equal(seen.filter((x) => x === 'Tell the story').length, adventure.scenes.length, seen.join(' > '));
+    assert.equal(fights, adventure.scenes.length);
+    assert.equal(at, Object.keys(t.s.maps).at(-1));
+  }
+});
+
+test('the guide copes with trouble', () => {
+  const { t, h, map, goblin } = fight(), step = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map])[0]; };
+  t.dm('startEncounter', { map });
+  assert.match(step().title, /Wait for Mia/);
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [10] });
+  assert.equal(step().button, 'Begin the first turn');
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [19] });
+  t.kid('damage', { hero: h, roll: t.last().id, total: 2 });
+  assert.equal(step().button, 'Take 5 off Goblin Warrior');
+  t.dm(...step().do);
+  assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 5);
+  t.kid('hp', { hero: h, delta: -99 });
+  assert.equal(step().title, 'Every hero is down');
+  t.dm('deleteMap', { map });
+  assert.equal(nextSteps(viewFor(t.s, true), null)[0].button, 'Pick an adventure');
+});
+
 test('a broken adventure adds nothing', () => {
   const t = table(), good = adventures[0], scene = good.scenes[0];
   const bad = [null, {}, { ...good, v: 2 }, { ...good, world: 'mars' }, { ...good, scenes: [] }, ...[{ map: ['ff', 'f'] }, { map: ['?????', '?????', '?????', '?????', '?????'] }, { start: {} }, { rolls: [{ label: 'x', key: 'skill:juggling' }] }, { monsters: [{ monster: 'nope', x: 1, y: 1 }] }].map((p) => ({ ...good, scenes: [scene, { ...scene, ...p }] }))];
   for (const adventure of bad) assert.throws(() => t.dm('importAdventure', { adventure }), { constructor: Refused });
   assert.throws(() => t.kid('importAdventure', { adventure: good }), /Only the Dungeon Master/);
   assert.equal(Object.keys(t.s.maps).length, 0);
+});
+
+test('every class and monster has a picture', () => {
+  const sheet = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8');
+  for (const id of [...Object.keys(srd.classes), ...Object.entries(monsters).map(([k, m]) => R.monsterIcon(k, m.type))]) assert.ok(sheet.includes(`<symbol id="${id}"`), id);
+  assert.deepEqual(['goblin-boss', 'hobgoblin-captain', 'swarm-of-rats', 'pirate', 'dire-wolf'].map((k) => R.monsterIcon(k, monsters[k].type)), ['goblin', 'goblin', 'rat', 'humanoid', 'wolf']);
 });
 
 test('junk input is refused, not stored', () => {

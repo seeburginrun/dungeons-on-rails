@@ -8,7 +8,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const srd = readJson(join(PUBLIC, 'srd.json')), monsters = readJson(join(HERE, 'monsters.json'));

@@ -177,7 +177,7 @@ const everyone = {
     if (a.token) {
       if (!dm) refuse('Only the Dungeon Master can attack with monsters.');
       const { map, token } = findToken(s, a.token);
-      who = { name: token.name, tokenId: token.id };
+      who = { name: token.name, tokenId: token.id, icon: token.icon };
       atk = token.attacks?.[a.attack];
       secret = !visible(map, token);
     } else {
@@ -275,17 +275,20 @@ const dmOnly = {
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
       const rolls = list(scene.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, ctx.srd), key: (keyLabel(q.key, ctx.srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500) }));
-      Object.assign(map, { terrain: rows.join(''), start, scene: { read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
+      const ideas = list(scene.ideas ?? [], 20, 'ideas').map((x) => str(x, 300));
+      Object.assign(map, { terrain: rows.join(''), start, scene: { ideas, read: str(scene.read ?? '', 2000), notes: str(scene.notes ?? '', 5000, 'note'), rolls } });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
       return mapId;
     });
+    made.forEach((m, i) => { s.maps[m].next = made[i + 1] ?? null; });
     return { map: made[0] ?? refuse('That adventure has no scenes.') };
   },
   updateMap(s, a) {
     const map = own(s.maps, a.map, 'map');
     if ('name' in a) map.name = name(a.name);
+    if ('told' in a) map.told = !!a.told;
     if ('fogOn' in a) map.fogOn = !!a.fogOn;
     if ('fogAll' in a) map.fog = grid(map.cols, map.rows, a.fogAll ? '1' : '0');
   },
@@ -322,7 +325,7 @@ const dmOnly = {
     for (let i = 0; i < count; i++) {
       const hp = int(a.hp ?? m?.hp ?? 10, 1, 2000, 'HP');
       const t = {
-        id: id(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, monster: a.monster ?? null, size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
+        id: id(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, monster: a.monster ?? null, icon: m ? R.monsterIcon(a.monster, m.type) : null, size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
         hp, maxHp: hp, dex: m?.dex ?? 0, attacks: m?.attacks ?? [], conditions: [], hidden: !!a.hidden, ...freeCell(map, int(a.x ?? Math.floor(map.cols / 2), 0, map.cols - 1), int(a.y ?? Math.floor(map.rows / 2), 0, map.rows - 1), m?.size ?? 1),
       };
       map.tokens[t.id] = t;
@@ -420,7 +423,7 @@ export function viewFor(s, dm) {
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
-      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
+      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, icon: t.icon, size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, ...r }) => ({ ...r, dc: showDc ? dc : null })),

@@ -34,6 +34,8 @@ Ideas agreed or under discussion. Section 1 is built. Section 2 has its file for
 
 ## Also suggested
 
+- Done: "What next?" steps and story ideas on the Dungeon Master screen.
+
 - Search Open5e monsters.
 - Fog that clears as heroes move.
 

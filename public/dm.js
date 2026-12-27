@@ -3,6 +3,7 @@ import { act, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, 
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import * as R from './rules.js';
+import { ideasFor, nextSteps } from './guide.js';
 
 function Login({ pinSet, onIn }) {
   const [pin, setPin] = useState('');
@@ -67,11 +68,21 @@ function Adventures({ onClose, onMade }) {
     <label class=${`btn file ${busy ? 'is-busy' : ''}`}>Import from a file<input type="file" name="adventure" accept=".json,application/json" disabled=${busy} onChange=${fromFile} /></label></${Dialog}>`;
 }
 
+/** The next thing to do, up to two other choices, and an idea for when the story slows down. */
+function Guide({ game, map, go }) {
+  const [main, ...rest] = nextSteps(game, map), [idea, setIdea] = useState(null), [busy, setBusy] = useState(false), ideas = ideasFor(game, map);
+  const run = async (step) => { setBusy(true); const ok = !step.do || (await act(...step.do)); setBusy(false); setIdea(null); if (ok && step.go) go(step.go); };
+  return html`<section class="guide" aria-label="What next?"><div role="status"><h2>${main.title}</h2></div>${main.text && html`<p>${main.text}</p>`}${main.say && html`<p class="say">${main.say}</p>`}
+    ${main.button && html`<button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run(main)}>${main.button}</button>`}
+    ${rest.filter((s) => s.button).slice(0, 2).map((s) => html`<button type="button" class="btn btn--quiet" key=${s.button} disabled=${busy} onClick=${() => run(s)}>Or: ${s.button[0].toLowerCase()}${s.button.slice(1)}</button>`)}
+    ${map && html`<button type="button" class="btn" onClick=${() => setIdea(idea == null ? 0 : (idea + 1) % ideas.length)}>${idea == null ? 'Give me a story idea' : 'Another idea'}</button>`}${ideas[idea] && html`<p role="status">${ideas[idea]}</p>`}</section>`;
+}
+
 /** Story, notes and ready-made rolls that came with this map. */
 function Scene({ game, map }) {
   const here = Object.values(map.tokens).filter((t) => t.heroId).map((t) => t.heroId), heroIds = here.length ? here : Object.keys(game.heroes), { read, notes, rolls } = map.scene;
   return html`<section class="block"><h2>${map.name}</h2>
-    ${read && html`<details open><summary>Read this out</summary><${Rich} text=${read} /></details>`}
+    ${read && html`<details open=${!!map.told}><summary>Read this out</summary><${Rich} text=${read} /></details>`}
     ${notes && html`<details><summary>Only for you</summary><${Rich} text=${notes} /></details>`}
     ${rolls.length > 0 && html`<details open><summary>Rolls to ask for</summary><ul class="waiting">${rolls.map((q) => html`<li key=${q.label}><span>${q.label}${q.dc != null && html`<span class="skill-help">${q.dc} or more</span>`}</span><button type="button" class="btn" aria-label=${`Ask for: ${q.label}`} disabled=${!heroIds.length} onClick=${() => act('askRoll', { ...q, heroIds })}>Ask</button></li>`)}</ul></details>`}</section>`;
 }
@@ -163,7 +174,7 @@ function App({ srd, me }) {
     <aside class="side" aria-label="Table">
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table'], ['party', 'Party'], ['monsters', 'Monsters'], ['notes', 'Notes']].map(([k, n]) => html`<button type="button" key=${k} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`<${Guide} game=${game} map=${map} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map?.scene && html`<${Scene} key=${map.id} game=${game} map=${map} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}

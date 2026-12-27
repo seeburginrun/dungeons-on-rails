@@ -1,12 +1,12 @@
 // Making a hero, one question at a time.
 import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act, Face, toast } from './ui.js';
+import { act, Face, Icon, toast } from './ui.js';
 import { PhotoButton, SpellPicker, toggle } from './sheet.js';
 
 const d6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
 const fourDice = () => { const d = [d6(), d6(), d6(), d6()].sort(); return d[1] + d[2] + d[3]; };
-const Cards = ({ options, value, onPick, blurbs }) => html`<div class="cards">${Object.entries(options).map(([k, o]) => html`<button type="button" class="card" key=${k} aria-pressed=${value === k} onClick=${() => onPick(k)}><strong>${o.name}</strong><span>${blurbs[k]}</span></button>`)}</div>`;
+const Cards = ({ options, value, onPick, blurbs, icons }) => html`<div class="cards">${Object.entries(options).map(([k, o]) => html`<button type="button" class=${`card ${icons ? 'card--icon' : ''}`} key=${k} aria-pressed=${value === k} onClick=${() => onPick(k)}>${icons && html`<${Icon} name=${k} />`}<strong>${o.name}</strong><span>${blurbs[k]}</span></button>`)}</div>`;
 
 export function CreateHero({ srd, onDone, onCancel }) {
   const [step, setStep] = useState(0), [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function CreateHero({ srd, onDone, onCancel }) {
         <fieldset class="pills"><legend>Colour</legend>${R.COLOURS.map((c) => html`<button type="button" class=${`swatch face--${c}`} key=${c} aria-pressed=${d.colour === c} onClick=${() => set({ colour: c })}>${c}</button>`)}</fieldset>` },
     { title: 'What are you?', ok: () => (!d.species ? 'Pick one.' : kinds.length && !d.kind ? 'Pick which kind.' : null), body: () => html`<${Cards} options=${srd.species} value=${d.species} blurbs=${R.SPECIES_BLURB} onPick=${(k) => set({ species: k, kind: null })} />
         ${kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}` },
-    { title: 'What do you do best?', ok: () => (d.class ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.classes} value=${d.class} blurbs=${R.CLASS_BLURB} onPick=${(k) => set({ class: k, skills: [], spells: [], own: false })} />` },
+    { title: 'What do you do best?', ok: () => (d.class ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.classes} value=${d.class} icons blurbs=${R.CLASS_BLURB} onPick=${(k) => set({ class: k, skills: [], spells: [], own: false })} />` },
     { title: 'What did you do before?', ok: () => (d.background ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.backgrounds} value=${d.background} blurbs=${R.BACKGROUND_BLURB} onPick=${(k) => set({ background: k, skills: [] })} />` },
     // At 8+ the game fills in good scores, skills and spells.
     ...(play.few ? [] : [{ title: 'How strong, quick and clever?', ok: () => (Object.values(scores).every((n) => Number.isInteger(n) && n >= 3 && n <= 18) ? null : 'Each score goes from 3 to 18.'), body: () => {

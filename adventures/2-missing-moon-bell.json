@@ -73,6 +73,11 @@
           "name": "Biscuit the wolf",
           "hidden": true
         }
+      ],
+      "ideas": [
+        "The wind sounds like a bell for a moment, then stops.",
+        "Biscuit the wolf wants to play fetch more than fight.",
+        "They find a goblin mitten. It is very small."
       ]
     },
     {
@@ -146,6 +151,11 @@
           "y": 13,
           "hidden": true
         }
+      ],
+      "ideas": [
+        "The goblin cook asks if anyone knows how to stop toast burning.",
+        "A sleepy goblin mumbles: \"No, not the big spider dream again.\"",
+        "On the wall is a rota: \"Bell guard. Bath night. Say sorry.\""
       ]
     },
     {
@@ -208,6 +218,11 @@
           "x": 6,
           "y": 5
         }
+      ],
+      "ideas": [
+        "The bell hums when someone says something kind.",
+        "King Snagtooth yawns. He has not slept for a week.",
+        "A little goblin whispers: \"If the bell goes, will the bad dreams come back?\""
       ]
     }
   ]

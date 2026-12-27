@@ -1,7 +1,8 @@
-// The battle map: pan, pinch, drag pieces, paint. One canvas for ground, grid and fog; pieces are buttons on top.
+// The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face } from './ui.js';
 import { feet } from './rules.js';
+import { Fog } from './fog.js';
 
 const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -54,7 +55,7 @@ function shores(g, { cols, rows }, at, colour) {
   g.stroke();
 }
 
-function draw(canvas, map, dm, wet, layer) {
+function draw(canvas, map, wet, layer) {
   const known = {}, colour = (name) => (known[name] ??= css(name));
   const g = canvas.getContext('2d'), { cols, rows } = map;
   const at = (which, i) => (layer === which && wet.has(i) ? wet.get(i) : map[which][i]);
@@ -76,9 +77,6 @@ function draw(canvas, map, dm, wet, layer) {
   for (let x = 0; x <= cols; x++) { g.moveTo(x * CELL, 0); g.lineTo(x * CELL, rows * CELL); }
   for (let y = 0; y <= rows; y++) { g.moveTo(0, y * CELL); g.lineTo(cols * CELL, y * CELL); }
   g.stroke();
-  if (!map.fogOn) return;
-  g.fillStyle = css(dm ? '--map-fog-dm' : '--map-fog');
-  for (let i = 0; i < cols * rows; i++) if (at('fog', i) !== '1') g.fillRect((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL, CELL);
 }
 
 /** The part of the map the kids can see: cleared fog and the pieces, with a square of space around it. */
@@ -96,7 +94,7 @@ function seen(map) {
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
 export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, picked, turn, centre }) {
-  const port = useRef(), world = useRef(), canvas = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
+  const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
   const [drag, setDrag] = useState(null);
 
@@ -112,13 +110,13 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     view.current = { s, x: cx - ((cx - v.x) * s) / v.s, y: cy - ((cy - v.y) * s) / v.s, touched: true };
     place();
   };
-  const redraw = () => draw(canvas.current, map, dm, wet.current, tool?.layer);
+  const redraw = () => { draw(canvas.current, map, wet.current, tool?.layer); mist.current?.(); };
 
   const latestFit = useRef(fit);
   latestFit.current = fit;
   useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
   useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
-  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, dm]);
+  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
     ro.observe(el);
@@ -224,6 +222,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${map.cols * CELL} height=${map.rows * CELL}></canvas>
+      <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${Object.values(map.tokens).map((t) => {
         const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';

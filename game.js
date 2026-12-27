@@ -6,7 +6,7 @@ import * as R from './public/rules.js';
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
 
-export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
+export const newState = () => ({ v: 1, name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 } });
 
 // The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
 const id = () => `i${randomUUID().slice(0, 8)}`;
@@ -209,14 +209,19 @@ const everyone = {
     if (!onTurn(s, h)) refuse('It is not your turn yet.');
     s.encounter.did = oneOf(a.what, Object.keys(R.ACTIONS), 'thing to do');
   },
-  damage(s, a, { dm }) {
+  damage(s, a, ctx) {
+    const { dm } = ctx;
     const from = s.rolls.find((r) => r.id === a.roll && r.kind === 'attack') ?? refuse('That attack has gone from the list.');
     if (!dm && from.who.heroId !== a.hero) refuse('That is not your attack.');
     if (from.damageDone) refuse('Damage is already rolled for that attack.');
     if (from.outcome === 'miss') refuse('That attack missed.');
     const r = rollDice(from.damage, a.total, from.crit);
     from.damageDone = true;
-    return { roll: log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, crit: from.crit, ...r, outcome: null, applied: [] }).id };
+    const { id: roll } = log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, crit: from.crit, ...r, outcome: null, applied: [] });
+    // A hit on a hero counts at once. Monsters wait for the Dungeon Master, who knows what they shrug off.
+    const target = from.outcome === 'hit' && from.target?.tokenId, piece = target && Object.values(s.maps).map((m) => m.tokens[target]).find(Boolean);
+    if (piece?.heroId) dmOnly.applyDamage(s, { roll, target }, ctx);
+    return { roll };
   },
   answer(s, a, { srd }) {
     const h = actingHero(s, a), q = s.requests.find((r) => r.id === a.request) ?? refuse('The Dungeon Master closed that roll.');
@@ -261,6 +266,7 @@ const dmOnly = {
   settings(s, a) {
     if ('name' in a) s.name = name(a.name);
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
+    if ('tips' in a) s.tips = oneOf(a.tips, ['off', ...Object.keys(R.PLAY)], 'choice of tips');
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
   },
   music(s, a) {
@@ -434,7 +440,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, name: s.name, kidsMove: s.kidsMove, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
+    dm: false, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

@@ -1,5 +1,5 @@
-import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, connect, DiceTray, Face, loadSrd, RollFlow, RollLine, useGame } from './ui.js';
+import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import { act, connect, DiceTray, Face, loadSrd, RollFlow, RollLine, toast, useGame } from './ui.js';
 import { HelpButton, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
@@ -14,7 +14,7 @@ function App({ srd }) {
   const { game, online } = useGame();
   const [heroId, setHeroId] = useState(() => localStorage.getItem(KEY)), [making, setMaking] = useState(false), [tab, setTab] = useState('hero');
   const [flow, setFlow] = useState(null), [later, setLater] = useState([]), [wide, setWide] = useState(wideQuery.matches);
-  const [tips, setTips] = useState(() => localStorage.getItem('dor.tips') !== 'off'), [step, setStep] = useState('move');
+  const [ownTips, setTips] = useState(() => localStorage.getItem('dor.tips') !== 'off'), [step, setStep] = useState('ask');
   const [touring, startTour, endTour] = useTour('dor.tour.player');
   useEffect(() => { const fn = () => setWide(wideQuery.matches); wideQuery.addEventListener('change', fn); return () => wideQuery.removeEventListener('change', fn); }, []);
   const pick = (id) => { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); setHeroId(id); setTab('hero'); setFlow(null); scrollTo(0, 0); };
@@ -25,6 +25,14 @@ function App({ srd }) {
 
   const fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
   useEffect(() => { setStep(firstStep(fight?.did)); }, [isMine, fight?.round, fight?.did]);
+
+  // Say so when health drops, whoever took it away.
+  const health = useRef(null);
+  useEffect(() => {
+    const was = health.current, lost = h && was?.id === h.id ? was.hp + was.tempHp - h.hp - h.tempHp : 0;
+    health.current = h && { id: h.id, hp: h.hp, tempHp: h.tempHp };
+    if (lost > 0) toast(`Ouch! You lost ${lost} HP. ${h.hp ? `You have ${h.hp} left.` : 'You are down.'}`);
+  }, [h?.id, h?.hp, h?.tempHp]);
 
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   if (making) return html`<${CreateHero} srd=${srd} onCancel=${() => setMaking(false)} onDone=${(id) => { setMaking(false); pick(id); }} />`;
@@ -42,6 +50,7 @@ function App({ srd }) {
   const startRoll = (f) => setFlow({ ...f, targets });
   const nameOf = (id) => game.heroes[map.tokens[id]?.heroId]?.name ?? map.tokens[id]?.name;
 
+  const allowed = R.tipsFor(game.tips, h.play), tips = ownTips && allowed;
   const switchTips = (on) => { localStorage.setItem('dor.tips', on ? 'on' : 'off'); setTips(on); }, go = (k) => { setTab(k); scrollTo(0, 0); };
   const coach = tips && myTurn && html`<${TurnCoach} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
   const todo = playerNext(game, h, mine?.id, waiting);
@@ -57,7 +66,7 @@ function App({ srd }) {
     ${myTurn && !tips && !wide && at !== 'map' && html`<button type="button" class="ask-bar" onClick=${() => setTab('map')}>It is your turn! Go to the map</button>`}
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}>${!wide && coach}
-      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row"><button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button><button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div>`}
+      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div>`}
       ${at === 'magic' && html`<${HeroMagic} h=${h} srd=${srd} />`}
       ${at === 'bag' && html`<${HeroBag} h=${h} srd=${srd} />`}
       ${at === 'dice' && html`<${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}

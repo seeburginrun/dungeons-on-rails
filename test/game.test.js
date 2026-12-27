@@ -345,3 +345,24 @@ test('a turn remembers where the hero started and what they did', () => {
   assert.equal(seen().did, 'attack');
   assert.equal(R.speedNow({ ...t.s.heroes[h], conditions: ['grappled'] }, srd), 0);
 });
+
+test('the Dungeon Master picks who gets turn tips by age', () => {
+  assert.deepEqual(['8', '11', '14', 'adult'].map((p) => R.tipsFor('11', p)), [true, true, false, false]);
+  assert.equal(R.tipsFor('off', '8'), false);
+  assert.equal(R.tipsFor(undefined, undefined), true, 'games saved before this setting keep their tips');
+  const s = act(newState(), { type: 'settings', tips: '8' }, { dm: true }).state;
+  assert.equal(viewFor(s, false).tips, '8');
+  assert.throws(() => act(s, { type: 'settings', tips: '9' }, { dm: true }), Refused);
+});
+
+test('a monster that hits a hero takes the HP off by itself', () => {
+  const { t, h, heroToken, goblin } = fight(), full = t.s.heroes[h].hp;
+  t.dm('attack', { token: goblin, attack: 0, target: heroToken, dice: [20] });
+  t.dm('damage', { roll: t.last().id, total: 3 });
+  assert.equal(t.s.heroes[h].hp, full - t.last().total);
+  assert.deepEqual(t.last().applied, [heroToken]);
+  assert.throws(() => t.dm('applyDamage', { roll: t.last().id, target: heroToken }), /already/);
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [20] });
+  t.kid('damage', { hero: h, roll: t.last().id, total: 5 });
+  assert.deepEqual(t.last().applied, [], 'monsters wait for the Dungeon Master');
+});

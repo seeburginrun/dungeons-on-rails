@@ -51,13 +51,19 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 
 ## Taking a turn
 
-When it is a player's turn in a fight, tips on their screen take them through three steps:
+When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
 
-1. **Move:** drag the hero on the map. The tips count the feet they have left.
-2. **Do one thing:** attack, cast a spell, or pick **Something else**, such as dodging, hiding or helping a friend.
-3. **Finish:** press **I am done**.
+- **Move:** drag the hero on the map. The tips count the feet they have left.
+- **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
+- **I am done:** ends the turn.
 
-The Dungeon Master sees what they chose and what it means in the rules. The app counts movement but does not enforce it, so you have the last word. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page.
+When a monster hits a hero, the damage comes off that hero's HP by itself and their screen says so. If the hero should take less, press **Heal** to give some back. Damage to monsters waits for you to press **Take**.
+
+The Dungeon Master sees what they chose and what it means in the rules. The app counts movement but does not enforce it, so you have the last word. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+
+## Fog
+
+Fog drifts, thins out when you clear it and rolls back when you cover it. It stays still on a device set to show less motion. On Windows, that setting is **Settings > Accessibility > Visual effects > Animation effects**.
 
 ## A map for the whole table
 

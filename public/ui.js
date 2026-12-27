@@ -180,7 +180,7 @@ export function RollFlow({ flow, onClose }) {
     body = html`<div class=${`result result--${roll.outcome ?? 'plain'}`} role="status">
         ${roll.save && roll.kind === 'attack' ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.text && html`<p class="story">${roll.text}</p>`}
-        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}</p>`}</div>
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</div>
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`;
   } else {
     body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}

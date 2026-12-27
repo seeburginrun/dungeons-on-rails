@@ -23,6 +23,8 @@ export const PLAY = {
   8: { name: '8+', about: 'The best bits, in short words', few: true, brief: true, help: true }, 11: { name: '11+', about: 'Everything, with short explanations', brief: true, help: true },
   14: { name: '14+', about: 'The full rules, with reminders', help: true }, adult: { name: 'Adult', about: 'The full rules and nothing extra' },
 };
+/** Turn tips go to heroes up to the play level the Dungeon Master picked, or to nobody when it is 'off'. */
+export const tipsFor = (upTo = 'adult', play = 'adult') => Object.keys(PLAY).indexOf(play) <= Object.keys(PLAY).indexOf(upTo);
 export const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'plum', 'brown'];
 // Music. The names match the songs in music.js.
 export const MOODS = {

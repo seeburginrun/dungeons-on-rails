@@ -23,6 +23,15 @@ Ideas agreed or under discussion. Nothing here is built yet.
 - Packs shipped with the app use original names. Star Trek, Lord of the Rings and similar names stay in the family's own packs, outside this repository.
 - To change first: class-specific rules and descriptions in `public/rules.js` need to move into the pack data.
 
+## 4. Practice mode for the Dungeon Master
+
+- Automated players fill the table so the Dungeon Master can rehearse alone.
+- Practice runs on a copy of the campaign. Real heroes, maps and progress are never touched.
+- Automated players answer roll requests, move, attack, heal and end their turn through the same actions as a tablet, so the Dungeon Master screen behaves as it would on the night.
+- Each has a style: careful, reckless, helpful, or easily distracted (wanders off, pokes things, asks to pet the monster).
+- Step one is rule-based and works offline. Step two, optional: players that talk and react to the story through an AI service, which needs an account and costs money per use.
+- Fast-forwarding a fight many times also feeds the "how hard is this fight?" gauge in section 1.
+
 ## Also suggested
 
 - Search Open5e monsters.

@@ -1,4 +1,5 @@
-// "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions, no imports.
+// "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
+import { ACTIONS } from './rules.js';
 
 const IDEAS = {
   explore: ['Ask each player: what does your hero notice first?', 'Describe a smell. It makes a place feel real.', 'Something makes a noise behind them. Ask who looks.', 'Let them find something small and odd, like a button or half a letter.', 'Ask what the heroes are chatting about as they walk.', 'If they are stuck, a friendly animal can show the way.', 'If someone has been quiet, have a stranger talk to that hero.', 'Say yes to a silly plan. Ask for a roll and see what happens.'],
@@ -33,7 +34,7 @@ export function nextSteps(game, map) {
     if (pieces.some((t) => t.heroId) && pieces.filter((t) => t.heroId).every((t) => game.heroes[t.heroId].hp <= 0)) steps.unshift({ title: 'Every hero is down', text: 'This does not have to be the end. They could wake up as prisoners, or a friend could rescue them.', say: 'Everything goes dark. Then, slowly, you hear a voice.', button: 'End the fight', do: ['endEncounter', {}] });
     else if (!pieces.some((t) => !t.heroId && t.hp > 0)) steps.unshift({ title: 'The fight is won!', say: 'The dust settles, and it is quiet again. You did it!', button: 'End the fight', do: ['endEncounter', {}] });
     else if (!now) { if (!waiting.length) steps.push({ title: 'Everyone has rolled', say: 'Here they come!', button: 'Begin the first turn', do: ['endTurn', {}] }); }
-    else if (now.heroId) steps.push({ title: `It is ${name(now)}'s turn`, say: game.heroes[now.heroId].hp > 0 ? `${name(now)}, what do you do?` : `${name(now)} is down. Who can help?`, button: 'Next turn', do: ['endTurn', {}] });
+    else if (now.heroId) steps.push({ title: `It is ${name(now)}'s turn`, say: game.heroes[now.heroId].hp > 0 ? `${name(now)}, what do you do?` : `${name(now)} is down. Who can help?`, ...(e.did && { text: `They chose ${ACTIONS[e.did].name}. ${ACTIONS[e.did].dm}` }), button: 'Next turn', do: ['endTurn', {}] });
     else steps.push({ title: `${now.name} is up`, text: now.attacks.length ? 'Select it to see its attacks. Move it, attack the nearest hero, then press Next turn.' : 'Move it and say what it does, then press Next turn.', button: `Select ${now.name}`, go: { pick: now.id } }, { title: `${now.name} is finished`, button: 'Next turn', do: ['endTurn', {}] });
     return steps;
   }
@@ -80,7 +81,7 @@ export const dmTour = (map) => [
 ];
 export const playerTour = (hero, { magic, next }) => [
   { title: `Hello, ${hero.name}!`, text: 'Here is a quick look at your screen. It does not change anything.' },
-  ...(next ? [{ at: 'next', tab: 'hero', title: 'What now?', text: 'Look here when you are not sure what to do.' }] : []),
+  ...(next ? [{ at: 'next', tab: 'hero', title: 'What now?', text: 'Look here when you are not sure what to do. In a fight, tips take you through your turn. You can turn them off at the bottom of this page.' }] : []),
   { at: 'hp', tab: 'hero', title: 'Your health', text: 'Press Ouch when you get hurt, and Heal when you feel better. The number in the middle says how much.' },
   { at: 'attacks', tab: 'hero', title: 'Fight!', text: 'Press an attack to use it. Roll your own dice and tap the number, or let the app roll for you.' },
   { at: 'skills', tab: 'hero', title: 'Try something clever', text: 'Sneaking, climbing, spotting: press one to roll it. Bigger numbers are better.' },

@@ -49,6 +49,16 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
+## Taking a turn
+
+When it is a player's turn in a fight, tips on their screen take them through three steps:
+
+1. **Move:** drag the hero on the map. The tips count the feet they have left.
+2. **Do one thing:** attack, cast a spell, or pick **Something else**, such as dodging, hiding or helping a friend.
+3. **Finish:** press **I am done**.
+
+The Dungeon Master sees what they chose and what it means in the rules. The app counts movement but does not enforce it, so you have the last word. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page.
+
 ## A map for the whole table
 
 To lay a tablet on the table as a shared map, open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.

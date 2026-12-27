@@ -35,6 +35,7 @@ Ideas agreed or under discussion. Section 1 is built. Section 2 has its file for
 ## Also suggested
 
 - Done: "What next?" steps and story ideas on the Dungeon Master screen.
+- Done: tips that take a player through their turn.
 - Done: background music that follows the story, or the Dungeon Master.
 - Done: a shared map for a tablet on the table (`/table`).
 - Done: tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.

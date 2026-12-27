@@ -321,3 +321,27 @@ test('music follows the story, or the Dungeon Master', () => {
   assert.equal(R.moodNow({ ...on, encounter: { mapId: 'm' } }), 'battle');
   assert.equal(R.moodNow({ ...on, music: { mood: 'tavern' }, encounter: { mapId: 'm' } }), 'tavern');
 });
+
+test('a turn remembers where the hero started and what they did', () => {
+  const { t, h, map, heroToken, goblin } = fight();
+  t.dm('startEncounter', { map });
+  t.dm('setInitiative', { token: heroToken, init: 20 });
+  t.dm('setInitiative', { token: goblin, init: 1 });
+  assert.throws(() => t.kid('turnAction', { hero: h, what: 'dodge' }), /not your turn/);
+  t.dm('endTurn');
+  const { x, y } = t.s.maps[map].tokens[heroToken], seen = () => viewFor(t.s, false).encounter;
+  t.kid('moveToken', { hero: h, token: heroToken, x: x + 2, y });
+  assert.deepEqual([seen().from, seen().did], [{ x, y }, null]);
+  assert.throws(() => t.kid('turnAction', { hero: h, what: 'sleep' }), Refused);
+  t.kid('turnAction', { hero: h, what: 'dodge' });
+  assert.equal(seen().did, 'dodge');
+  assert.match(nextSteps(t.s, t.s.maps[map]).find((s) => s.button === 'Next turn').text, /They chose Dodge/);
+  t.kid('endTurn', { hero: h });
+  // Where a monster started could give away one that is hidden.
+  assert.equal(seen().from, undefined);
+  t.dm('endTurn');
+  assert.equal(seen().did, null);
+  t.kid('attack', { hero: h, attack: R.attacks(t.s.heroes[h], srd)[0].id, dice: [10] });
+  assert.equal(seen().did, 'attack');
+  assert.equal(R.speedNow({ ...t.s.heroes[h], conditions: ['grappled'] }, srd), 0);
+});

@@ -103,13 +103,15 @@ function nextTurn(s) {
     const i = (at + step) % e.order.length;
     if (at >= 0 && i === 0) e.round++;
     const { token } = findToken(s, e.order[i].tokenId);
-    if (token.heroId || token.hp > 0) { e.turn = token.id; return; }
+    if (token.heroId || token.hp > 0) { Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null }); return; }
   }
 }
 const grid = (cols, rows, ch) => ch.repeat(cols * rows);
 const actingHero = (s, a, dm) => own(s.heroes, a.hero, 'hero');
 
 // Anyone at the table. Tablets are trusted to say which hero they are: this is a family game on a home network.
+const onTurn = (s, h) => !!s.encounter?.turn && findToken(s, s.encounter.turn).token.heroId === h.id;
+
 const everyone = {
   createHero(s, a, { srd }) {
     if (Object.keys(s.heroes).length >= 20) refuse('The table is full.');
@@ -185,6 +187,7 @@ const everyone = {
       const h = actingHero(s, a);
       who = heroWho(h);
       atk = R.attacks(h, srd).find((x) => x.id === a.attack);
+      if (atk && onTurn(s, h)) s.encounter.did ??= 'attack';
     }
     if (!atk) refuse('That attack is not on the sheet any more.');
     let target = null, ac = null;
@@ -199,6 +202,12 @@ const everyone = {
     const r = d20(adv, a.dice), total = r.kept + atk.bonus, crit = r.kept === 20;
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
+  },
+  /** What a hero does with their turn, when it is not an attack. */
+  turnAction(s, a) {
+    const h = actingHero(s, a);
+    if (!onTurn(s, h)) refuse('It is not your turn yet.');
+    s.encounter.did = oneOf(a.what, Object.keys(R.ACTIONS), 'thing to do');
   },
   damage(s, a, { dm }) {
     const from = s.rolls.find((r) => r.id === a.roll && r.kind === 'attack') ?? refuse('That attack has gone from the list.');
@@ -433,6 +442,6 @@ export function viewFor(s, dm) {
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, ...r }) => ({ ...r, dc: showDc ? dc : null })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, turn: shownIds.has(e.turn) ? e.turn : null, order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

@@ -129,6 +129,22 @@ export function fightLevel(levels, ratings) {
 }
 export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 5;
 
+/** Conditions that stop a hero from moving. */
+export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
+export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
+/** What a hero can do on their turn. about: for the player. dm: what it means for the Dungeon Master. check: the roll it needs. */
+export const ACTIONS = {
+  attack: { name: 'Attack', plain: 'Attack', dm: 'Let them finish their rolls.' },
+  cast: { name: 'Cast a spell', plain: 'Cast a spell', dm: 'Ask which spell, and what it looks like.' },
+  dash: { name: 'Dash', plain: 'Run', about: 'Move twice as far this turn.', dm: 'They can move twice as far this turn.' },
+  disengage: { name: 'Disengage', plain: 'Slip away', about: 'Baddies cannot hit you as you move away.', dm: 'Monsters cannot hit them for moving away this turn.' },
+  dodge: { name: 'Dodge', plain: 'Dodge', about: 'You are harder to hit until your next turn.', dm: 'Attacks against them use two dice and keep the lower, until their next turn.' },
+  help: { name: 'Help', plain: 'Help a friend', about: 'A friend rolls two dice and keeps the higher.', dm: 'The friend they help gets advantage on their next roll for it.' },
+  hide: { name: 'Hide', plain: 'Hide', about: 'Roll Stealth. You need somewhere to hide.', dm: 'They need something to hide behind, and 15 or more on Stealth.', check: 'skill:stealth' },
+  search: { name: 'Search', plain: 'Look around', about: 'Roll Perception to spot something.', dm: 'Tell them what their roll finds.', check: 'skill:perception' },
+  use: { name: 'Use something', plain: 'Use something', about: 'Pull a lever, light a torch, or try your own idea. Tell the Dungeon Master.', dm: 'Ask what they do. If it is tricky, ask for a roll.' },
+};
+
 export const SKILL_HELP = {
   acrobatics: 'Balancing, flipping and landing on your feet.', 'animal-handling': 'Calming, training and riding animals.', arcana: 'Knowing about magic.', athletics: 'Climbing, jumping and swimming.',
   deception: 'Telling a good fib.', history: 'Knowing about things from long ago.', insight: 'Telling how someone really feels.', intimidation: 'Being scary to get your way.', investigation: 'Searching for clues and solving puzzles.',

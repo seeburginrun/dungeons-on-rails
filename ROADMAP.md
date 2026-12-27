@@ -29,7 +29,7 @@ Ideas agreed or under discussion. Section 1 is built. Section 4 is built, apart 
 - Practice runs on a copy of the campaign. Real heroes, maps and progress are never touched.
 - Automated players answer roll requests, move, attack, heal and end their turn through the same actions as a tablet, so the Dungeon Master screen behaves as it would on the night.
 - Each has a style: careful, reckless, helpful, or easily distracted (wanders off, pokes things, asks to pet the monster).
-- Step one is rule-based and works offline. Step two, optional: players that talk and react to the story through an AI service, which needs an account and costs money per use.
+- Players react to what you say. Without AI they pick up on words they know. With Ollama, a free AI on your own computer does the talking. Both are built.
 - Fast-forwarding a fight many times also feeds the "how hard is this fight?" gauge in section 1.
 
 ## Also suggested

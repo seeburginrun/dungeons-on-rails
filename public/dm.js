@@ -3,7 +3,7 @@ import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, M
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import { LESSONS } from './lessons.js';
-import { nextMove, playerIdea, STYLES } from './practice.js';
+import { nextMove, playerIdea, reply, STYLES } from './practice.js';
 import * as R from './rules.js';
 import { dmTour, ideasFor, nextSteps } from './guide.js';
 import { HelpButton, Tour, useTour } from './help.js';
@@ -38,7 +38,7 @@ function NewMap({ onClose, onMade }) {
     e.preventDefault();
     const d = e.target.closest('dialog');
     if (kind === 'picture' && !file) return toast('Pick a picture first.');
-    setBusy(true);
+    setBusy(true); setIdea(null);
     const pic = kind === 'picture' ? await uploadPicture(file, 4096) : null;
     const size = pic ? Math.max(5, Math.min(60, Math.round((cols * pic.height) / pic.width))) : rows;
     const out = kind === 'picture' && !pic ? null : await act('addMap', { name: name || 'New map', cols, rows: size, fogOn, image: pic?.name ?? null });
@@ -75,12 +75,33 @@ function Adventures({ onClose, onMade }) {
 /** While practising: what the pretend players say, and buttons to slow them down or stop. */
 function Practice({ game, map, says, setSays, paused, setPaused, teach }) {
   const [ending, setEnding] = useState(false), [idea, setIdea] = useState(null), fresh = !game.encounter && idea?.says === says ? idea : null;
-  const ask = () => { const next = playerIdea(game, map); setIdea(next); setSays(next.says); if (next.act) act(...next.act); };
-  return html`<section class="block practice" aria-label="Practice"><h2>Practice</h2><p class="muted">Your real game is safe. Nothing here is kept.</p><p role="status">${says}</p>${teach && fresh?.how && html`<p class="lesson"><strong>How to answer</strong> ${fresh.how}</p>`}
+  const [said, setSaid] = useState(''), [chat, setChat] = useState([]), [busy, setBusy] = useState(false), model = game.ai?.model;
+  const show = (next, words) => { setIdea(next); setSays(next.says); setChat([...chat, ...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: next.says }].slice(-10)); if (next.act) act(...next.act); };
+  // The AI does the talking. Walking about stays with the built-in rules, and so does everything when the AI does not answer.
+  const speak = async (words) => {
+    const own = words ? reply(game, map, words) : playerIdea(game, map);
+    setSaid('');
+    if (!model || own.act) return show(own, words);
+    setBusy(true); setIdea(null);
+    try { show(await post('/api/ai/talk', { map: map.id, said: words, chat }), words); } catch (e) { toast(`${e.message} The built-in players answered instead.`); show(own, words); }
+    setBusy(false);
+  };
+  return html`<section class="block practice" aria-label="Practice"><h2>Practice</h2><p class="muted">Your real game is safe. Nothing here is kept.</p>${chat.length > 1 && html`<details><summary>What was said</summary><ul class="said">${chat.map((c, i) => html`<li key=${i}>${c.who === 'dm' ? `You: ${c.text}` : c.text}</li>`)}</ul></details>`}<p role="status">${busy ? 'The players are thinking.' : says}</p>${teach && fresh?.how && html`<p class="lesson"><strong>How to answer</strong> ${fresh.how}</p>`}
     ${fresh?.ask && html`<button type="button" class="btn" onClick=${async () => { const { who, ...roll } = fresh.ask; if (await act('askRoll', roll)) setIdea(null); }}>Ask ${fresh.ask.who} to roll: ${fresh.ask.label}, ${fresh.ask.dc} or more</button>`}
-    <div class="row">${!game.encounter && html`<button type="button" class="btn" data-tip="One of them walks somewhere, or asks you something. Answer as you would on the night." onClick=${ask}>What do the players do?</button>`}<button type="button" class="btn" aria-pressed=${paused} onClick=${() => setPaused(!paused)}>${paused ? 'Let them carry on' : 'Pause the players'}</button><button type="button" class="btn" onClick=${() => setEnding(true)}>End practice</button></div>
+    ${!game.encounter && map && html`<form class="stack" onSubmit=${(e) => { e.preventDefault(); if (said.trim()) speak(said.trim()); else toast('Type what you would say to the players.'); }}><label class="field"><span>What do you say to them?</span><textarea name="said" rows="3" maxlength="1500" value=${said} onInput=${(e) => setSaid(e.target.value)}></textarea></label><button type="submit" class="btn" disabled=${busy}>Say it</button></form>`}
+    <div class="row">${!game.encounter && html`<button type="button" class="btn" disabled=${busy} data-tip="One of them walks somewhere, or asks you something. Answer as you would on the night." onClick=${() => speak('')}>What do the players do?</button>`}<button type="button" class="btn" aria-pressed=${paused} onClick=${() => setPaused(!paused)}>${paused ? 'Let them carry on' : 'Pause the players'}</button><button type="button" class="btn" onClick=${() => setEnding(true)}>End practice</button></div>
     <details><summary>Who plays how</summary><div class="stack">${Object.values(game.heroes).map((h) => html`<label class="field" key=${h.id}><span>${h.name}</span><select name=${`style-${h.id}`} value=${game.practice.styles[h.id] ?? 'helpful'} onChange=${(e) => act('practiceStyle', { hero: h.id, style: e.target.value })}>${Object.entries(STYLES).map(([k, [n, about]]) => html`<option key=${k} value=${k}>${n}: ${about}</option>`)}</select></label>`)}</div></details>
+    <${Brain} game=${game} />
     ${ending && html`<${Confirm} title="End the practice?" text="Your real game comes back as it was. Everything from the practice goes." action="End practice" onClose=${() => setEnding(false)} onYes=${() => act('endPractice')} />`}</section>`;
+}
+/** Who does the talking: the built-in players, or a model on this network through Ollama. */
+function Brain({ game }) {
+  const [found, setFound] = useState(null), [url, setUrl] = useState(''), look = () => api('/api/ai').then((f) => { setFound(f); setUrl(f.url); }, (e) => toast(e.message));
+  const model = game.ai?.model ?? '', names = found?.models ?? [];
+  return html`<details onToggle=${(e) => e.target.open && look()}><summary>AI players: ${model || 'off'}</summary><div class="stack"><p class="muted">Off uses the built-in players. With Ollama, a free AI on your own computer does the talking. Nothing leaves your home network.</p>
+    ${found && html`<label class="field"><span>Who does the talking?</span><select name="ai-model" value=${model} onChange=${(e) => act('ai', { url: found.url, model: e.target.value || null })}><option value="">Built-in players</option>${[...new Set([...names, ...(model ? [model] : [])])].map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select></label>
+      ${(found.error || !names.length) && html`<p role="status">${found.error ?? 'Ollama is running, but it has no models yet.'}</p>`}
+      <form class="row" onSubmit=${async (e) => { e.preventDefault(); if (await act('ai', { url, model: null })) look(); }}><label class="field"><span>Ollama address</span><input name="ai-url" autocomplete="off" autocapitalize="off" maxlength="200" value=${url} onInput=${(e) => setUrl(e.target.value)} /></label><button type="submit" class="btn">Look again</button></form>`}</div></details>`;
 }
 function StartPractice({ game, onClose }) {
   const go = async (party, e) => { const dialog = e.target.closest('dialog'); if (await act('startPractice', { party })) dialog.close(); };

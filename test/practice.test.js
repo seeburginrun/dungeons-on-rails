@@ -4,8 +4,9 @@ import test from 'node:test';
 import { act, newState, viewFor } from '../game.js';
 import { monsters } from '../monsters.js';
 
-import { LESSONS, LINES } from '../public/lessons.js';
-import { nextMove, playerIdea, STYLES } from '../public/practice.js';
+import { answer, question } from '../ai.js';
+import { coach, LESSONS, LINES, TOPICS } from '../public/lessons.js';
+import { nextMove, playerIdea, reply, STYLES } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -92,5 +93,31 @@ test('every step has its lesson, and every question a hint and a roll that works
   t.do('startPractice', { party: 'ready' });
   const heroIds = [Object.keys(t.s.heroes)[0]];
   for (const k of Object.keys(STYLES)) if (k !== 'me') assert.ok(LINES[k].length);
-  for (const [text, how, ask] of Object.values(LINES).flat()) { assert.ok(text && how); if (ask) { t.do('askRoll', { ...ask, heroIds }); t.do('closeRequest', { request: t.s.requests[0].id }); } }
+  for (const [text, how, ask] of [...Object.values(LINES).flat(), ...TOPICS.flatMap((x) => x[1])]) { assert.ok(text && how); if (ask) { t.do('askRoll', { ...ask, heroIds }); t.do('closeRequest', { request: t.s.requests[0].id }); } }
+});
+
+test('players react to the Dungeon Master, and the AI never sees secrets or gets trusted', () => {
+  const t = table();
+  t.do('startPractice', { party: 'ready' });
+  const { map } = t.do('addMap', { name: 'Cave', cols: 12, rows: 12, fogOn: false });
+  t.do('showMap', { map });
+  t.do('addHeroes', { map });
+  t.do('addMonster', { map, monster: 'owlbear', hidden: true });
+  t.do('addMonster', { map, monster: 'wolf' });
+  t.do('settings', { notes: 'the vicar did it' });
+  assert.match(reply(viewFor(t.s, true), t.s.maps[map], 'There is a locked door. What do you do?').says, /handle|ear against/);
+  assert.match(coach('You see a door'), /question/);
+  const q = question(t.s, srd, { map, said: 'Hello', chat: [{ who: 'dm', text: 'Hi' }, null, { who: 'player', text: 'Oh' }] }), told = JSON.stringify(q.messages);
+  assert.ok(told.includes('Wolf') && !told.includes('Owlbear') && !told.includes('vicar'));
+  assert.deepEqual(q.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
+  const good = answer(JSON.stringify({ hero: 'Tansy', says: 'I sneak in.', roll: 'skill:stealth', target: 15, tip: 'Ask who sees her.' }), q.players, srd);
+  assert.deepEqual([good.says, good.ask.label, good.ask.dc], ['Tansy: I sneak in.', 'Stealth', 15]);
+  t.do('askRoll', { heroIds: good.ask.heroIds, key: good.ask.key, label: good.ask.label, dc: good.ask.dc });
+  assert.equal(answer(JSON.stringify({ hero: 'Nobody', says: 'Hi', roll: 'constructor', target: 9999 }), q.players, srd).ask, undefined);
+  assert.throws(() => answer('not json', q.players, srd), /no sense/);
+  for (const url of ['file:///etc/passwd', 'nonsense', 'http://a:b@c/']) assert.throws(() => t.do('ai', { url, model: 'x' }), /Write the address/);
+  t.do('ai', { url: 'http://localhost:11434/x', model: 'gemma4:e2b' });
+  t.do('endPractice');
+  assert.deepEqual(t.s.ai, { url: 'http://localhost:11434', model: 'gemma4:e2b' }, 'the choice outlives the practice');
+  assert.ok(!('ai' in viewFor(t.s, false)));
 });

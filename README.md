@@ -71,10 +71,23 @@ To rehearse without the family, open **Settings** on the Dungeon Master screen a
 
 - In a fight, the heroes roll, move, attack, heal and end their turn by themselves. Press **Pause the players** to stop them.
 - Between fights, press **What do the players do?** One of them walks somewhere or asks you something.
+- Type what you would say to the players and press **Say it**. One of them reacts, and you get a tip on what you said.
 - **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.
 - **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet.
 
 The Dungeon Master screen must stay open, because it runs the pretend players. They use weapons, cantrips, healing spells and potions, but no other spells.
+
+### AI players (optional)
+
+Without any AI, the pretend players react to words they know. For players that understand what you say, use a free AI model on your own computer:
+
+1. Install [Ollama](https://ollama.com/download).
+2. Get a model: `ollama pull gemma4:e2b` (4.6 GB, for a graphics card with 8 GB).
+3. In a practice, open **AI players** and pick the model.
+
+The model only talks, suggests a roll and gives you tips. Fights, dice and walking still follow the built-in rules. It is told what the players can see, never your notes or hidden monsters. If it does not answer, the built-in players do. The first answer takes longest, because the model has to load.
+
+If Ollama runs on another computer, type its address under **AI players**, such as `http://192.168.1.10:11434`. DoR in Docker cannot use `localhost` for this. You can also set the `OLLAMA_URL` variable.
 
 ## Doors and walls
 

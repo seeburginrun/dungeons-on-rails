@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -83,4 +84,39 @@ test('heroes with no picture get the one for their class and species', { timeout
 test('the hero prompts cover every class and species once', () => {
   const ids = [...readFileSync(join(import.meta.dirname, '..', 'hero-prompts.md'), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
   assert.deepEqual(ids.sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
+});
+
+test('server: AI players talk through Ollama, only for the Dungeon Master', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), asked = [];
+  let broken = false;
+  const fake = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    const data = body && JSON.parse(body);
+    if (data) asked.push(data);
+    const say = (status, out) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(out)); };
+    if (req.url === '/api/tags') return say(200, { models: [{ name: 'tiny:1b' }, { name: 'huge:cloud' }] });
+    if (broken) return say(500, { error: 'out of memory' });
+    if ('think' in data) return say(400, { error: 'does not support thinking' });
+    say(200, { message: { content: JSON.stringify({ hero: data.format.properties.hero.enum[0], says: 'I knock.', roll: 'none', target: 10, tip: 'Say who answers.' }) } });
+  });
+  const app = createApp(dir), listen = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(`http://127.0.0.1:${s.address().port}`)));
+  const base = await listen(app), url = await listen(fake);
+  t.after(async () => { for (const s of [app, fake]) await new Promise((ok) => { s.close(ok); s.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  const post = (path, data, cookie = '') => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(data) });
+  const cookie = (await post('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0], act = async (type, data) => (await post('/api/action', { type, ...data }, cookie)).json();
+  assert.equal((await fetch(`${base}/api/ai`)).status, 403);
+  assert.equal((await post('/api/ai/talk', {})).status, 403);
+  await act('startPractice', { party: 'ready' });
+  const { map } = await act('addMap', { name: 'Cave', cols: 9, rows: 9 });
+  await act('addHeroes', { map });
+  assert.equal((await post('/api/ai/talk', { map, said: 'Hi' }, cookie)).status, 400, 'no model picked');
+  await act('ai', { url, model: 'tiny:1b' });
+  assert.deepEqual(await (await fetch(`${base}/api/ai`, { headers: { cookie } })).json(), { url, models: ['tiny:1b'] });
+  const said = await (await post('/api/ai/talk', { map, said: 'A door. What do you do?' }, cookie)).json();
+  assert.match(said.says, /: I knock\.$/);
+  assert.equal(said.how, 'Say who answers.');
+  assert.equal(asked.at(-1).messages.at(-1).content, 'A door. What do you do?');
+  broken = true;
+  assert.equal((await post('/api/ai/talk', { map, said: 'Hi' }, cookie)).status, 502);
 });

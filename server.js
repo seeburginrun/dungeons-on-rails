@@ -6,6 +6,7 @@ import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
+import { DEFAULT_URL, models, talk } from './ai.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
@@ -143,6 +144,8 @@ export function createApp(dataDir) {
       if (dm) save({ ...state, sessions: state.sessions.filter((x) => x !== sha(t)) });
       return send(res, 200, { ok: true }, { 'set-cookie': 'qb=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
+    if (path.startsWith('/api/ai') && !dm) throw httpError(403, 'Only the Dungeon Master can use the AI.');
+    if (req.method === 'POST' && path === '/api/ai/talk') return send(res, 200, await talk(state, srd, await json(req)));
     if (req.method === 'PUT' && path === '/api/upload') {
       // shortcut: replaced and deleted pictures stay on disk; add a clean-up if the folder ever grows large.
       if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
@@ -164,6 +167,7 @@ export function createApp(dataDir) {
     if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
     if (path === '/api/adventures') return dm ? send(res, 200, adventures) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
+    if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');
     return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path === '/table' ? 'table.html' : path.slice(1), 'no-cache');

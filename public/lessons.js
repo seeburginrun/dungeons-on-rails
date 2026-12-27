@@ -25,7 +25,30 @@ export const LESSONS = {
   end: ['Finishing well', 'Ask each player for their favourite moment. Their answers tell you what to put in next time.'],
 };
 
+/** Coaching on what the Dungeon Master just said, when no AI is there to do it. */
+export function coach(said) {
+  const words = said.trim().split(/\s+/).length;
+  if (words > 90) return 'That was a lot to take in. Try three sentences, then let them act.';
+  if (/\b(you (decide|attack|run|walk|open|pick|feel (scared|angry|happy|sad)))\b/i.test(said)) return 'Say what happens around the heroes, and let the players decide what their heroes do and feel.';
+  if (!/\?/.test(said)) return 'Good. Now finish with a question, such as: what do you do?';
+  if (words < 8) return 'Add one thing they can see, hear or smell. It helps everyone picture it.';
+  if (!/\b(hear|smell|see|sound|cold|warm|dark|light|bright|noise|smoke|wet|creak|whisper)/i.test(said)) return 'Nice. Next time, add a sound or a smell as well.';
+  return 'That works well: something to picture, then a question. Now wait for them.';
+}
+
 const ask = (key, label, dc) => ({ key, label, dc });
+/** What the built-in players say when the Dungeon Master mentions something: a pattern to look for, then lines like the ones below. */
+export const TOPICS = [
+  [/\b(door|gate|lock(ed)?|hatch)\b/i, [['Is it locked? I try the handle.', 'Decide now: open, stuck or locked. If it is locked, let them pick it or break it.', ask('skill:sleight-of-hand', 'Pick the lock', 15)], ['I put my ear against it.', 'Tell them one sound, even on a low roll.', ask('skill:perception', 'Listen at the door', 10)]]],
+  [/\b(chest|treasure|gold|coins?|gems?|jewel\w*|box)\b/i, [['Shiny! I look inside, carefully.', 'If there is a trap, a good roll spots it. If there is not, let them enjoy the treasure.', ask('skill:investigation', 'Check it first', 15)], ['Who does it belong to?', 'A great question. Give it an owner, and you have your next adventure.']]],
+  [/\b(trap|pit|spikes?|rope|bridge|cliff|climb|jump|river|water)\b/i, [['I want to get across. Can I jump it?', 'Say what happens if they miss before they roll. Then the choice is fair.', ask('skill:athletics', 'Jump across', 10)], ['Is there something I can use to get past?', 'Say yes to any sensible idea. Clever plans should work more often than dice.']]],
+  [/\b(innkeeper|merchant|guard|villager|king|queen|child|woman|man|stranger|trader|farmer|friend|says|asks|tells)\b/i, [['Hello! What is your name?', 'Say the first name you think of, and write it in Notes. Give them one habit, such as a cough or a loud laugh.'], ['Do I believe them?', 'If they are lying, a good roll notices something odd. Do not say it is a lie: say their hands are shaking.', ask('skill:insight', 'Spot a lie', 15)], ['What do you need help with?', 'Have them want one thing, and be worried about one thing. That is all a character needs.']]],
+  [/\b(monster|goblins?|rats?|dragon|wolf|wolves|bandits?|ogre|skeletons?|zombies?|spiders?|growl\w*|attack\w*)\b/i, [['Are they angry, or just scared?', 'Decide what they want. Hungry, guarding something and lost are all good answers.', ask('skill:insight', 'Read their mood', 10)], ['I get ready, but I do not attack yet.', 'Good. Show what the monsters do next. If someone attacks, press Start the fight.'], ['Can I throw them some food?', 'Reward it. Animals love food, and it might end the fight before it starts.', ask('skill:animal-handling', 'Calm it down', 10)]]],
+  [/\b(noise|sound|hear|whisper\w*|footsteps?|scream|music|voice)\b/i, [['Where is it coming from?', 'Point to one direction. It gives them somewhere to go.', ask('skill:perception', 'Follow the sound', 10)], ['Quiet, everyone! I sneak closer.', 'Ask who else is coming. Then everyone who sneaks rolls.', ask('skill:stealth', 'Sneak closer', 15)]]],
+  [/\b(magic|glow\w*|rune\w*|spell|potion|wizard|statue|altar|crystal|book)\b/i, [['Is it magic? I have a closer look.', 'Tell everyone what it looks like. A good roll says what it is for.', ask('skill:arcana', 'Work out the magic', 15)], ['I touch it. Is that a bad idea?', 'Ask if they are sure, with a smile. Then something small and strange happens.']]],
+  [/\b(dark|shadow\w*|cave|tunnel|stairs|cellar|corridor)\b/i, [['I hold up my light. What do I see?', 'Name two things: one ordinary and one strange. They will ask about the strange one.'], ['I go first, slowly. Is the floor safe?', 'If nothing is wrong, just say so. If something is, a good roll finds it.', ask('skill:perception', 'Check the way ahead', 10)]]],
+];
+
 /** What pretend players say between fights, how to answer, and the roll that fits, if one does. */
 export const LINES = {
   careful: [

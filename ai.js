@@ -1,0 +1,67 @@
+// Optional: pretend players that talk through a local Ollama model. Nothing here runs until the Dungeon Master picks a model.
+import * as R from './public/rules.js';
+import { STYLES } from './public/practice.js';
+
+export const DEFAULT_URL = process.env.OLLAMA_URL ?? 'http://localhost:11434';
+const oops = (status, message) => Object.assign(new Error(message), { status });
+
+async function ollama(url, path, body, ms) {
+  let res;
+  try {
+    res = await fetch(new URL(path, url), { signal: AbortSignal.timeout(ms), redirect: 'error', ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+    const data = await res.json();
+    if (res.ok) return data;
+    console.error(`Ollama said ${res.status}: ${String(data.error).slice(0, 200)}`);
+  } catch (e) {
+    throw oops(502, e.name === 'TimeoutError' ? 'The AI took too long.' : 'Cannot reach Ollama. Check that it is running.');
+  }
+  throw Object.assign(oops(502, 'Ollama could not do that. Check that the model is still installed.'), { ollama: res.status });
+}
+
+// Ollama's cloud models run on its own servers, so they are left out: what is said at the table stays at home.
+export const models = async (url) => ((await ollama(url, '/api/tags', null, 4000)).models ?? []).filter((m) => !m.remote_host && !/cloud$/.test(m.name)).map((m) => String(m.name)).sort();
+
+const rollsFor = (srd) => ({ ...Object.fromEntries(Object.entries(srd.skills).map(([k, s]) => [`skill:${k}`, s.name])), ...Object.fromEntries(Object.entries(R.ABILITIES).map(([k, n]) => [`ability:${k}`, n])) });
+const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/** What the model is told. It knows only what the players know: never the notes, hidden pieces or anything under fog. */
+export function question(state, srd, { map: mapId, said, chat }) {
+  const map = state.maps[mapId], players = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && (state.practice.styles[t.heroId] ?? 'helpful') !== 'me').map((t) => state.heroes[t.heroId]).filter((h) => h?.hp > 0);
+  if (!players.length) throw oops(400, 'Put the heroes on this map first.');
+  const seen = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && t.hp > 0 && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1')).map((t) => t.name);
+  const rolls = Object.keys(rollsFor(srd)), names = players.map((h) => h.name);
+  const system = `You play the players in a family fantasy tabletop game, so that a beginner Dungeon Master can rehearse. The person writing to you is the Dungeon Master.
+The heroes you play:
+${players.map((h) => { const [n, about] = STYLES[state.practice.styles[h.id] ?? 'helpful']; return `- ${h.name}: ${srd.species[h.species].name} ${srd.classes[h.class].name}. ${n}: ${about}`; }).join('\n')}
+Place: ${map.name}. ${map.told ? text(map.scene?.read, 1500) : ''}
+Creatures they can see: ${seen.join(', ') || 'none'}.
+Rules for you:
+- Pick the one hero who would react first. Do not always pick the same one.
+- "says" is what that player says, in one or two short sentences. React to what the Dungeon Master just said. Say what the hero tries, or ask a question.
+- Never decide what happens, never describe results, and never speak as the Dungeon Master or a monster.
+- Keep it friendly and funny, fit for an 8-year-old. Use plain British English.
+- "roll" is the check that fits what the hero tries, or "none" if it needs no roll. "target" is 10 for easy, 15 for tricky or 20 for hard.
+- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player, or one thing to do better in what they just said.`;
+  const past = (Array.isArray(chat) ? chat : []).slice(-10).map((c) => ({ role: c?.who === 'dm' ? 'user' : 'assistant', content: text(c?.text, 400) })).filter((c) => c.content);
+  return {
+    players, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
+    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, roll: { type: 'string', enum: ['none', ...rolls] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' } }, required: ['hero', 'says', 'roll', 'target', 'tip'] },
+  };
+}
+
+/** Checks the answer before anyone sees it: models make things up. */
+export function answer(content, players, srd) {
+  let a;
+  try { a = JSON.parse(content); } catch { a = null; }
+  const h = players.find((x) => x.name === a?.hero) ?? players[0], says = text(a?.says, 300), rolls = rollsFor(srd), label = Object.hasOwn(rolls, a?.roll) && rolls[a.roll];
+  if (!says) throw oops(502, 'The AI gave an answer that made no sense.');
+  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), ...(label && { ask: { heroIds: [h.id], who: h.name, key: a.roll, label, dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
+}
+
+export async function talk(state, srd, body) {
+  if (!state.practice || !state.ai?.model) throw oops(400, 'Pick an AI model first.');
+  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 300 } };
+  // The first answer is slow, because the model has to load. Some models refuse the think setting.
+  const data = await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 90000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 90000); throw e; });
+  return answer(data.message?.content, players, srd);
+}

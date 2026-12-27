@@ -415,11 +415,17 @@ const dmOnly = {
     if (!s.practice) refuse('There is no practice running.');
     s.practice.styles[own(s.heroes, a.hero, 'hero').id] = oneOf(a.style, Object.keys(STYLES), 'style');
   },
+  /** Which local model speaks for the pretend players. No model means the built-in ones. */
+  ai(s, a) {
+    const url = str(a.url, 200, 'address'), at = URL.canParse(url) ? new URL(url) : null;
+    if (!at || !/^https?:$/.test(at.protocol) || at.username || at.password) refuse('Write the address like http://localhost:11434.');
+    s.ai = { url: at.origin, model: a.model ? str(a.model, 100, 'model') : null };
+  },
   endPractice(s) {
     if (!s.practice) refuse('There is no practice running.');
-    const { saved } = s.practice;
+    const { saved } = s.practice, { ai } = s;
     for (const k of Object.keys(s)) if (k !== 'auth' && k !== 'sessions') delete s[k];
-    Object.assign(s, saved);
+    Object.assign(s, saved, ai && { ai });
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd }) {

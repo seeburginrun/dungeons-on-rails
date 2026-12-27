@@ -1,6 +1,6 @@
 // The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
 import * as R from './rules.js';
-import { LINES } from './lessons.js';
+import { coach, LINES, TOPICS } from './lessons.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
@@ -70,11 +70,20 @@ export function nextMove(game, srd) {
   return far(best) < far(me) ? step(best, 'I get closer.') : act('dodge', 'I cannot reach them, so I get ready to dodge.');
 }
 
+const talkers = (game, map) => Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
+const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
+/** What a player says back to the Dungeon Master, without any AI: they pick up on a word they know, or say something in their own style. */
+export function reply(game, map, said) {
+  const here = talkers(game, map);
+  if (!here.length) return { says: 'Put the heroes on this map first.' };
+  const h = game.heroes[pick(here).heroId], known = TOPICS.filter(([word]) => word.test(said)), out = line(h, pick(known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful']));
+  return { ...out, how: `${coach(said)} ${out.how}` };
+}
 /** Something a player might do between fights: explore, ask about a door, or say what comes to mind. how: a hint for answering. ask: a roll that fits. */
 export function playerIdea(game, map) {
-  const here = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
+  const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = ([text, how, roll]) => ({ says: say(text), how, ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
+  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = (l) => line(h, l);
   const clear = (i) => !map.fogOn || map.fog[i] === '1', far = R.walk(map, me), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) });
   const next = (i) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - 1); y <= Math.min(rows - 1, c.y + 1); y++) for (let x = Math.max(0, c.x - 1); x <= Math.min(cols - 1, c.x + 1); x++) out.push(y * cols + x); return out; };
   if (map.id === game.activeMap && Math.random() < 0.6) {

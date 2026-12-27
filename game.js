@@ -200,7 +200,7 @@ const everyone = {
       ac = token.heroId ? R.armorClass(s.heroes[token.heroId], srd) : token.ac;
     }
     const base = { kind: 'attack', who, label: atk.name, target, secret, damage: atk.dice, damageType: atk.type, damageDone: false };
-    if (atk.save) return { roll: log(s, { ...base, save: atk.save, saveDc: atk.dc, dice: [], outcome: null, crit: false }).id };
+    if (atk.save) return { roll: log(s, { ...base, save: atk.save, saveDc: atk.dc, half: !!atk.half, dice: [], outcome: null, crit: false }).id };
     const r = d20(adv, a.dice), total = r.kept + atk.bonus, crit = r.kept === 20;
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
@@ -209,9 +209,11 @@ const everyone = {
     const h = actingHero(s, a), heal = R.heals(h, srd).find((x) => x.id === a.heal) ?? refuse('That is not on the sheet any more.');
     if (h.hp <= 0) refuse('You are down. A friend has to help you.');
     if (heal.slots && !heal.slots.includes(a.slot)) refuse('You have no spell slot left for that.');
+    if (heal.left <= 0) refuse('That is used up until the next long rest.');
     const who = heal.self ? [h.id] : ids(a.heroIds, s.heroes, heal.many, 'hero');
     if (!who.length) refuse('Pick who to heal.');
-    const r = rollDice(R.healDice(h, srd, heal, a.slot), a.total);
+    const r = heal.pool ? rollDice('0', int(a.total, 1, heal.left, 'amount')) : rollDice(R.healDice(h, srd, heal, a.slot), a.total);
+    if (heal.left) h.used = { ...h.used, [heal.id]: (h.used?.[heal.id] ?? 0) + (heal.pool ? r.total : 1) };
     for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
     if (heal.slots) h.slotsUsed[a.slot - 1]++;
     if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
@@ -232,7 +234,7 @@ const everyone = {
     if (from.outcome === 'miss') refuse('That attack missed.');
     const r = rollDice(from.damage, a.total, from.crit);
     from.damageDone = true;
-    const { id: roll } = log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, crit: from.crit, ...r, outcome: null, applied: [] });
+    const { id: roll } = log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, half: from.half, crit: from.crit, ...r, outcome: null, applied: [] });
     // A hit counts at once. Damage that can be dodged waits for the Dungeon Master.
     const target = from.outcome === 'hit' && from.target?.tokenId, piece = target && Object.values(s.maps).map((m) => m.tokens[target]).find(Boolean);
     if (piece) dmOnly.applyDamage(s, { roll, target }, ctx);
@@ -302,7 +304,7 @@ const dmOnly = {
     if ('volume' in a) s.music.volume = typeof a.volume === 'number' && a.volume >= 0 && a.volume <= 1 ? a.volume : refuse('The volume goes from 0 to 1.');
   },
   longRest(s, a, { srd }) {
-    for (const h of Object.values(s.heroes)) Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0) });
+    for (const h of Object.values(s.heroes)) Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0), used: {} });
   },
   addMap(s, a) {
     if (Object.keys(s.maps).length >= 100) refuse('Delete an old map first.');
@@ -428,10 +430,21 @@ const dmOnly = {
     Object.assign(s, saved, ai && { ai });
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
-  applyDamage(s, a, { srd }) {
+  applyDamage(s, a, { srd, monsters }) {
     const r = s.rolls.find((x) => x.id === a.roll && x.kind === 'damage') ?? refuse('That damage has gone from the list.');
-    const { token } = findToken(s, a.target), amount = a.none ? 0 : a.half ? Math.floor(r.total / 2) : r.total;
+    const { map, token } = findToken(s, a.target);
     if (r.applied.includes(token.id)) refuse('That one already took this damage.');
+    let cut = a.none ? 'none' : a.half ? 'half' : null;
+    if (a.dodge) {
+      if (!r.save) refuse('Nobody can dodge that.');
+      const stats = Object.hasOwn(monsters, token.monster ?? '') ? monsters[token.monster].stats : null, h = s.heroes[token.heroId];
+      const mod = h ? R.saveBonus(h, srd, r.save) : R.mod(stats?.[Object.keys(R.ABILITIES).indexOf(r.save)] ?? 10), d = d20('normal', a.dice), total = d.kept + mod, safe = total >= r.saveDc;
+      if (safe) cut = r.half ? 'half' : 'none';
+      log(s, { kind: 'check', who: h ? heroWho(h) : { name: token.name, tokenId: token.id, ...look(token) }, label: `${R.ABILITIES[r.save]} save`, secret: !visible(map, token), adv: 'normal', ...d, mod, total, outcome: safe ? 'success' : 'fail', dc: r.saveDc, showDc: false });
+      // The damage stays the newest roll, so the next step follows from it.
+      s.rolls.push(s.rolls.splice(s.rolls.indexOf(r), 1)[0]);
+    }
+    const amount = cut === 'none' ? 0 : cut === 'half' ? Math.floor(r.total / 2) : r.total;
     if (token.heroId) hurt(s.heroes[token.heroId], R.maxHp(s.heroes[token.heroId], srd), -amount);
     else hurt(token, token.maxHp, -amount);
     r.applied.push(token.id);

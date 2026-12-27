@@ -99,7 +99,7 @@ export function attacks(h, srd) {
       const [n, sides] = dice.split('d').map(Number);
       dice = `${n * (h.level < 5 ? 1 : h.level < 11 ? 2 : h.level < 17 ? 3 : 4)}d${sides}`;
     }
-    out.push({ id, name: s.name, spell: true, dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd) }) });
+    out.push({ id, name: s.name, spell: true, dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
   }
   return out;
 }
@@ -111,11 +111,14 @@ const HEALING = {
   'cure-wounds': { n: 2, d: 8, more: 2, many: 1, action: true }, 'healing-word': { n: 2, d: 4, more: 2, many: 1 }, 'mass-healing-word': { n: 2, d: 4, more: 1, many: 6 },
   'prayer-of-healing': { n: 2, d: 8, more: 1, many: 5, flat: true, slow: true }, 'mass-cure-wounds': { n: 5, d: 8, more: 1, many: 6, action: true },
 };
-/** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. */
+/** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. left: uses, or HP in the pool, before a long rest. */
 export function heals(h, srd) {
   const free = slots(h, srd).flatMap((n, i) => (n > h.slotsUsed[i] ? [i + 1] : []));
   const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: free.filter((l) => l >= srd.spells[id].level) }));
-  if (h.class === 'fighter') out.push({ id: 'second-wind', name: 'Second Wind', many: 1, self: true });
+  const used = (k) => h.used?.[k] ?? 0;
+  if (h.class === 'fighter') out.push({ id: 'second-wind', name: 'Second Wind', many: 1, self: true, left: (h.level < 4 ? 2 : h.level < 10 ? 3 : 4) - used('second-wind') });
+  // A pool of HP to hand out in any amounts, with no dice.
+  if (h.class === 'paladin') out.push({ id: 'lay-on-hands', name: 'Lay On Hands', many: 1, pool: true, left: 5 * h.level - used('lay-on-hands') });
   const potion = h.gear.find((g) => g.qty > 0 && /healing potion|potions? of healing/i.test(g.name));
   if (potion) out.push({ id: 'potion', name: 'Healing potion', many: 1, item: potion.name });
   return out;
@@ -123,6 +126,7 @@ export function heals(h, srd) {
 export function healDice(h, srd, heal, slot) {
   if (heal.id === 'second-wind') return `1d10+${h.level}`;
   if (heal.id === 'potion') return '2d4+2';
+  if (heal.pool) return `${heal.left} HP left`;
   const disciple = srd.classes[h.class].features.some((f) => f.level <= h.level && f.name === 'Disciple of Life') ? 2 + slot : 0;
   return `${heal.n + heal.more * (slot - srd.spells[heal.id].level)}d${heal.d}${signed((heal.flat ? 0 : mod(h.abilities[spellAbility(h, srd)])) + disciple)}`;
 }

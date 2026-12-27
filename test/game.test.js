@@ -361,7 +361,7 @@ test('damage that is dodged can be halved or skipped', () => {
   t.kid('attack', { hero: h, attack: 'sacred-flame', target: goblin });
   t.kid('damage', { hero: h, roll: t.last().id, total: 6 });
   const g = viewFor(t.s, true), steps = nextSteps(g, g.maps[map]), hp = g.maps[map].tokens[goblin].hp;
-  t.dm(...steps.find((s) => s.button === 'No damage').do);
+  t.dm(...steps.find((s) => s.button === 'It dodged: no damage').do);
   assert.equal(t.s.maps[map].tokens[goblin].hp, hp);
   assert.deepEqual(t.last().applied, [goblin]);
 });
@@ -481,4 +481,39 @@ test('the guide tells the Dungeon Master how each monster fights back', () => {
   t.dm('damage', { roll: step().go.damage.id, total: 1 });
   assert.equal(step().title, 'Goblin Warrior has attacked');
   assert.equal(step().button, 'Next turn');
+});
+
+test('Second Wind and Lay On Hands run out until a long rest', () => {
+  const t = table(), f = t.kid('createHero', hero()).hero, p = t.kid('createHero', hero({ name: 'Ada', class: 'paladin', skills: ['insight', 'medicine'], abilities: { str: 15, dex: 10, con: 13, int: 8, wis: 12, cha: 14 } })).hero;
+  t.kid('hp', { hero: f, delta: -9 });
+  for (let i = 0; i < 2; i++) t.kid('heal', { hero: f, heal: 'second-wind', total: 1 });
+  assert.throws(() => t.kid('heal', { hero: f, heal: 'second-wind' }), /used up/);
+  t.kid('updateHero', { hero: f, patch: {} });
+  const hp = t.s.heroes[f].hp, pool = (total) => t.kid('heal', { hero: p, heal: 'lay-on-hands', heroIds: [f], total });
+  assert.throws(() => pool(6), /from 1 to 5/);
+  assert.throws(() => pool(undefined), /from 1 to 5/);
+  pool(2);
+  assert.equal(t.s.heroes[f].hp, Math.min(hp + 2, R.maxHp(t.s.heroes[f], srd)));
+  pool(3);
+  assert.throws(() => pool(1), /used up/);
+  t.dm('longRest');
+  assert.deepEqual(R.heals(t.s.heroes[p], srd).map((x) => x.left), [5]);
+});
+
+test('a monster rolls its own dodge, or the Dungeon Master types a real die', () => {
+  const { t, map, goblin } = fight(), h = t.kid('createHero', hero({ name: 'Orrin', class: 'wizard', skills: ['history', 'arcana'], spells: ['burning-hands'] })).hero, hp = () => t.s.maps[map].tokens[goblin].hp;
+  t.dm('showMap', { map });
+  t.dm('updateMap', { map, fogOn: false });
+  for (const [die, left] of [[20, 2], [1, 4]]) {
+    const before = hp();
+    t.kid('attack', { hero: h, attack: 'burning-hands', target: goblin });
+    t.kid('damage', { hero: h, roll: t.last().id, total: 4 });
+    const step = nextSteps(viewFor(t.s, true), t.s.maps[map])[0];
+    assert.match(step.text, /does half/);
+    t.dm('applyDamage', { ...step.do[1], dice: [die] });
+    assert.equal(before - hp(), left);
+    assert.equal(t.last().kind, 'damage');
+    assert.equal(t.s.rolls.at(-2).outcome, die === 20 ? 'success' : 'fail');
+  }
+  assert.ok(!('dc' in viewFor(t.s, false).rolls.at(-2)) || viewFor(t.s, false).rolls.at(-2).dc === null);
 });

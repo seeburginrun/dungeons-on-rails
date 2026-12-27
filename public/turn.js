@@ -16,7 +16,7 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   const done = btn('I am done', () => act('endTurn', { hero: h.id }), did || h.hp <= 0 ? main : 'btn'), back = btn('Back', () => setStep('ask'), 'btn btn--quiet');
   const canAttack = !did || (did === 'attack' && again), lost = stuck && `You cannot move: you are ${srd.conditions[stuck].name.toLowerCase()}.`, toMap = !stuck && game.kidsMove && !wide && at !== 'map';
 
-  const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && !(did && x.action));
+  const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(did && x.action));
 
   let body;
   if (h.hp <= 0) body = html`<p>You are down, so you cannot do much. The Dungeon Master may ask for a death save. A friend can heal you.</p>${done}`;

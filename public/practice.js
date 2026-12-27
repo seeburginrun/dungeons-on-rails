@@ -43,13 +43,12 @@ export function nextMove(game, srd) {
   const friends = Object.values(map.tokens).filter((t) => t.heroId), share = (t) => game.heroes[t.heroId].hp / R.maxHp(game.heroes[t.heroId], srd);
   const hurt = friends.filter((t) => share(t) <= (style === 'helpful' || (style === 'careful' && t.id === me.id) ? 0.5 : 0)).sort((a, b) => share(a) - share(b))[0];
   if (hurt && !(last?.kind === 'heal' && last.who.heroId === hero)) {
-    // Second Wind is left out: the app does not count how often it is used.
     for (const x of R.heals(h, srd)) {
-      if (x.slow || x.self || x.slots?.length === 0 || (e.did && (x.action || e.did !== 'attack'))) continue;
+      if (x.slow || (x.self && hurt.id !== me.id) || x.left === 0 || x.slots?.length === 0 || (e.did && (x.action || e.did !== 'attack'))) continue;
       const spot = /word/.test(x.id) ? me : spots.find((c) => gap(c, hurt) <= 5);
       if (!spot) continue;
       const name = hurt.id === me.id ? 'myself' : game.heroes[hurt.heroId].name;
-      return here(spot) ? { act: ['heal', { hero, heal: x.id, heroIds: [hurt.heroId], slot: x.slots?.[0] }], says: `I heal ${name}.` } : step(spot, `I go to help ${name}.`);
+      return here(spot) ? { act: ['heal', { hero, heal: x.id, heroIds: [hurt.heroId], slot: x.slots?.[0], ...(x.pool && { total: Math.min(x.left, R.maxHp(game.heroes[hurt.heroId], srd) - game.heroes[hurt.heroId].hp) }) }], says: `I heal ${name}.` } : step(spot, `I go to help ${name}.`);
     }
   }
   if (e.did) return done();

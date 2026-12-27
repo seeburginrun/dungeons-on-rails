@@ -1,5 +1,5 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ACTIONS, NO_MOVE, parseDice, sees, walk } from './rules.js';
+import { ABILITIES, ACTIONS, NO_MOVE, parseDice, sees, walk } from './rules.js';
 import { gap, standing } from './practice.js';
 
 const IDEAS = {
@@ -49,7 +49,7 @@ export function nextSteps(game, map, book) {
 
   const last = game.rolls.at(-1), waiting = game.requests.map((q) => [q, q.heroIds.filter((h) => !q.results[h])]);
   const place = Object.values(game.maps).find((m) => m.tokens[last?.target?.tokenId]);
-  if (last?.kind === 'damage' && !last.applied.length && place) steps.push({ learn: last.save ? 'half' : 'damage', title: `${last.target.name} was hit for ${last.total}`, ...(last.save && { text: `First ${last.target.name} rolls to dodge: ${last.saveDc} or more. If it works, spells usually do half, and cantrips do nothing.` }), button: `Take ${last.total} off ${last.target.name}`, do: ['applyDamage', { roll: last.id, target: last.target.tokenId }] }, ...(last.save ? [['Half', 'half'], ['No damage', 'none']].map(([button, k]) => ({ title: button, button, do: ['applyDamage', { roll: last.id, target: last.target.tokenId, [k]: true }] })) : []));
+  if (last?.kind === 'damage' && !last.applied.length && place) steps.push({ learn: last.save ? 'half' : 'damage', title: `${last.target.name} was hit for ${last.total}`, ...(last.save ? { text: `First ${last.target.name} rolls to dodge: ${last.saveDc} or more on a ${ABILITIES[last.save]} save. If it works, this does ${last.half ? 'half' : 'nothing'}. Rolling a real d20? Press what happened.`, button: 'Roll its dodge for me' } : { button: `Take ${last.total} off ${last.target.name}` }), do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...(last.save && { dodge: true }) }] }, ...(last.save ? [[`It was hit: ${last.total}`, {}], [last.half ? 'It dodged: half' : 'It dodged: no damage', { [last.half ? 'half' : 'none']: true }]].map(([button, how]) => ({ title: button, button, do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...how }] })) : []));
   for (const [q, who] of waiting) steps.push({ learn: 'waiting', title: `Wait for ${list(who.map((h) => game.heroes[h].name))} to roll ${q.label}`, text: 'The question is on their screen. You can also roll for them below.' });
 
   if (e) {

@@ -38,7 +38,7 @@ function NewMap({ onClose, onMade }) {
     e.preventDefault();
     const d = e.target.closest('dialog');
     if (kind === 'picture' && !file) return toast('Pick a picture first.');
-    setBusy(true); setIdea(null);
+    setBusy(true);
     const pic = kind === 'picture' ? await uploadPicture(file, 4096) : null;
     const size = pic ? Math.max(5, Math.min(60, Math.round((cols * pic.height) / pic.width))) : rows;
     const out = kind === 'picture' && !pic ? null : await act('addMap', { name: name || 'New map', cols, rows: size, fogOn, image: pic?.name ?? null });

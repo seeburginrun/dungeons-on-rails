@@ -162,15 +162,17 @@ function SumDice({ dice, crit, busy, onRoll }) {
 
 /** Heal someone: pick who and which slot, then roll. The HP and the slot are taken care of. */
 function HealFlow({ flow, onClose }) {
-  const { heal, hero } = flow, [who, setWho] = useState([hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false);
+  const { heal, hero } = flow, [who, setWho] = useState([hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false), [much, setMuch] = useState(1);
   const go = async (total) => { setBusy(true); const out = await act('heal', { hero: hero.id, heal: heal.id, heroIds: who, slot, total }); setBusy(false); if (out) setRoll(out.roll); };
   const pick = (id) => setWho(heal.many === 1 ? [id] : who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
-  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<div class="result result--success" role="status"><strong class="total">${roll.total}</strong><p>${sums(roll)}</p><p class="outcome">HP back for ${roll.target.name}</p></div>
+  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<div class="result result--success" role="status"><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></div>
       <div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`
     : heal.slots?.length === 0 ? html`<p class="ask">You have no spell slot left for this. A long rest brings them back.</p>`
+    : heal.left <= 0 ? html`<p class="ask">This is used up. A long rest brings it back.</p>`
     : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, srdCache)).toLowerCase()}</button>`)}</fieldset>`}
       ${heal.slots?.length > 1 && html`<${Pills} label="Which spell slot? Bigger ones heal more." options=${heal.slots.map((l) => [l, `Level ${l}`])} value=${slot} onPick=${setSlot} />`}
-      <${SumDice} dice=${R.healDice(hero, srdCache, heal, slot)} busy=${busy} onRoll=${(n) => (who.length ? go(n) : toast('Pick who to heal.'))} />`}</${Dialog}>`;
+      ${heal.left > 0 && html`<p class="muted">${heal.pool ? `You have ${heal.left} HP to give before a long rest. No dice needed.` : `You can do this ${heal.left === 1 ? 'once' : `${heal.left} times`} more before a long rest.`}</p>`}
+      ${heal.pool ? html`<div class="row row--center"><${NumberField} label="HP to give" min=${1} max=${heal.left} value=${Math.min(much, heal.left)} onSave=${setMuch} /><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => (who.length ? go(Math.min(much, heal.left)) : toast('Pick who to heal.'))}>Heal</button></div>` : html`<${SumDice} dice=${R.healDice(hero, srdCache, heal, slot)} busy=${busy} onRoll=${(n) => (who.length ? go(n) : toast('Pick who to heal.'))} />`}`}</${Dialog}>`;
 }
 export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${props} />` : html`<${RollSteps} ...${props} />`);
 

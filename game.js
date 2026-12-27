@@ -437,15 +437,16 @@ const dmOnly = {
   },
 };
 
-/** The nearest spot to x, y where a piece `size` squares wide fits without covering another. */
+/** The nearest spot to x, y where a piece `size` squares wide fits, clear of walls, doors and other pieces. */
 function freeCell(map, x, y, size) {
   const cells = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)]);
   const taken = new Set();
   for (const t of Object.values(map.tokens)) for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) taken.add(`${t.x + i},${t.y + j}`);
-  for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
+  // A big monster may only fit over a wall, so a second try allows that.
+  for (const solid of ['#D', '']) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const cx = x + dx, cy = y + dy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`))) return { x: cx, y: cy };
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`) || (solid && solid.includes(map.terrain[(cy + j) * map.cols + cx + i])))) return { x: cx, y: cy };
     }
   }
   return { x, y };

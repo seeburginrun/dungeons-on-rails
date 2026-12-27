@@ -160,6 +160,12 @@ export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 
 export function walk(map, from) {
   const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
   out[queue[0]] = 0;
+  // Someone inside a wall steps out to the nearest open squares.
+  if (solid(from.x, from.y)) {
+    const gap = (i) => Math.max(Math.abs((i % cols) - from.x), Math.abs(Math.floor(i / cols) - from.y)), open = out.flatMap((_, i) => (solid(i % cols, Math.floor(i / cols)) ? [] : [i])), near = open.reduce((n, i) => Math.min(n, gap(i)), Infinity);
+    queue.length = 0;
+    for (const i of open) if (gap(i) === near) { out[i] = near * 5; queue.push(i); }
+  }
   for (const i of queue) {
     const x = i % cols, y = Math.floor(i / cols);
     for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {

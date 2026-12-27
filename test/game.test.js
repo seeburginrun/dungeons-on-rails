@@ -411,3 +411,15 @@ test('walls, shut doors and speed stop players, and the Dungeon Master opens doo
   t.dm('door', { map, cell: 53 });
   assert.throws(() => t.dm('door', { map, cell: 1 }), /no door/);
 });
+
+test('nobody is put inside a wall, and anyone in one can step out', () => {
+  const { t, h, map, heroToken } = fight();
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: Array.from({ length: 100 }, (_, i) => i).filter((i) => i < 10 || i % 10 === 0) });
+  t.dm('moveToken', { token: heroToken, x: 0, y: 0 });
+  assert.throws(() => t.kid('moveToken', { hero: h, token: heroToken, x: 0, y: 1 }), /no way through/);
+  t.kid('moveToken', { hero: h, token: heroToken, x: 1, y: 1 });
+  t.dm('removeToken', { token: heroToken });
+  t.dm('addHeroes', { map, x: 0, y: 0 });
+  const { x, y } = Object.values(t.s.maps[map].tokens).find((p) => p.heroId);
+  assert.deepEqual([x, y], [1, 1]);
+});

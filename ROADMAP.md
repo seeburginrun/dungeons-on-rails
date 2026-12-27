@@ -1,0 +1,34 @@
+# Roadmap
+
+Ideas agreed or under discussion. Nothing here is built yet.
+
+## 1. Play levels, from age 8 to adult
+
+- Levels: 8+, 11+, 14+ and Adult. Set for each hero, so brothers and sisters can differ.
+- A level changes what the screen shows and explains, not what is stored. The full sheet always exists, so the level can change mid-campaign with nothing lost.
+- Monsters and items are the full adult versions at every level. Only the wording and the number of choices change.
+- The Dungeon Master sees how hard a fight is for this party before starting it.
+
+## 2. Campaign builder
+
+- A campaign is a list of scenes. Each scene holds a map, placed monsters, ready-to-send rolls with their outcomes, treasure, pictures or letters for the players, and notes.
+- Built, ready-made and imported campaigns use one file format, so any of them can be edited, copied and backed up.
+- Several campaigns can exist side by side, each with its own heroes and progress.
+- The format records which world it belongs to from the start (see 3).
+
+## 3. Other worlds
+
+- A world pack swaps the peoples, classes, skills, gear, monsters, map terrain, words and colours. The d20 rules underneath stay the same.
+- First packs: standard fantasy (today's data), space exploration, cyberpunk, epic quest.
+- Packs shipped with the app use original names. Star Trek, Lord of the Rings and similar names stay in the family's own packs, outside this repository.
+- To change first: class-specific rules and descriptions in `public/rules.js` need to move into the pack data.
+
+## Also suggested
+
+- Search Open5e monsters.
+- Fog that clears as heroes move.
+
+## Open questions
+
+- Which edition of the 5e rules does the family own: 2014 or 2024?
+- Is the play level set for each hero, or once for the whole table?

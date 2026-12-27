@@ -385,3 +385,28 @@ test('heals put HP back and use up the slot or the potion', () => {
   assert.throws(() => t.kid('heal', { hero: pal, heal: 'second-wind' }), /You are down/);
   assert.equal(R.healDice({ ...t.s.heroes[h], level: 3 }, srd, R.heals({ ...t.s.heroes[h], level: 3, slotsUsed: Array(9).fill(0) }, srd)[0], 2), `4d8+${R.mod(t.s.heroes[h].abilities.wis) + 4}`);
 });
+
+test('walls, shut doors and speed stop players, and the Dungeon Master opens doors', () => {
+  const { t, h, map, heroToken } = fight(), go = (x, y, who = t.kid) => who('moveToken', { hero: h, token: heroToken, x, y });
+  go(1, 1, t.dm);
+  // A wall down column 3, with a shut door at the row 5 square.
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: Array.from({ length: 10 }, (_, y) => y * 10 + 3) });
+  t.dm('paint', { map, layer: 'terrain', value: 'D', cells: [53] });
+  assert.throws(() => go(5, 1), /no way through/);
+  assert.throws(() => go(3, 1), /no way through/);
+  assert.throws(() => go(3, 5), /door is shut/);
+  assert.throws(() => t.kid('door', { map, cell: 53 }), /Only the Dungeon Master/);
+  t.dm('door', { map, cell: 53 });
+  assert.equal(R.walk(t.s.maps[map], { x: 1, y: 1 })[1 * 10 + 5], 50, 'down to the door, through it and back up');
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [20] });
+  for (const o of t.s.encounter.order) if (o.tokenId !== heroToken) t.dm('setInitiative', { token: o.tokenId, init: 1 });
+  t.dm('endTurn');
+  assert.throws(() => go(5, 1), /30 feet/);
+  go(4, 5);
+  go(1, 2);
+  go(9, 9, t.dm);
+  assert.equal(t.s.maps[map].tokens[heroToken].x, 9);
+  t.dm('door', { map, cell: 53 });
+  assert.throws(() => t.dm('door', { map, cell: 1 }), /no door/);
+});

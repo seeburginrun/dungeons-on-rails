@@ -9,7 +9,7 @@ export const firstStep = (did) => (did === 'dash' ? 'move' : 'ask');
 /** step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
 export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
   const { from, did } = game.encounter, brief = (R.PLAY[h.play] ?? R.PLAY.adult).brief, stuck = h.conditions.find((c) => R.NO_MOVE.includes(c));
-  const reach = R.speedNow(h, srd) * (did === 'dash' ? 2 : 1), moved = from ? R.feet(from, piece) : 0, left = reach - moved;
+  const reach = R.reachNow(h, srd, did), moved = R.walk(game.map, R.walkStart(game.map, piece, from))[piece.y * game.map.cols + piece.x], left = reach - moved;
   const again = srd.classes[h.class].features.some((f) => f.level <= h.level && f.name === 'Extra Attack');
   const btn = (label, onClick, cls = 'btn') => html`<button type="button" class=${cls} onClick=${onClick}>${label}</button>`, main = 'btn btn--primary';
   const choose = async (what) => { if (await act('turnAction', { hero: h.id, what })) { const { check, name } = R.ACTIONS[what]; if (check) startRoll({ check, label: name, hero: h }); } };
@@ -20,7 +20,7 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
 
   let body;
   if (h.hp <= 0) body = html`<p>You are down, so you cannot do much. The Dungeon Master may ask for a death save. A friend can heal you.</p>${done}`;
-  else if (step === 'move') body = html`<p role="status">${lost ? lost : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left} feet too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved} feet. You can go ${left} more.` : `Drag your hero on the map. You can go ${reach} feet, which is ${reach / 5} squares.`}</p>
+  else if (step === 'move') body = html`<p role="status">${lost ? lost : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left} feet too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved} feet. You can go ${left} more.` : `Drag your hero to a gold square. You can go ${reach} feet, which is ${reach / 5} squares.`}</p>
       <div class="row">${toMap && btn('Go to the map', () => go('map'), main)}${moved ? btn('Next', () => setStep('ask'), toMap ? 'btn' : main) : back}</div>`;
   else if (step === 'attack') body = html`<p>Pick one. Swords and axes only reach the next square. Bows and many spells go further.</p>
       <div class="row">${R.attacks(h, srd).map((a) => btn(a.name, () => startRoll({ attack: a, hero: h })))}${back}</div>`;

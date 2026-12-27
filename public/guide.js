@@ -63,7 +63,7 @@ export function playerNext(game, hero, mine, waiting) {
   if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Move on the map, press one of your attacks, then press I am done.' };
   if (e) return { title: now ? `${game.heroes[now.heroId]?.name ?? now.name} is playing` : 'Something is happening', text: 'Plan your next move while you wait.' };
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
-  return { title: 'What do you want to do?', text: 'Look at the map and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
+  return { title: 'What do you want to do?', text: 'Drag your hero on the map to walk, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 
 // The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.

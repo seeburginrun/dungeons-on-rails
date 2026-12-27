@@ -206,6 +206,8 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .world { position: absolute; transform-origin: 0 0; }
 .world > canvas, .map-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .world > .fog--dm { opacity: 0.55; }
+.reach { position: absolute; inset: 0; pointer-events: none; }
+.reach path { fill: var(--map-reach); stroke: var(--gilt); stroke-width: 2; }
 .token { position: absolute; inset: 0 auto auto 0; padding: var(--space-3xs); border: 0; background: none; transition: transform var(--dur-short) var(--ease-snap); }
 .token .face { width: 100%; height: 100%; border: 2px solid var(--map-ink); box-shadow: inset 0 0 0 2px var(--gilt), 0 2px 3px var(--color-scrim); }
 .token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 2px 3px var(--color-scrim); }
@@ -288,3 +290,4 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .coach .btn--quiet, .coach .btn--quiet:not(:disabled):hover { color: var(--on-leather); }
 .coach-list { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
 .coach-list li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-sm); align-items: center; font-size: var(--text-sm); }
+.map-hint { flex: none; margin: 0; padding: var(--space-xs) var(--space-md); color: var(--on-leather); background: var(--hide); }

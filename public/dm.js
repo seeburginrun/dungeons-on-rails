@@ -151,7 +151,7 @@ function Music({ game, here, setHere, onClose }) {
     <label class="check" data-tip="Turn this off if the tablet on the table plays the music."><input type="checkbox" name="here" checked=${here} onChange=${(e) => setHere(e.target.checked)} /> Play on this screen</label></div></${Dialog}>`;
 }
 
-const TOOLS = [['move', 'Move', 'Drag pieces and look around the map.'], ['reveal', 'Clear fog', 'Rub away the fog, so the players can see.'], ['cover', 'Add fog', 'Hide part of the map from the players again.'], ['paint', 'Paint', 'Draw walls, water, grass and more.']];
+const TOOLS = [['move', 'Move', 'Drag pieces and look around the map. Press a door to open or shut it.'], ['reveal', 'Clear fog', 'Rub away the fog, so the players can see.'], ['cover', 'Add fog', 'Hide part of the map from the players again.'], ['paint', 'Paint', 'Draw walls, water, grass and more.']];
 function App({ srd, me }) {
   const { game, online } = useGame(), centre = useRef(() => ({ x: 1, y: 1 }));
   const [mapId, setMapId] = useState(null), [mode, setMode] = useState('move'), [size, setSize] = useState(3), [ground, setGround] = useState('#'), [tab, setTab] = useState('table'), [pickedId, setPicked] = useState(null);
@@ -186,7 +186,7 @@ function App({ srd, me }) {
           ${mode === 'paint' && html`<label class="field field--inline"><span>Ground</span><select name="ground" value=${ground} onChange=${(e) => setGround(e.target.value)}>${Object.entries(R.TERRAIN).map(([k, n]) => html`<option key=${k} value=${k}>${n}</option>`)}</select></label>`}
           <label class="check" data-tip="Turn it off, and the players see the whole map."><input type="checkbox" name="fog-on" checked=${map.fogOn} onChange=${(e) => { act('updateMap', { map: map.id, fogOn: e.target.checked }); setMode('move'); }} /> Fog</label>
           ${map.fogOn && html`<button type="button" class="btn btn--quiet" data-tip="Shows the players the whole map." onClick=${() => act('updateMap', { map: map.id, fogAll: true })}>Clear it all</button><button type="button" class="btn btn--quiet" data-tip="Hides the whole map from the players." onClick=${() => act('updateMap', { map: map.id, fogAll: false })}>Cover it all</button>`}</div>
-        <div class="map-spot" data-tour="map"><${MapView} map=${map} heroes=${game.heroes} dm tool=${tool} canMove=${() => true} picked=${pickedId} turn=${game.encounter?.turn} centre=${centre} onPick=${(t) => setPicked(t?.id ?? null)}
+        <div class="map-spot" data-tour="map"><${MapView} map=${map} heroes=${game.heroes} dm tool=${tool} canMove=${() => true} picked=${pickedId} turn=${game.encounter?.turn} centre=${centre} onPick=${(t, cell) => { setPicked(t?.id ?? null); if (!t && 'DO'.includes(map.terrain[cell] ?? ' ')) act('door', { map: map.id, cell }); }}
           onMove=${(t, x, y) => act('moveToken', { token: t.id, x, y })} onPaint=${(t, cells) => act('paint', { map: map.id, layer: t.layer, value: t.value, cells })} /></div>`
         : html`<div class="empty" data-tour="map"><h2>Your table is empty</h2><p>Start with a ready-made adventure, or make your own map.</p><button type="button" class="btn btn--primary" onClick=${() => setDialog({ kind: 'adventures' })}>Pick an adventure</button><button type="button" class="btn" onClick=${() => setDialog({ kind: 'map' })}>Make my own map</button></div>`}</main>
     <aside class="side" aria-label="Table">

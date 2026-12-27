@@ -1,12 +1,12 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face } from './ui.js';
-import { feet } from './rules.js';
+import { feet, walk } from './rules.js';
 import { Fog } from './fog.js';
 
 const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', t: '--map-grass' };
+const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
 
 /** The same "random" number every time for a square, so the ground does not shimmer when it is redrawn. */
 const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -42,7 +42,7 @@ function marks(g, c, i, x, y, colour) {
 }
 /** An ink line wherever wall, water or lava meets something else. Squares nobody has seen yet get none. */
 function shores(g, { cols, rows }, at, colour) {
-  const kind = (c) => ('#wl'.includes(c) ? c : 'D' === c ? '#' : '.');
+  const kind = (c) => ('#wl'.includes(c) ? c : 'DO'.includes(c) ? '#' : '.');
   g.strokeStyle = colour('--map-ink');
   g.lineWidth = 3;
   g.beginPath();
@@ -68,6 +68,7 @@ function draw(canvas, map, wet, layer) {
     g.fillRect(x, y, CELL, CELL);
     if (c === '#') { g.fillStyle = colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
     if (c === 'D') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
+    if (c === 'O') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 3, y + 4, CELL * 0.18, CELL - 8, 4); g.fill(); }
     marks(g, c, i, x, y, colour);
   }
   shores(g, map, at, colour);
@@ -91,9 +92,11 @@ function seen(map) {
 
 /**
  * tool: null to move about, or { layer, value, size } to paint.
+ * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
+ * onPick: gets the piece that was pressed or null, and the square.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, picked, turn, centre }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, picked, turn, centre }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
   const [drag, setDrag] = useState(null);
@@ -188,8 +191,21 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       place();
     } else {
       const p = toMap(e), clamp = (n, max) => Math.max(0, Math.min(max - 1, n));
-      g.to = { x: clamp(Math.round(g.token.x + p.x - g.from.x), map.cols), y: clamp(Math.round(g.token.y + p.y - g.from.y), map.rows) };
-      setDrag({ id: g.token.id, x: g.token.x + p.x - g.from.x, y: g.token.y + p.y - g.from.y, live: true, feet: feet(g.token, g.to) });
+      const aim = { x: clamp(Math.round(g.token.x + p.x - g.from.x), map.cols), y: clamp(Math.round(g.token.y + p.y - g.from.y), map.rows) }, rule = guide?.(g.token);
+      if (!rule) g.to = aim;
+      else {
+        // Go to the open square nearest the finger. A long way round means there is a wall between, so the piece waits on this side.
+        const last = g.to ?? g.token, near = walk(map, last), far = walk(map, rule.from), at = (c) => c.y * map.cols + c.x;
+        let best = Infinity;
+        for (let i = 0; i < near.length; i++) {
+          const c = { x: i % map.cols, y: Math.floor(i / map.cols) }, gap = Math.hypot(c.x - aim.x, c.y - aim.y);
+          if (gap < best && near[i] <= feet(last, c) + 10 && !(far[i] > rule.reach)) { best = gap; g.to = c; }
+        }
+        g.to ??= { x: last.x, y: last.y };
+        g.says = `${far[at(g.to)]}${rule.reach == null ? '' : ` of ${rule.reach}`} feet${best ? (far[at(aim)] > rule.reach && far[at(aim)] < Infinity ? ', no further' : ', blocked') : ''}`;
+        if (best) { setDrag({ id: g.token.id, ...g.to, live: true, says: g.says }); return; }
+      }
+      setDrag({ id: g.token.id, x: g.token.x + p.x - g.from.x, y: g.token.y + p.y - g.from.y, live: true, says: g.says ?? `${feet(g.token, g.to)} feet` });
     }
   };
   const up = async (e) => {
@@ -203,7 +219,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       const cells = [...wet.current.keys()];
       if (cells.length && !cancelled) await onPaint(tool, cells);
       setTimeout(() => { for (const c of cells) wet.current.delete(c); if (canvas.current) redrawLatest.current(); }, 200);
-    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null); } else if (g.kind === 'token') {
+    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
       if (cancelled || (g.to.x === g.token.x && g.to.y === g.token.y)) setDrag(null);
       else settle(g.token, g.to.x, g.to.y);
     }
@@ -218,18 +234,20 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) onMove(t, x, y);
   };
 
-  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+  const now = map.tokens[turn], rule = now && guide?.(now), spots = rule?.show && rule.reach != null ? walk(map, rule.from).flatMap((d, i) => (d <= rule.reach && (!map.fogOn || map.fog[i] === '1') ? [`M${(i % map.cols) * CELL + 2} ${Math.floor(i / map.cols) * CELL + 2}h${CELL - 4}v${CELL - 4}h${4 - CELL}z`] : [])) : [];
+  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${map.cols * CELL} height=${map.rows * CELL}></canvas>
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
+      ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path d=${spots.join('')} /></svg>`}
       ${Object.values(map.tokens).map((t) => {
         const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';
         return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
           style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+          <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? drag.says : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
     <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip="Show the whole map." onClick=${fit}>Fit</button></div>

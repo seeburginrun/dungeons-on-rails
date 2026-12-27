@@ -53,13 +53,17 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 
 When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
 
-- **Move:** drag the hero on the map. The tips count the feet they have left.
+- **Move:** drag the hero on the map. Gold squares show how far they can go, and the count goes up as they drag.
 - **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
 - **I am done:** ends the turn.
 
 Hits and heals count by themselves, for heroes and monsters. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind and any healing potion in the bag, and uses up the spell slot or the potion. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
-The Dungeon Master sees what they chose and what it means in the rules. The app counts movement but does not enforce it, so you have the last word. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+
+## Doors and walls
+
+Players walk round walls and stop at shut doors, in a fight or out of one. To open or shut a door, press it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
 
 ## Fog
 

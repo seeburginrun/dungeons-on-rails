@@ -251,15 +251,24 @@ const everyone = {
     if (q.heroIds.every((hid) => q.results[hid])) s.requests = s.requests.filter((r2) => r2 !== q);
     return { roll: entry.id };
   },
-  moveToken(s, a, { dm }) {
+  moveToken(s, a, { dm, srd }) {
     const { map, token } = findToken(s, a.token);
     if (!dm) {
       if (!s.kidsMove) refuse('The Dungeon Master is moving the pieces right now.');
       if (!token.heroId || token.heroId !== a.hero || s.activeMap !== map.id) refuse('You can only move your own hero.');
       if (s.encounter?.turn && s.encounter.turn !== token.id) refuse('Wait for your turn to move.');
     }
-    token.x = int(a.x, 0, map.cols - 1);
-    token.y = int(a.y, 0, map.rows - 1);
+    const x = int(a.x, 0, map.cols - 1), y = int(a.y, 0, map.rows - 1), to = y * map.cols + x;
+    if (!dm) {
+      if (map.terrain[to] === 'D') refuse('That door is shut. Ask the Dungeon Master to open it.');
+      if (R.walk(map, token)[to] === Infinity) refuse('There is no way through from here.');
+      if (s.encounter?.turn === token.id) {
+        const reach = R.reachNow(s.heroes[token.heroId], srd, s.encounter.did);
+        if (R.walk(map, R.walkStart(map, token, s.encounter.from))[to] > reach) refuse(reach ? `You can go ${reach} feet this turn, and that is further.` : 'You cannot move right now.');
+      }
+    }
+    token.x = x;
+    token.y = y;
   },
   endTurn(s, a, { dm }) {
     if (!s.encounter) refuse('There is no fight right now.');
@@ -372,6 +381,11 @@ const dmOnly = {
     if ('name' in a) token.name = name(a.name);
     if ('delta' in a) hurt(token, token.maxHp, int(a.delta, -2000, 2000));
     if ('conditions' in a) token.conditions = ids(a.conditions, srd.conditions, 15, 'condition');
+  },
+  door(s, a) {
+    const map = own(s.maps, a.map, 'map'), i = int(a.cell, 0, map.terrain.length - 1), now = map.terrain[i];
+    if (!'DO'.includes(now)) refuse('There is no door there.');
+    map.terrain = map.terrain.slice(0, i) + (now === 'D' ? 'O' : 'D') + map.terrain.slice(i + 1);
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd }) {

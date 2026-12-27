@@ -40,7 +40,7 @@ export function moodNow({ music, encounter, maps, activeMap }) {
   if (encounter?.mapId === map.id) return 'battle';
   return map.scene?.mood ?? ([...map.terrain].filter((c) => c === 'g' || c === 't').length > map.terrain.length / 4 ? 'forest' : 'cave');
 }
-export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Door', t: 'Tree' };
+export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Shut door', O: 'Open door', t: 'Tree' };
 
 export const mod = (score) => Math.floor((score - 10) / 2);
 export const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -155,6 +155,24 @@ export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** Conditions that stop a hero from moving. */
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
 export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
+export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
+/** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
+export function walk(map, from) {
+  const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
+  out[queue[0]] = 0;
+  for (const i of queue) {
+    const x = i % cols, y = Math.floor(i / cols);
+    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+      const a = x + dx, b = y + dy, j = b * cols + a;
+      if (a < 0 || b < 0 || a >= cols || b >= rows || out[j] !== Infinity || solid(a, b) || (dx && dy && (solid(a, y) || solid(x, b)))) continue;
+      out[j] = out[i] + 5;
+      queue.push(j);
+    }
+  }
+  return out;
+}
+/** Where this turn's walking is counted from. If the Dungeon Master put the hero somewhere cut off, counting starts again there. */
+export const walkStart = (map, piece, from) => (from && Number.isFinite(walk(map, from)[piece.y * map.cols + piece.x]) ? from : { x: piece.x, y: piece.y });
 /** What a hero can do on their turn. about: for the player. dm: what it means for the Dungeon Master. check: the roll it needs. */
 export const ACTIONS = {
   attack: { name: 'Attack', plain: 'Attack', dm: 'Let them finish their rolls.' },

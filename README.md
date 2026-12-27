@@ -47,6 +47,10 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
+## Monster portraits
+
+Every monster has a drawn portrait. To use your own picture, save it in `data/uploads/monsters` with the monster's id from [monsters.json](monsters.json) as its name, such as `owlbear.png`, then restart. Use a square PNG, JPEG or WebP, about 512 pixels wide. Everyone at the table can see these pictures. [portrait-prompts.md](portrait-prompts.md) has prompts for making them nine at a time.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
@@ -66,4 +70,4 @@ Monster names are the ids in [monsters.json](monsters.json). For your own monste
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. DoR is not affiliated with Wizards of the Coast.
 
-Also included: Preact (MIT), htm (Apache 2.0) and the Alegreya, Bitter and Grenze Gotisch typefaces (SIL Open Font License). Icons made by Lorc, Delapouite, Carl Olsen and Sbed, from <https://game-icons.net>, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/), recoloured and combined into one file. The other licences are in [licences](licences).
+Also included: Preact (MIT), htm (Apache 2.0) and the Alegreya, Bitter and Grenze Gotisch typefaces (SIL Open Font License). Icons made by Delapouite, Lorc, Kier Heyl, Cathelineau, Carl Olsen, Sparker, Caro Asercion, DarkZaitzev, Skoll, Sbed and Faithtoken, from <https://game-icons.net>, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/), recoloured and combined into one file. The other licences are in [licences](licences).

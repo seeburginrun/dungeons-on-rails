@@ -1,29 +1,37 @@
 // DoR server: static files, one JSON action endpoint, live updates over server-sent events. No npm packages.
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
+import { look, monsters as bookMonsters } from './monsters.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
-const srd = readJson(join(PUBLIC, 'srd.json')), monsters = readJson(join(HERE, 'monsters.json'));
+const srd = readJson(join(PUBLIC, 'srd.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
-// Kept apart from monsters.json, which scripts/build-srd.mjs rewrites.
-for (const [k, about] of Object.entries(readJson(join(HERE, 'monster-about.json')))) monsters[k].about = about;
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
 export function createApp(dataDir) {
   const uploads = join(dataDir, 'uploads'), stateFile = join(dataDir, 'state.json');
-  mkdirSync(uploads, { recursive: true });
+  const pictures = join(uploads, 'monsters'), monsters = structuredClone(bookMonsters);
+  mkdirSync(pictures, { recursive: true });
+  // A picture named after a monster, such as owlbear.png, replaces its drawn portrait.
+  for (const f of readdirSync(pictures)) {
+    const [, key] = /^([a-z-]+)\.(png|jpe?g|webp)$/i.exec(f) ?? [];
+    if (key && Object.hasOwn(monsters, key.toLowerCase())) monsters[key.toLowerCase()].portrait = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
+    else console.log(`Not used: uploads/monsters/${f} does not match a monster.`);
+  }
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
+  // Monsters already on a map get today's portraits.
+  for (const map of Object.values(state.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(monsters[t.monster]));
 
   const save = (next) => {
     writeFileSync(`${stateFile}.tmp`, JSON.stringify(next));

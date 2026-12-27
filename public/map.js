@@ -230,7 +230,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
         return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
           style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { name, icon: t.icon }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+          <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? `${drag.feet} feet` : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
     <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" onClick=${fit}>Fit</button></div>

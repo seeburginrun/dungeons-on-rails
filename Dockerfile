@@ -1,7 +1,7 @@
 FROM node:24-alpine
 LABEL org.opencontainers.image.source=https://github.com/seeburginrun/dungeons-on-rails
 WORKDIR /app
-COPY package.json server.js game.js monsters.json monster-about.json ./
+COPY package.json server.js game.js monsters.js monsters.json monster-about.json ./
 COPY adventures ./adventures
 COPY public ./public
 COPY licences ./licences

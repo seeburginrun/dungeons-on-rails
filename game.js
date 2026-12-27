@@ -1,5 +1,6 @@
 // The whole game as plain data: act() changes the state, viewFor() decides who sees what.
 import { randomInt, randomUUID } from 'node:crypto';
+import { look } from './monsters.js';
 import * as R from './public/rules.js';
 
 export class Refused extends Error {}
@@ -177,7 +178,7 @@ const everyone = {
     if (a.token) {
       if (!dm) refuse('Only the Dungeon Master can attack with monsters.');
       const { map, token } = findToken(s, a.token);
-      who = { name: token.name, tokenId: token.id, icon: token.icon };
+      who = { name: token.name, tokenId: token.id, ...look(token) };
       atk = token.attacks?.[a.attack];
       secret = !visible(map, token);
     } else {
@@ -325,7 +326,7 @@ const dmOnly = {
     for (let i = 0; i < count; i++) {
       const hp = int(a.hp ?? m?.hp ?? 10, 1, 2000, 'HP');
       const t = {
-        id: id(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, monster: a.monster ?? null, icon: m ? R.monsterIcon(a.monster, m.type) : null, size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
+        id: id(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, monster: a.monster ?? null, ...look(m), size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
         hp, maxHp: hp, dex: m?.dex ?? 0, attacks: m?.attacks ?? [], conditions: [], hidden: !!a.hidden, ...freeCell(map, int(a.x ?? Math.floor(map.cols / 2), 0, map.cols - 1), int(a.y ?? Math.floor(map.rows / 2), 0, map.rows - 1), m?.size ?? 1),
       };
       map.tokens[t.id] = t;
@@ -423,7 +424,7 @@ export function viewFor(s, dm) {
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
-      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, icon: t.icon, size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
+      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, ...r }) => ({ ...r, dc: showDc ? dc : null })),

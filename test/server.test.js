@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -42,10 +42,20 @@ test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, as
   }
   await reader.cancel();
 
+  const { map } = await (await post('/api/action', { type: 'addMap', name: 'Den', cols: 9, rows: 9 }, cookie)).json();
+  await post('/api/action', { type: 'addMonster', map, monster: 'owlbear' }, cookie);
+  writeFileSync(join(dir, 'uploads', 'monsters', 'owlbear.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
   await stop();
   app = createApp(dir);
   await start();
   assert.equal((await (await fetch(`${base}/api/me`, { headers: { cookie } })).json()).dm, true);
+  // A picture dropped in the folder is used after a restart, on maps that already have that monster too.
+  const { portrait } = (await (await fetch(`${base}/api/monsters`, { headers: { cookie } })).json()).owlbear;
+  assert.equal((await fetch(`${base}/uploads/${portrait}`)).headers.get('content-type'), 'image/png');
+  assert.equal(Object.values(JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')).maps[map].tokens)[0].monster, 'owlbear');
+  const after = await fetch(`${base}/api/events?dm`, { headers: { cookie } }), r2 = after.body.getReader();
+  assert.ok(new TextDecoder().decode((await r2.read()).value).includes(portrait));
+  await r2.cancel();
   for (let i = 0; i < 5; i++) assert.equal((await post('/api/login', { pin: '0000' })).status, 403);
   assert.equal((await post('/api/login', { pin: '2468' })).status, 429);
 });

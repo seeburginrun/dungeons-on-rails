@@ -24,9 +24,6 @@ export const PLAY = {
   14: { name: '14+', about: 'The full rules, with reminders', help: true }, adult: { name: 'Adult', about: 'The full rules and nothing extra' },
 };
 export const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'plum', 'brown'];
-const KINDS = ['goblin', 'rat', 'wolf', 'spider'];
-/** The picture for a monster: its own if there is one, otherwise the one for its type. */
-export const monsterIcon = (key, type) => KINDS.find((k) => key.split('-').some((w) => w === k || w === `${k}s` || w === `hob${k}`)) ?? (type.includes('beast') ? 'beast' : type.split(' ').at(-1));
 export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Door', t: 'Tree' };
 
 export const mod = (score) => Math.floor((score - 10) / 2);

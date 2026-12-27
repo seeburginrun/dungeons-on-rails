@@ -96,7 +96,7 @@ export function Rules({ text, short, brief }) {
 export const More = ({ items, brief }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rules} text=${f.text} short=${f.short} brief=${brief} /></details>`)}</div>`;
 
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
-export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${size}`} aria-hidden="true">
+export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ? html`<img src=${`/uploads/${who.portrait}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
 
 export const Hp = ({ hp, max, temp = 0 }) => html`<div class=${`hp hp--${R.heroStatus(hp, max).toLowerCase().replace(' ', '-')}`}>

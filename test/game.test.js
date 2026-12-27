@@ -3,10 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
 import { ideasFor, nextSteps } from '../public/guide.js';
+import { monsters } from '../monsters.js';
 import * as R from '../public/rules.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
-const srd = load('../public/srd.json'), monsters = load('../monsters.json');
+const srd = load('../public/srd.json');
 
 function table() {
   let state = newState();
@@ -101,7 +102,7 @@ test('kids cannot do Dungeon Master things or see secrets', () => {
   t.kid('moveToken', { hero: h, token: heroToken, x: 3, y: 4 });
   t.dm('settings', { notes: 'the vicar did it' });
   let v = viewFor(t.s, false);
-  assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'icon', 'id', 'name', 'size', 'status', 'x', 'y']);
+  assert.deepEqual(Object.keys(v.map.tokens[goblin]).sort(), ['conditions', 'icon', 'id', 'name', 'portrait', 'size', 'status', 'tint', 'x', 'y']);
   assert.ok(!JSON.stringify(v).includes('vicar') && !('auth' in v) && !('sessions' in viewFor(t.s, true)));
   t.dm('updateMap', { map, fogOn: true });
   assert.equal(viewFor(t.s, false).map.tokens[goblin], undefined);
@@ -265,16 +266,16 @@ test('a broken adventure adds nothing', () => {
   assert.equal(Object.keys(t.s.maps).length, 0);
 });
 
-test('every monster has a short description', () => {
-  const about = load('../monster-about.json');
-  assert.deepEqual(Object.keys(about).sort(), Object.keys(monsters).sort());
-  for (const [k, text] of Object.entries(about)) assert.ok(text.length > 20 && text.length <= 130, `${k}: ${text.length}`);
-});
-
-test('every class and monster has a picture', () => {
-  const sheet = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8');
-  for (const id of [...Object.keys(srd.classes), ...Object.entries(monsters).map(([k, m]) => R.monsterIcon(k, m.type))]) assert.ok(sheet.includes(`<symbol id="${id}"`), id);
-  assert.deepEqual(['goblin-boss', 'hobgoblin-captain', 'swarm-of-rats', 'pirate', 'dire-wolf'].map((k) => R.monsterIcon(k, monsters[k].type)), ['goblin', 'goblin', 'rat', 'humanoid', 'wolf']);
+test('every monster has a short description and a portrait, and every class has a picture', () => {
+  const sheet = readFileSync(new URL('../public/icons.svg', import.meta.url), 'utf8'), tokens = readFileSync(new URL('../public/tokens.css', import.meta.url), 'utf8'), looks = new Set();
+  assert.deepEqual(Object.keys(load('../monster-about.json')).sort(), Object.keys(monsters).sort());
+  for (const id of Object.keys(srd.classes)) assert.ok(sheet.includes(`<symbol id="${id}"`), id);
+  for (const [k, m] of Object.entries(monsters)) {
+    assert.ok(m.about.length > 20 && m.about.length <= 130, k);
+    assert.ok(sheet.includes(`<symbol id="${m.icon}"`) && tokens.includes(`--tint-${m.tint}:`), k);
+    assert.ok(!looks.has(`${m.icon} ${m.tint}`), `${k} looks the same as another monster`);
+    looks.add(`${m.icon} ${m.tint}`);
+  }
 });
 
 test('junk input is refused, not stored', () => {

@@ -1,6 +1,7 @@
 // A small first-person view of the map, in the style of old dungeon crawlers. It is drawn from the players' map, so it never shows more than they may see.
 import { html, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face } from './ui.js';
+import { dot, partOf, usePainted } from './ground.js';
 
 const W = 176, H = 112, F = W / 2, BACK = 0.4; // Pixels, then pixels per square at one square away, then how far behind the middle of the square the eye is.
 const WAYS = [['north', 0, -1], ['east', 1, 0], ['south', 0, 1], ['west', -1, 0]];
@@ -24,6 +25,7 @@ function paint(g, map, at, [, dx, dy]) {
   const x0 = at.x + 0.5 - dx * BACK, y0 = at.y + 0.5 - dy * BACK, outside = /[gt]/.test(map.terrain);
   const cell = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows || (map.fogOn && map.fog[y * cols + x] !== '1') ? '?' : map.terrain[y * cols + x]);
   const put = (x, y, token, light) => { const c = rgb(token), i = (y * W + x) * 4; for (let k = 0; k < 3; k++) px[i + k] = c[k] * light; px[i + 3] = 255; };
+  const daub = (x, y, c, light) => { const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) px[i + k] = c[k] * light; px[i + 3] = 255; };
   const dim = (d) => 1 / (1 + d * 0.16);
 
   for (let x = 0; x < W; x++) {
@@ -40,6 +42,8 @@ function paint(g, map, at, [, dx, dy]) {
       const v = (y + 0.5 - top) / tall;
       if (v >= 0 && v < 1) {
         if (what === '?') { put(x, y, '--map-fog', 0.75 + 0.25 * chance(x >> 3, y >> 3)); continue; }
+        const pic = what === 'D' ? dot('door', u, v) : dot('bricks', cx + cy + u, v);
+        if (pic) { daub(x, y, pic, light * 1.15); continue; }
         const row = Math.floor(v * 4), along = u * 2 + (row % 2) / 2, brick = Math.floor(along);
         if (what === 'D' && u > 0.1 && u < 0.9 && v > 0.1) {
           const knob = Math.abs(u - 0.78) < 0.04 && Math.abs(v - 0.56) < 0.04, iron = Math.abs(v - 0.3) < 0.03 || Math.abs(v - 0.8) < 0.03 || (u * 6) % 1 < 0.1;
@@ -51,7 +55,9 @@ function paint(g, map, at, [, dx, dy]) {
       if (!down && outside) { put(x, y, '--view-sky', 0.7 + (y / H) * 0.6); continue; }
       const a = wx - Math.floor(wx), b = wy - Math.floor(wy), line = a < 0.04 || b < 0.04;
       if (!down) { put(x, y, '--map-wall', dim(d) * (line ? 0.6 : 0.9)); continue; }
-      const c = cell(Math.floor(wx), Math.floor(wy)), wave = 'wl'.includes(c) && Math.sin(wx * 9 + Math.sin(wy * 7)) > 0.7;
+      const c = cell(Math.floor(wx), Math.floor(wy)), pic = dot(partOf(c) ?? 'floor', wx / 4, wy / 4);
+      if (pic) { daub(x, y, pic, dim(d)); continue; }
+      const wave = 'wl'.includes(c) && Math.sin(wx * 9 + Math.sin(wy * 7)) > 0.7;
       put(x, y, FLOOR[c] ?? '--map-floor', dim(d) * (wave ? 1.15 : line && !'gtwl'.includes(c) ? 0.7 : 0.85 + 0.15 * chance(Math.floor(wx * 6), Math.floor(wy * 6))));
     }
   }
@@ -66,7 +72,9 @@ function paint(g, map, at, [, dx, dy]) {
       const u = (x + 0.5 - mid) / tall;
       for (let y = Math.max(0, Math.floor(foot - tall)); y < Math.min(H, foot); y++) {
         const v = (foot - y - 0.5) / tall, leaf = Math.hypot(u, v - 0.62) < 0.34 + 0.05 * Math.sin(Math.atan2(v - 0.62, u) * 7);
-        if (leaf) put(x, y, '--map-tree', dim(d) * (0.8 + 0.35 * chance(Math.floor(u * 14), Math.floor(v * 14))));
+        const pic = leaf && dot('tree', u * 1.2 + 1, v * 1.2);
+        if (pic) daub(x, y, pic, dim(d));
+        else if (leaf) put(x, y, '--map-tree', dim(d) * (0.8 + 0.35 * chance(Math.floor(u * 14), Math.floor(v * 14))));
         else if (v < 0.4 && Math.abs(u) < 0.05) put(x, y, '--map-door', dim(d) * 0.8);
       }
       if (Math.abs(u) < 0.25) depth[x] = d;
@@ -84,14 +92,14 @@ function spot(x, y, at, dx, dy) {
 /** piece: whose eyes these are. onWalk(x, y): one step forward, or null when they may not move. */
 export function Eye({ map, piece, heroes, onWalk }) {
   const canvas = useRef(), was = useRef(piece), [way, setWay] = useState(0), [depth, setDepth] = useState(null), [open, setOpen] = useState(() => localStorage.getItem('dor.eye') !== 'off');
-  const [name, dx, dy] = WAYS[way];
+  const [name, dx, dy] = WAYS[way], painted = usePainted();
   // Look the way they walked.
   useLayoutEffect(() => {
     const x = piece.x - was.current.x, y = piece.y - was.current.y;
     was.current = piece;
     if (x || y) setWay(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0);
   }, [piece.x, piece.y]);
-  useLayoutEffect(() => { if (open) setDepth(paint(canvas.current.getContext('2d'), map, piece, WAYS[way])); }, [open, way, piece.x, piece.y, map.id, map.terrain, map.fog, map.fogOn]);
+  useLayoutEffect(() => { if (open) setDepth(paint(canvas.current.getContext('2d'), map, piece, WAYS[way])); }, [open, way, piece.x, piece.y, map.id, map.terrain, map.fog, map.fogOn, painted]);
   const flip = () => { localStorage.setItem('dor.eye', open ? 'off' : 'on'); setOpen(!open); };
   if (!open) return html`<button type="button" class="btn eye-open" data-tip="See the map through your hero’s eyes." onClick=${flip}>My view</button>`;
 

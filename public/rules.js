@@ -161,6 +161,11 @@ export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unc
 export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
 export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
 /** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
+/** The picture that fits what someone typed: "2 silver keys" finds key. Every word of the id must be there, and the longest id wins. */
+export function itemPicture(name, ids) {
+  const words = (s) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map((w) => w.replace(/s$/, '')), said = new Set(words(name));
+  return ids.filter((id) => words(id).every((w) => said.has(w))).sort((a, b) => words(b).length - words(a).length || b.length - a.length)[0] ?? null;
+}
 export const solidAt = (map, i) => '#D'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
 /** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
 export function walk(map, from) {

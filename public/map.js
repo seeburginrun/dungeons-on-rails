@@ -3,6 +3,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/pre
 import { Face } from './ui.js';
 import { feet, walk } from './rules.js';
 import { Fog } from './fog.js';
+import { fill, painted, partOf, usePainted } from './ground.js';
 
 const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -11,7 +12,7 @@ const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-
 /** The same "random" number every time for a square, so the ground does not shimmer when it is redrawn. */
 const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
 /** Pen marks that make each kind of ground look hand drawn. */
-function marks(g, c, i, x, y, colour) {
+function marks(g, c, i, x, y, colour, paints) {
   const r = (k) => chance(i, k), at = (k) => 6 + r(k) * (CELL - 12), line = (...pts) => { g.beginPath(); pts.forEach(([a, b], n) => (n ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b))); g.stroke(); };
   const wave = (h, w) => { g.beginPath(); g.moveTo(x + w, y + h); g.bezierCurveTo(x + w + 6, y + h - 6, x + w + 10, y + h + 6, x + w + 18, y + h); g.stroke(); };
   g.strokeStyle = g.fillStyle = colour('--map-ink');
@@ -20,6 +21,8 @@ function marks(g, c, i, x, y, colour) {
   g.fillRect(x, y, CELL, CELL);
   g.globalAlpha = 0.4;
   g.lineWidth = 1.4;
+  // Painted ground has its own detail. Only a tree still needs its shape drawn.
+  if (c !== 't' && paints(c === '#' ? 'wall' : c === 'D' ? 'door' : partOf(c))) { g.globalAlpha = 1; return; }
   if (c === 'g') for (let k = 1; k < 4; k++) if (r(k) > 0.45) { const a = at(k + 3), b = at(k + 6); line([a - 4, b - 5], [a - 1, b], [a, b - 7], [a + 1, b], [a + 5, b - 4]); }
   if (c === 'd') for (let k = 1; k < 5; k++) if (r(k) > 0.5) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 1.5 + r(k + 12) * 2, 1.3, 0, 0, 7); g.stroke(); }
   if (c === 'f') { const a = 14 + r(1) * 20, b = 14 + r(2) * 20; g.globalAlpha = 0.28; line([0, b], [CELL, b]); line([a, 0], [a, b]); line([CELL - a, b], [CELL - a, CELL]); }
@@ -29,16 +32,32 @@ function marks(g, c, i, x, y, colour) {
   if (c === 'D') { g.globalAlpha = 0.8; for (const a of [16, 24, 32]) line([a, CELL * 0.3], [a, CELL * 0.7]); g.strokeRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4); }
   if (c === 't') {
     const puffs = [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.283 + r(1); return [x + CELL / 2 + Math.cos(a) * 11, y + CELL / 2 + Math.sin(a) * 10, 10 + r(k + 2) * 3]; });
+    if (paints('tree')) { g.globalAlpha = 0.3; g.beginPath(); g.ellipse(x + CELL / 2 + 4, y + CELL / 2 + 6, 23, 21, 0, 0, 7); g.fill(); }
     g.globalAlpha = 1;
     g.lineWidth = 3;
     for (const [a, b, s] of puffs) { g.beginPath(); g.arc(a, b, s, 0, 7); g.stroke(); }
-    g.fillStyle = colour('--map-tree');
+    g.fillStyle = paints('tree') ?? colour('--map-tree');
     for (const [a, b, s] of [...puffs, [x + CELL / 2, y + CELL / 2, 12]]) { g.beginPath(); g.arc(a, b, s, 0, 7); g.fill(); }
+    // Painted leaves are close to painted grass, so the lower side gets darker to lift the tree off the ground.
+    if (paints('tree')) { const shade = g.createRadialGradient(x + CELL * 0.4, y + CELL * 0.35, 4, x + CELL / 2, y + CELL / 2, CELL / 2); shade.addColorStop(0, 'transparent'); shade.addColorStop(1, colour('--map-ink')); g.fillStyle = shade; g.globalAlpha = 0.65; g.beginPath(); for (const [a, b, s] of puffs) { g.moveTo(a + s, b); g.arc(a, b, s, 0, 7); } g.fill(); }
     g.globalAlpha = 0.5;
     g.lineWidth = 1.5;
     for (const [a, b] of puffs.slice(0, 3)) { g.beginPath(); g.arc(a, b, 5, 3.4, 5.6); g.stroke(); }
   }
   g.globalAlpha = 1;
+}
+/** Lays the door picture over a door that has just been filled, with an ink edge. */
+function wood(g, x, y, w, h, colour) {
+  const pic = painted('door');
+  if (!pic) return;
+  const { naturalWidth: a, naturalHeight: b } = pic.img, k = Math.min(a / w, b / h);
+  g.save();
+  g.clip();
+  g.drawImage(pic.img, 0, 0, w * k, h * k, x, y, w, h);
+  g.restore();
+  g.strokeStyle = colour('--map-ink');
+  g.lineWidth = 1.5;
+  g.stroke();
 }
 /** An ink line wherever wall, water or lava meets something else. Squares nobody has seen yet get none. */
 function shores(g, { cols, rows }, at, colour) {
@@ -55,21 +74,26 @@ function shores(g, { cols, rows }, at, colour) {
   g.stroke();
 }
 
+/** Sharper than one dot for each pixel, but small enough for an iPad, which refuses canvases over about 16 million dots. */
+const sharp = (map) => Math.min(2, Math.sqrt(16e6 / (map.cols * map.rows * CELL * CELL)));
+
 function draw(canvas, map, wet, layer) {
-  const known = {}, colour = (name) => (known[name] ??= css(name));
-  const g = canvas.getContext('2d'), { cols, rows } = map;
+  const known = {}, fills = {}, colour = (name) => (known[name] ??= css(name));
+  const g = canvas.getContext('2d'), { cols, rows } = map, k = sharp(map), paints = (part) => (fills[part] ??= fill(g, part, CELL));
+  g.setTransform(1, 0, 0, 1, 0, 0);
   const at = (which, i) => (layer === which && wet.has(i) ? wet.get(i) : map[which][i]);
   g.clearRect(0, 0, canvas.width, canvas.height);
   if (!map.image) { g.fillStyle = css('--map-void'); g.fillRect(0, 0, canvas.width, canvas.height); }
+  g.scale(k, k);
   for (let i = 0; i < cols * rows; i++) {
     const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL;
     if (c === '0') continue;
-    g.fillStyle = colour(GROUND[c]);
+    g.fillStyle = paints(c === '#' ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
     g.fillRect(x, y, CELL, CELL);
-    if (c === '#') { g.fillStyle = colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
-    if (c === 'D') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); }
-    if (c === 'O') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 3, y + 4, CELL * 0.18, CELL - 8, 4); g.fill(); }
-    marks(g, c, i, x, y, colour);
+    if (c === '#') { g.fillStyle = paints('wall') ?? colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
+    if (c === 'D') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); wood(g, x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, colour); }
+    if (c === 'O') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 3, y + 4, CELL * 0.18, CELL - 8, 4); g.fill(); wood(g, x + 3, y + 4, CELL * 0.18, CELL - 8, colour); }
+    marks(g, c, i, x, y, colour, paints);
   }
   shores(g, map, at, colour);
   g.strokeStyle = css('--map-line');
@@ -78,6 +102,8 @@ function draw(canvas, map, wet, layer) {
   for (let x = 0; x <= cols; x++) { g.moveTo(x * CELL, 0); g.lineTo(x * CELL, rows * CELL); }
   for (let y = 0; y <= rows; y++) { g.moveTo(0, y * CELL); g.lineTo(cols * CELL, y * CELL); }
   g.stroke();
+  // Painted ground is busier, so the squares need a stronger line to be counted.
+  if (!map.image && paints('floor')) { g.lineWidth = 1.5; g.stroke(); g.stroke(); }
 }
 
 /** The part of the map the kids can see: cleared fog and the pieces, with a square of space around it. */
@@ -99,7 +125,7 @@ function seen(map) {
 export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, picked, turn, centre }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
-  const [drag, setDrag] = useState(null);
+  const [drag, setDrag] = useState(null), paint = usePainted();
 
   const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); };
   const fit = () => {
@@ -119,7 +145,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   latestFit.current = fit;
   useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
   useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
-  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image]);
+  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, paint]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
     ro.observe(el);
@@ -239,7 +265,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
-      <canvas ref=${canvas} width=${map.cols * CELL} height=${map.rows * CELL}></canvas>
+      <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path d=${spots.join('')} /></svg>`}
       ${Object.values(map.tokens).map((t) => {

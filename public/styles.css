@@ -160,6 +160,9 @@ textarea { resize: vertical; }
 @media (hover: hover) { .skill:hover { background: var(--color-paper-3); } }
 .more details, .spell-list li, .gear li, .monsters li, .waiting li { border-bottom: 1px solid var(--color-rule); }
 .rich { display: grid; gap: var(--space-xs); padding: var(--space-xs) 0 var(--space-md); }
+.thing { width: 44px; height: 44px; flex: none; border: 1px solid var(--color-rule); border-radius: var(--radius-input); object-fit: cover; }
+.gear .thing + span { margin-right: auto; }
+.attack strong { display: flex; align-items: center; gap: var(--space-sm); }
 .gear li, .waiting li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; font-weight: 600; min-height: 52px; }
 .spell-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm); align-items: start; padding: var(--space-2xs) 0; }
 .slots { display: flex; flex-wrap: wrap; gap: var(--space-xs); }

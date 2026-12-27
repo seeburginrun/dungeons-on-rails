@@ -6,10 +6,11 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
 /** Cloud that repeats without a seam: smooth noise at four sizes, stored as see-through mist. */
-let cloud;
+const clouds = {}; // One for each world, because the colour differs.
 function mist() {
-  if (cloud) return cloud;
-  const n = 128, g = (cloud = sheet(n, n)).getContext('2d'), px = g.createImageData(n, n), ease = (t) => t * t * (3 - 2 * t);
+  const world = document.documentElement.dataset.world;
+  if (clouds[world]) return clouds[world];
+  const n = 128, cloud = sheet(n, n), g = cloud.getContext('2d'), px = g.createImageData(n, n), ease = (t) => t * t * (3 - 2 * t);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     let v = 0;
     for (let k = 0, cells = 4, size = 0.5; k < 4; k++, cells *= 2, size /= 2) {
@@ -23,7 +24,7 @@ function mist() {
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = css('--map-mist');
   g.fillRect(0, 0, n, n);
-  return cloud;
+  return (clouds[world] = cloud);
 }
 
 /** wet and layer: brush strokes not saved yet. nudge: a ref that receives a function to call when any of them change. */

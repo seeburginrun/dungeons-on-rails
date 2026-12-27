@@ -18,6 +18,8 @@ export function useGame() {
   }, []);
   return { game, online };
 }
+/** The pictures in data/uploads for this world: { ground, items }, each a list of names and addresses. */
+export const art = () => game?.art ?? {};
 let source;
 export function connect(dm = false) {
   wasDm = dm;
@@ -108,6 +110,9 @@ export function useMusic(mood, on) {
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
+
+/** A small picture of something a hero carries. key wins over name. Nothing when there is no picture. */
+export const Thing = ({ id, name }) => { const items = art().items ?? {}, url = items[id] ?? items[R.itemPicture(name ?? '', Object.keys(items))]; return url ? html`<img class="thing" src=${`/uploads/${url}`} alt="" width="44" height="44" loading="lazy" />` : null; };
 
 export const Hp = ({ hp, max, temp = 0 }) => html`<div class=${`hp hp--${R.heroStatus(hp, max).toLowerCase().replace(' ', '-')}`}>
   <span class="hp-fill" style=${{ transform: `scaleX(${Math.max(0, hp / max)})` }}></span>

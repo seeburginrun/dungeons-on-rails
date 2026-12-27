@@ -38,6 +38,14 @@ export function createApp(dataDir) {
     if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s)) stock[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/heroes/${f} does not match a class and species.`);
   }
+  // Pictures for each world's map, such as space-floor.jpg, and for things heroes carry, such as longsword.jpg.
+  const pics = (folder) => {
+    const at = join(uploads, folder);
+    mkdirSync(at, { recursive: true });
+    return Object.fromEntries(readdirSync(at).flatMap((f) => { const [, key] = /^([a-z0-9-]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? []; return key ? [[key, `${folder}/${f}?v=${Math.floor(statSync(join(at, f)).mtimeMs)}`]] : []; }));
+  };
+  const items = pics('items'), ground = {};
+  for (const [key, url] of Object.entries(pics('ground'))) { const [world, part] = key.split('-'); if (part) (ground[world] ??= {})[part] = url; }
   // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
   const music = join(uploads, 'music'), tracks = {};
   mkdirSync(music, { recursive: true });
@@ -48,8 +56,8 @@ export function createApp(dataDir) {
   }
   const view = (dm) => {
     const v = viewFor(state, dm);
-    // The painted heroes are fantasy ones, so a world that looks different uses the drawn faces.
-    return { ...v, tracks, heroes: WORLDS[v.world].plain ? v.heroes : Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
+    // The painted heroes and items are fantasy ones, so a world that looks different uses the drawn faces and no item pictures.
+    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: WORLDS[v.world].plain ? {} : items }, heroes: WORLDS[v.world].plain ? v.heroes : Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: stock[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();

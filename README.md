@@ -150,6 +150,21 @@ To cut finished sheets on Windows, save them as `data/sheets/sheet-01.png` and s
 
 [hero-prompts.md](hero-prompts.md) does the same for heroes: one sheet for each class, saved as `data/sheets/hero-01.png` and so on. A hero with no picture of their own gets the one for their class and species.
 
+## Map and item pictures
+
+Maps and items have pictures too. DoR draws the ground itself until it finds these:
+
+- **Ground**: `data/uploads/ground/fantasy-floor.jpg` and so on. The worlds are `fantasy`, `space`, `cyber` and `epic`. The parts are `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` and `tree`.
+- **Items**: `data/uploads/items/longsword.jpg` and so on. DoR matches the words in the name, so "2 silver keys" uses `key.jpg`. To add a new one, such as `magic-fish.jpg`, put it in the folder. Space and Neon City do not show item pictures, because these are fantasy ones.
+
+The prompts are in [map-prompts.md](map-prompts.md) and [item-prompts.md](item-prompts.md). If you have Codex signed in with a ChatGPT account, it can paint every sheet that is missing:
+
+1. Run `npm run art`. Each sheet takes about a minute and uses some of your ChatGPT allowance.
+2. Run `npm run portraits` to cut the sheets up.
+3. Restart DoR.
+
+To paint one sheet again, name it: `npm run art item-03`.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.

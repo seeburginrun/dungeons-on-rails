@@ -84,7 +84,6 @@ test('attack, damage, apply', () => {
   t.kid('damage', { hero: h, roll: hit, total: 5 });
   assert.equal(t.last().total, 8);
   assert.throws(() => t.kid('damage', { hero: h, roll: hit, total: 5 }), /already/);
-  t.dm('applyDamage', { roll: t.last().id, target: goblin });
   assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 2);
   assert.throws(() => t.dm('applyDamage', { roll: t.last().id, target: goblin }), /already/);
   t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [1] });
@@ -250,8 +249,6 @@ test('the guide copes with trouble', () => {
   assert.equal(step().button, 'Begin the first turn');
   t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [19] });
   t.kid('damage', { hero: h, roll: t.last().id, total: 2 });
-  assert.equal(step().button, 'Take 5 off Goblin Warrior');
-  t.dm(...step().do);
   assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 5);
   t.kid('hp', { hero: h, delta: -99 });
   assert.equal(step().title, 'Every hero is down');
@@ -355,7 +352,7 @@ test('the Dungeon Master picks who gets turn tips by age', () => {
   assert.throws(() => act(s, { type: 'settings', tips: '9' }, { dm: true }), Refused);
 });
 
-test('a monster that hits a hero takes the HP off by itself', () => {
+test('hits take the HP off by themselves', () => {
   const { t, h, heroToken, goblin } = fight(), full = t.s.heroes[h].hp;
   t.dm('attack', { token: goblin, attack: 0, target: heroToken, dice: [20] });
   t.dm('damage', { roll: t.last().id, total: 3 });
@@ -364,5 +361,27 @@ test('a monster that hits a hero takes the HP off by itself', () => {
   assert.throws(() => t.dm('applyDamage', { roll: t.last().id, target: heroToken }), /already/);
   t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [20] });
   t.kid('damage', { hero: h, roll: t.last().id, total: 5 });
-  assert.deepEqual(t.last().applied, [], 'monsters wait for the Dungeon Master');
+  assert.deepEqual(t.last().applied, [goblin]);
+});
+
+test('heals put HP back and use up the slot or the potion', () => {
+  const t = table(), h = t.kid('createHero', hero({ class: 'cleric', skills: ['history', 'medicine'], spells: ['cure-wounds'] })).hero, pal = t.kid('createHero', hero({ name: 'Bo' })).hero;
+  const full = t.s.heroes[pal].hp, heal = (a) => t.kid('heal', { hero: h, heal: 'cure-wounds', slot: 1, heroIds: [pal], ...a });
+  t.kid('hp', { hero: pal, delta: -full });
+  heal({ total: 4 });
+  assert.equal(t.s.heroes[pal].hp, 4 + R.mod(t.s.heroes[h].abilities.wis));
+  assert.equal(t.s.heroes[h].slotsUsed[0], 1);
+  heal({ total: 16 });
+  assert.equal(t.s.heroes[pal].hp, full, 'never above the most they can have');
+  assert.throws(() => heal(), /no spell slot/);
+  assert.throws(() => t.kid('heal', { hero: h, heal: 'potion', heroIds: [h] }), /not on the sheet/);
+  t.kid('updateHero', { hero: h, patch: { gear: [{ name: 'Potion of Healing', qty: 1 }] } });
+  t.kid('heal', { hero: h, heal: 'potion', heroIds: [h] });
+  assert.ok(!t.s.heroes[h].gear.length);
+  t.kid('hp', { hero: pal, delta: -1 });
+  t.kid('heal', { hero: pal, heal: 'second-wind' });
+  assert.equal(t.s.heroes[pal].hp, full);
+  t.kid('hp', { hero: pal, delta: -99 });
+  assert.throws(() => t.kid('heal', { hero: pal, heal: 'second-wind' }), /You are down/);
+  assert.equal(R.healDice({ ...t.s.heroes[h], level: 3 }, srd, R.heals({ ...t.s.heroes[h], level: 3, slotsUsed: Array(9).fill(0) }, srd)[0], 2), `4d8+${R.mod(t.s.heroes[h].abilities.wis) + 4}`);
 });

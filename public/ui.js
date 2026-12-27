@@ -124,7 +124,7 @@ const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the high
 
 export const outcomeText = (r) => {
   if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? 'Miss' : 'Tell the Dungeon Master your number';
-  if (r.kind === 'damage' || r.kind === 'dice') return '';
+  if (r.kind === 'damage' || r.kind === 'dice' || r.kind === 'heal') return '';
   const twenty = r.kept === 20 ? 'Natural 20! ' : r.kept === 1 ? 'Natural 1. ' : '';
   return twenty + (r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? 'Not this time' : '');
 };
@@ -150,12 +150,38 @@ function D20Board({ adv, onRoll, busy }) {
 }
 
 /**
+ * Add up real dice, or let the app roll. onRoll(total) gets undefined when the app should roll. */
+function SumDice({ dice, crit, busy, onRoll }) {
+  const [sum, setSum] = useState(''), d = R.parseDice(dice), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
+  return html`<p class="ask">Roll ${R.diceText(d, crit)} and add them up.${bonus}</p>
+    <form class="row row--center" onSubmit=${(e) => { e.preventDefault(); const n = Number(sum); if (sum !== '' && Number.isInteger(n) && n >= 0) onRoll(n); else toast('Type what your dice add up to.'); }}>
+      <label class="field field--big"><span>My dice add up to</span><input type="number" inputmode="numeric" name="sum" autocomplete="off" min="0" max="999" value=${sum} onInput=${(e) => setSum(e.target.value)} /></label>
+      <button type="submit" class="btn" disabled=${busy}>Use my dice</button></form>
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll()}>Roll it for me</button></div>`;
+}
+
+/** Heal someone: pick who and which slot, then roll. The HP and the slot are taken care of. */
+function HealFlow({ flow, onClose }) {
+  const { heal, hero } = flow, [who, setWho] = useState([hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false);
+  const go = async (total) => { setBusy(true); const out = await act('heal', { hero: hero.id, heal: heal.id, heroIds: who, slot, total }); setBusy(false); if (out) setRoll(out.roll); };
+  const pick = (id) => setWho(heal.many === 1 ? [id] : who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
+  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<div class="result result--success" role="status"><strong class="total">${roll.total}</strong><p>${sums(roll)}</p><p class="outcome">HP back for ${roll.target.name}</p></div>
+      <div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`
+    : heal.slots?.length === 0 ? html`<p class="ask">You have no spell slot left for this. A long rest brings them back.</p>`
+    : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, srdCache)).toLowerCase()}</button>`)}</fieldset>`}
+      ${heal.slots?.length > 1 && html`<${Pills} label="Which spell slot? Bigger ones heal more." options=${heal.slots.map((l) => [l, `Level ${l}`])} value=${slot} onPick=${setSlot} />`}
+      <${SumDice} dice=${R.healDice(hero, srdCache, heal, slot)} busy=${busy} onRoll=${(n) => (who.length ? go(n) : toast('Pick who to heal.'))} />`}</${Dialog}>`;
+}
+export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${props} />` : html`<${RollSteps} ...${props} />`);
+
+/**
  * One roll from start to finish. `flow` is one of:
  * {request, hero} · {check, label, hero} · {attack, hero | token, targets} · {damage: roll, hero}
+ * targets: nearest first. The first one is picked to start with.
  */
-export function RollFlow({ flow, onClose }) {
+function RollSteps({ flow, onClose }) {
   const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
-  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(''), [sum, setSum] = useState('');
+  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(flow.targets?.[0]?.id ?? '');
   const hero = flow.hero, atk = flow.attack, brief = R.PLAY[hero?.play]?.brief;
   const run = async (type, data) => {
     setBusy(true);
@@ -169,12 +195,7 @@ export function RollFlow({ flow, onClose }) {
 
   let body;
   if (damageFor && !roll) {
-    const d = R.parseDice(damageFor.damage), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
-    body = html`<p class="ask">Roll ${R.diceText(d, damageFor.crit)} and add them up.${bonus}</p>
-      <form class="row row--center" onSubmit=${(e) => { e.preventDefault(); const n = Number(sum); if (sum !== '' && Number.isInteger(n) && n >= 0) run('damage', { roll: damageFor.id, total: n }); else toast('Type what your dice add up to.'); }}>
-        <label class="field field--big"><span>My dice add up to</span><input type="number" inputmode="numeric" name="sum" autocomplete="off" min="0" max="999" value=${sum} onInput=${(e) => setSum(e.target.value)} /></label>
-        <button type="submit" class="btn" disabled=${busy}>Use my dice</button></form>
-      <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run('damage', { roll: damageFor.id })}>Roll it for me</button></div>`;
+    body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
     const line = outcomeText(roll), more = roll.kind === 'attack' && roll.outcome !== 'miss';
     body = html`<div class=${`result result--${roll.outcome ?? 'plain'}`} role="status">
@@ -205,7 +226,7 @@ export function DiceTray({ hero, secret }) {
 }
 
 export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.outcome ?? 'plain'}`}>
-  <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` on ${r.target.name}` : ''}
+  <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` ${r.kind === 'heal' ? 'for' : 'on'} ${r.target.name}` : ''}
     <div class="muted">${r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
   ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${children}</li>`;

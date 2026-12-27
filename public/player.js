@@ -26,12 +26,13 @@ function App({ srd }) {
   const fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
   useEffect(() => { setStep(firstStep(fight?.did)); }, [isMine, fight?.round, fight?.did]);
 
-  // Say so when health drops, whoever took it away.
+  // Say so when health changes, whoever changed it. This is a tip, so it stops when tips do.
   const health = useRef(null);
   useEffect(() => {
-    const was = health.current, lost = h && was?.id === h.id ? was.hp + was.tempHp - h.hp - h.tempHp : 0;
+    const was = health.current, lost = h && was?.id === h.id && ownTips && R.tipsFor(game.tips, h.play) ? was.hp + was.tempHp - h.hp - h.tempHp : 0;
     health.current = h && { id: h.id, hp: h.hp, tempHp: h.tempHp };
     if (lost > 0) toast(`Ouch! You lost ${lost} HP. ${h.hp ? `You have ${h.hp} left.` : 'You are down.'}`);
+    if (lost < 0) toast(`You got ${-lost} HP back. You have ${h.hp} now.`);
   }, [h?.id, h?.hp, h?.tempHp]);
 
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
@@ -47,7 +48,7 @@ function App({ srd }) {
   const tabs = [['hero', 'Hero'], ...(srd.classes[h.class].levels[h.level - 1].slots.some(Boolean) ? [['magic', 'Magic']] : []), ['bag', 'Bag'], ...(wide ? [] : [['map', 'Map']]), ['dice', 'Dice']];
   const at = tabs.some(([k]) => k === tab) ? tab : 'hero';
   const targets = map ? Object.values(map.tokens).filter((t) => !t.heroId && t.status !== 'Down') : [];
-  const startRoll = (f) => setFlow({ ...f, targets });
+  const startRoll = (f) => setFlow({ ...f, targets: mine ? targets.sort((a, b) => R.feet(mine, a) - R.feet(mine, b)) : targets });
   const nameOf = (id) => game.heroes[map.tokens[id]?.heroId]?.name ?? map.tokens[id]?.name;
 
   const allowed = R.tipsFor(game.tips, h.play), tips = ownTips && allowed;

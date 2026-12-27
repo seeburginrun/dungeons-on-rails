@@ -166,8 +166,12 @@ function App({ srd, me }) {
   const heroes = Object.values(game.heroes), map = game.maps[mapId] ?? game.maps[game.activeMap] ?? null, close = () => setDialog(null);
   const find = (id) => { for (const m of Object.values(game.maps)) if (m.tokens[id]) return m.tokens[id]; };
   const picked = map?.tokens[pickedId], hero = dialog?.hero && game.heroes[dialog.hero];
-  const named = (m) => Object.values(m?.tokens ?? {}).map((t) => ({ id: t.id, heroId: t.heroId, name: game.heroes[t.heroId]?.name ?? t.name }));
-  const startRoll = (f) => setFlow({ ...f, targets: f.token ? named(f.targets).filter((t) => t.id !== f.token.id) : named(map).filter((t) => t.heroId !== f.hero?.id) });
+  // Who an attack can aim at: the other side first, then whoever is still up, then the nearest.
+  const startRoll = (f) => {
+    const all = Object.values((f.token ? f.targets : map)?.tokens ?? {}), from = f.token ?? all.find((t) => t.heroId === f.hero?.id), hp = (t) => game.heroes[t.heroId]?.hp ?? t.hp;
+    const rank = (t) => (!!t.heroId === !!f.token ? 0 : 2000) + (hp(t) > 0 ? 0 : 1000) + (from ? R.feet(from, t) : 0);
+    setFlow({ ...f, targets: all.filter((t) => t !== from && t.id !== from?.id).sort((a, b) => rank(a) - rank(b)).map((t) => ({ id: t.id, name: game.heroes[t.heroId]?.name ?? t.name })) });
+  };
   const tool = mode === 'reveal' ? { layer: 'fog', value: '1', size } : mode === 'cover' ? { layer: 'fog', value: '0', size } : mode === 'paint' ? { layer: 'terrain', value: ground, size } : null;
   const host = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? me.addresses.map((a) => `http://${a}:${location.port}`) : [location.origin];
 

@@ -106,6 +106,27 @@ export function attacks(h, srd) {
 const withBonus = (dice, m) => (m ? `${dice}${m > 0 ? '+' : ''}${m}` : dice);
 
 /** "1d8+3+2d6" becomes { dice: [[1,8],[2,6]], bonus: 3 }. Returns null when it is not a dice expression. */
+// Healing spells. more: extra dice for each slot level above the spell's own. many: how many it can reach. action: it is their one thing for the turn.
+const HEALING = {
+  'cure-wounds': { n: 2, d: 8, more: 2, many: 1, action: true }, 'healing-word': { n: 2, d: 4, more: 2, many: 1 }, 'mass-healing-word': { n: 2, d: 4, more: 1, many: 6 },
+  'prayer-of-healing': { n: 2, d: 8, more: 1, many: 5, flat: true, slow: true }, 'mass-cure-wounds': { n: 5, d: 8, more: 1, many: 6, action: true },
+};
+/** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. */
+export function heals(h, srd) {
+  const free = slots(h, srd).flatMap((n, i) => (n > h.slotsUsed[i] ? [i + 1] : []));
+  const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: free.filter((l) => l >= srd.spells[id].level) }));
+  if (h.class === 'fighter') out.push({ id: 'second-wind', name: 'Second Wind', many: 1, self: true });
+  const potion = h.gear.find((g) => g.qty > 0 && /healing potion|potions? of healing/i.test(g.name));
+  if (potion) out.push({ id: 'potion', name: 'Healing potion', many: 1, item: potion.name });
+  return out;
+}
+export function healDice(h, srd, heal, slot) {
+  if (heal.id === 'second-wind') return `1d10+${h.level}`;
+  if (heal.id === 'potion') return '2d4+2';
+  const disciple = srd.classes[h.class].features.some((f) => f.level <= h.level && f.name === 'Disciple of Life') ? 2 + slot : 0;
+  return `${heal.n + heal.more * (slot - srd.spells[heal.id].level)}d${heal.d}${signed((heal.flat ? 0 : mod(h.abilities[spellAbility(h, srd)])) + disciple)}`;
+}
+
 export function parseDice(expr) {
   const text = String(expr).replace(/\s/g, '').replace(/−/g, '-');
   if (!/^[+-]?\d+(d\d+)?([+-]\d+(d\d+)?)*$/i.test(text) || /-\d+d/i.test(text)) return null;

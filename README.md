@@ -19,7 +19,7 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 | Draw maps, or upload a picture | See the part of the map you have cleared |
 | Fog, hidden monsters, 341 ready-made monsters | Make a hero step by step, with a photo of their own drawing |
 | Ask for a roll, with your own words for success and failure | Tap the number on their real die, or let the app roll |
-| Turn order, HP, conditions, one-press damage | Hero sheet, spells, bag, notes and "Your turn!" |
+| Turn order, HP, conditions, automatic damage and healing | Hero sheet, spells, bag, notes and "Your turn!" |
 
 Bonuses are always added for you. Only type what the dice show.
 
@@ -57,7 +57,7 @@ When it is a player's turn in a fight, their screen asks **What do you want to d
 - **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
 - **I am done:** ends the turn.
 
-When a monster hits a hero, the damage comes off that hero's HP by itself and their screen says so. If the hero should take less, press **Heal** to give some back. Damage to monsters waits for you to press **Take**.
+Hits and heals count by themselves, for heroes and monsters. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind and any healing potion in the bag, and uses up the spell slot or the potion. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
 The Dungeon Master sees what they chose and what it means in the rules. The app counts movement but does not enforce it, so you have the last word. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 

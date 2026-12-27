@@ -203,6 +203,19 @@ const everyone = {
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
   },
+  heal(s, a, { srd }) {
+    const h = actingHero(s, a), heal = R.heals(h, srd).find((x) => x.id === a.heal) ?? refuse('That is not on the sheet any more.');
+    if (h.hp <= 0) refuse('You are down. A friend has to help you.');
+    if (heal.slots && !heal.slots.includes(a.slot)) refuse('You have no spell slot left for that.');
+    const who = heal.self ? [h.id] : ids(a.heroIds, s.heroes, heal.many, 'hero');
+    if (!who.length) refuse('Pick who to heal.');
+    const r = rollDice(R.healDice(h, srd, heal, a.slot), a.total);
+    for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
+    if (heal.slots) h.slotsUsed[a.slot - 1]++;
+    if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
+    if (heal.action && onTurn(s, h)) s.encounter.did ??= 'cast';
+    return { roll: log(s, { kind: 'heal', who: heroWho(h), label: heal.name, target: { name: who.map((k) => s.heroes[k].name).join(', ') }, ...r, outcome: null }).id };
+  },
   /** What a hero does with their turn, when it is not an attack. */
   turnAction(s, a) {
     const h = actingHero(s, a);
@@ -218,9 +231,9 @@ const everyone = {
     const r = rollDice(from.damage, a.total, from.crit);
     from.damageDone = true;
     const { id: roll } = log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, crit: from.crit, ...r, outcome: null, applied: [] });
-    // A hit on a hero counts at once. Monsters wait for the Dungeon Master, who knows what they shrug off.
+    // A hit counts at once. Damage that can be dodged waits for the Dungeon Master.
     const target = from.outcome === 'hit' && from.target?.tokenId, piece = target && Object.values(s.maps).map((m) => m.tokens[target]).find(Boolean);
-    if (piece?.heroId) dmOnly.applyDamage(s, { roll, target }, ctx);
+    if (piece) dmOnly.applyDamage(s, { roll, target }, ctx);
     return { roll };
   },
   answer(s, a, { srd }) {

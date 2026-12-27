@@ -44,11 +44,12 @@ Rules for you:
 - Keep it friendly and funny, fit for an 8-year-old. Use plain British English.
 - "tries" is what the hero does, in a few words, such as "listens at the door", or "only talks".
 - "roll" is the check for what the hero tries. Looking, listening, sneaking, climbing, forcing, picking a lock, calming, persuading and working something out all need one: for example, listening is Perception, looking for traps is Investigation, sneaking is Stealth, a lock is Sleight of Hand and calming an animal is Animal Handling. Use "none" only for plain talk, a question or something that cannot fail. "target" is 10 for easy, 15 for tricky or 20 for hard.
-- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.`;
+- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.
+- "answer" is what the Dungeon Master says back, in two short sentences. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
   const past = (Array.isArray(chat) ? chat : []).slice(-10).map((c) => ({ role: c?.who === 'dm' ? 'user' : 'assistant', content: text(c?.text, 400) })).filter((c) => c.content);
   return {
     players, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
-    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' } }, required: ['hero', 'says', 'tries', 'roll', 'target', 'tip'] },
+    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' }, answer: { type: 'string' } }, required: ['hero', 'says', 'tries', 'roll', 'target', 'tip', 'answer'] },
   };
 }
 
@@ -58,15 +59,15 @@ export function answer(content, players, srd) {
   try { a = JSON.parse(content); } catch { a = null; }
   const h = players.find((x) => x.name === a?.hero) ?? players[0], says = text(a?.says, 300), key = rollsFor(srd).get(a?.roll);
   if (!says) throw oops(502, 'The AI gave an answer that made no sense.');
-  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
+  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), answer: text(a.answer, 400), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
 }
 
 export async function talk(state, srd, body) {
   if (!state.practice || !state.ai?.model) throw oops(400, 'Pick an AI model first.');
-  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 300 } };
+  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 400 } };
   // The first answer is slow, because the model has to load. Some models refuse the think setting.
   const data = await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; });
   const out = answer(data.message?.content, players, srd), said = text(body.said, 1500);
   // Judging what the Dungeon Master said is left to fixed rules: small models miss plain mistakes.
-  return { ...out, how: `${said ? `${coach(said)} ` : ''}${out.how}`.trim() };
+  return { ...out, how: `${said && !body.ready ? `${coach(said)} ` : ''}${out.how}`.trim() };
 }

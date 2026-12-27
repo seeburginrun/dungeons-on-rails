@@ -71,7 +71,8 @@ To rehearse without the family, open **Settings** on the Dungeon Master screen a
 
 - In a fight, the heroes roll, move, attack, heal and end their turn by themselves. Press **Pause the players** to stop them.
 - Between fights, press **What do the players do?** One of them walks somewhere or asks you something.
-- Type what you would say to the players and press **Say it**. One of them reacts, and you get a tip on what you said.
+- The box **What do you say to them?** starts with words you can use: the scene first, then an answer to the last player. Change them, or press **Say it**. When a player needs a roll, **Say it** asks for it. Turn the lessons off to start with an empty box.
+- Say it in your own words when you can. One of them reacts, and you get a tip on what you said.
 - **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.
 - **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet.
 

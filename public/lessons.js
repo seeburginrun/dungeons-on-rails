@@ -83,3 +83,42 @@ export const LINES = {
     ['Can I open this door?', 'If it is not locked, say yes and press the door on your map. If it is locked, they can pick it or break it.', ask('skill:sleight-of-hand', 'Pick the lock', 15)],
   ],
 };
+
+/** Words the Dungeon Master can say back to a line above that needs no roll. */
+export const ANSWERS = {
+  'Who does it belong to?': 'There is a name scratched on the bottom: Old Pike. You have heard that name before, in a whisper. What do you do with it?',
+  'Is there something I can use to get past?': 'There is an old rope and a long plank in the corner. The plank creaks when you touch it. How do you use them?',
+  'Hello! What is your name?': '"I am Pog," says a small voice, and then there is a loud cough. "Have you seen my hat?" What do you say?',
+  'What do you need help with?': '"I have lost my lucky spoon," comes the whisper. "But something down there growls at night." Will you help?',
+  'I get ready, but I do not attack yet.': 'It sees you and stops. It gives a low growl, but it does not come any closer. What do you do?',
+  'I touch it. Is that a bad idea?': 'It is warm, and it hums like a sleepy bee. Then every light in the room turns blue. What do you do?',
+  'I hold up my light. What do I see?': 'You see a row of dusty barrels. One of them has a tiny door in it, with a light on inside. What do you do?',
+  'Is there another way round?': 'There is a narrow gap in the wall. It is dark, and it smells of wet dog. Do you want to try it?',
+  'I shout to see who answers.': 'Your shout echoes. Then a small, cross voice says, "Shh! You will wake it up." What do you do?',
+  'I go first. What happens?': 'The floor creaks under your boots, and something ahead goes quiet. How do you move: quickly, quietly or loudly?',
+  'Is everyone all right? I check on the others.': 'It is quiet for a moment, and you can hear everyone breathing. Who is hurt, and who is only pretending to be fine?',
+  'I hold the light up for everybody.': 'The light shows something that was hidden: small, wet footprints, going up the wall. What do you do?',
+  'Can I help with that?': 'Yes, and it goes better with two of you. You hear a click. How are you helping?',
+  'I ask if anyone here needs help.': 'A small hand goes up at the back. "My kite is stuck, and the thing in the tree is watching me." Will you help?',
+  'Is there anything to eat?': 'You find half a pie. It smells wonderful, but someone has written DO NOT EAT on it. What do you do?',
+  'What is on the ceiling?': 'You see something up there, and it is looking back at you. What do you think it is?',
+  'I draw a face on the wall.': 'It is a very good face. As you turn round, you hear a tiny voice say, "Hello." What do you do?',
+  'Does this place have a gift shop?': 'No, but you can hear a grumpy trader round the corner, counting spoons. What do you want to buy?',
+  'I name the nearest rock Gary. Can Gary come too?': 'Gary is coming too. He is cold and heavy, and a very good listener. Who is carrying him?',
+};
+
+/** What the Dungeon Master can say after a roll: when it worked, then when it did not. A miss still moves the story on. */
+export const RESULTS = {
+  'skill:perception': ['NAME hears it clearly: slow footsteps, and a key turning in a lock. They are coming this way. What do you do?', 'NAME hears something, but it is hard to tell what. It was close, though. What do you do?'],
+  'skill:investigation': ['NAME spots a thin wire, as fine as a hair. You can see where it goes. What do you do about it?', 'It looks fine to NAME. There is a very small click. What do you do?'],
+  'skill:stealth': ['NAME moves like a shadow. Nobody has noticed a sound. What do you do next?', 'NAME steps on something that crunches. A voice says, "Who is there?" What do you do?'],
+  'skill:sleight-of-hand': ['Click! NAME feels it come loose. Warm light shines through the gap. What do you do?', 'NAME hears a loud scrape, and it is still stuck. Someone may have heard that. What do you try now?'],
+  'skill:athletics': ['NAME makes it, with a bit of dust and a loud thump. You can see further from here. What do you do?', 'NAME slips and ends up with wet boots, right back at the start. What do you try now?'],
+  'skill:arcana': ['NAME knows this magic. The light in it wakes up when someone tells it a secret. What do you do?', 'NAME sees strange signs that seem to move. It is magic, but what kind? What do you do?'],
+  'skill:history': ['NAME remembers an old story. Someone hid here long ago, and left a warning in the dark. What do you do?', 'NAME remembers one thing: nobody comes here after dark. What do you do?'],
+  'skill:persuasion': ['It works. "All right," comes a warm voice, "but be quick, and touch nothing." What do you do?', '"Why should I trust you, NAME?" says a cold voice. What do you say?'],
+  'skill:insight': ['NAME sees shaking hands, and eyes that keep looking at the door. Somebody is scared. What do you do?', 'NAME sees a friendly smile, and that is all. Do you trust it?'],
+  'skill:animal-handling': ['It sniffs NAME, then sits down with a warm, happy noise. What do you do?', 'It gives a low growl and backs away from NAME. What do you do?'],
+  'ability:str': ['Crash! NAME breaks through, in a cloud of dust and noise. What do you do?', 'NAME hits it hard. It gives way at last, but the noise was enormous. What do you do?'],
+  other: ['It works! NAME makes it look easy, and you see a way forward. What do you do next?', 'It does not go to plan for NAME, and there is a loud noise. What do you do now?'],
+};

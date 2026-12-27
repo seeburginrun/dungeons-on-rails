@@ -1,6 +1,6 @@
 // The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
 import * as R from './rules.js';
-import { coach, LINES, TOPICS } from './lessons.js';
+import { ANSWERS, coach, LINES, RESULTS, TOPICS } from './lessons.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
@@ -71,13 +71,20 @@ export function nextMove(game, srd) {
 }
 
 const talkers = (game, map) => Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
-const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
+const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, answer: ANSWERS[text], ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
 /** What a player says back to the Dungeon Master, without any AI: they pick up on a word they know, or say something in their own style. */
-export function reply(game, map, said) {
+export function reply(game, map, said, ready) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
   const h = game.heroes[pick(here).heroId], known = TOPICS.filter(([word]) => word.test(said)), out = line(h, pick(known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful']));
-  return { ...out, how: `${coach(said)} ${out.how}` };
+  return { ...out, how: ready ? out.how : `${coach(said)} ${out.how}` };
+}
+/** Words for the Dungeon Master to say next: the scene first, then an answer to the last player. last is what that player said, and since is the newest roll at the time. */
+export function suggest(game, map, last) {
+  if (last?.map !== map.id) return `${map.scene?.read ?? `You have come to ${map.name}. It is quiet, and you can smell smoke.`} What do you do?`;
+  if (!last.ask) return last.answer || 'You look around. It is dusty, and you can hear something dripping close by. What do you do?';
+  const { heroIds: [id], who, key, label } = last.ask, roll = game.rolls.slice(game.rolls.findIndex((r) => r.id === last.since) + 1).find((r) => r.kind === 'check' && r.who.heroId === id && r.outcome);
+  return roll ? (RESULTS[key] ?? RESULTS.other)[roll.outcome === 'success' ? 0 : 1].replaceAll('NAME', () => who) : `Good idea, ${who}. Can you roll for it? ${label}, please.`;
 }
 /** Something a player might do between fights: explore, ask about a door, or say what comes to mind. how: a hint for answering. ask: a roll that fits. */
 export function playerIdea(game, map) {

@@ -5,8 +5,8 @@ import { act, newState, viewFor } from '../game.js';
 import { monsters } from '../monsters.js';
 
 import { answer, question } from '../ai.js';
-import { coach, LESSONS, LINES, TOPICS } from '../public/lessons.js';
-import { nextMove, playerIdea, reply, STYLES } from '../public/practice.js';
+import { ANSWERS, coach, LESSONS, LINES, RESULTS, TOPICS } from '../public/lessons.js';
+import { nextMove, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -121,4 +121,23 @@ test('players react to the Dungeon Master, and the AI never sees secrets or gets
   t.do('endPractice');
   assert.deepEqual(t.s.ai, { url: 'http://localhost:11434', model: 'gemma4:e2b' }, 'the choice outlives the practice');
   assert.ok(!('ai' in viewFor(t.s, false)));
+});
+
+test('the Dungeon Master always has something ready to say', () => {
+  for (const [text, , roll] of [...Object.values(LINES).flat(), ...TOPICS.flatMap((x) => x[1])]) assert.ok(roll ? RESULTS[roll.key] : ANSWERS[text], text);
+  for (const text of [...Object.values(ANSWERS), ...Object.values(RESULTS).flat()]) assert.ok(text.endsWith('?') && !/let the players/.test(coach(text)), text);
+  const t = table();
+  t.do('startPractice', { party: 'ready' });
+  const { map } = t.do('addMap', { name: 'Cave', cols: 12, rows: 12, fogOn: false }), m = t.s.maps[map], [hero] = Object.keys(t.s.heroes);
+  assert.match(suggest(t.s, m, null), /Cave.*What do you do\?$/);
+  assert.match(suggest(t.s, { ...m, scene: { read: 'A bell rings.' } }, { map: 'another' }), /^A bell rings\. What/);
+  assert.equal(suggest(t.s, m, { map, answer: 'Hm?' }), 'Hm?');
+  const last = { map, since: t.s.rolls.at(-1)?.id, ask: { heroIds: [hero], who: 'Bram', key: 'skill:stealth', label: 'Hide', dc: 1 } };
+  assert.match(suggest(t.s, m, last), /^Good idea, Bram\..*Hide/);
+  for (const [dc, words] of [[1, /shadow/], [40, /crunches/]]) {
+    t.do('askRoll', { heroIds: [hero], key: 'skill:stealth', label: 'Hide', dc });
+    t.do('answer', { request: t.s.requests[0].id, hero, dice: [20] });
+    assert.match(suggest(t.s, m, last), words);
+    last.since = t.s.rolls.at(-1).id;
+  }
 });

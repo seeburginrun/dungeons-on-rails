@@ -1,7 +1,7 @@
 // The hero sheet, split into the parts both screens show.
 import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act, Confirm, Face, Hp, More, NumberField, Pills, Rich, toast, uploadPicture } from './ui.js';
+import { act, Confirm, Face, Hp, More, NumberField, Pills, Rules, toast, uploadPicture } from './ui.js';
 
 const save = (h, patch) => act('updateHero', { hero: h.id, patch });
 export const heroLine = (h, srd) => `${srd.species[h.species].name} ${srd.classes[h.class].name.toLowerCase()}, level ${h.level}`;
@@ -19,7 +19,14 @@ export function PhotoButton({ label, onDone }) {
   }} /></label>`;
 }
 
+/** What this sheet shows, and the button that opens up the rest. The Dungeon Master always sees it all. */
+function usePlay(h, dm) {
+  const [all, setAll] = useState(false), own = R.PLAY[h.play] ?? R.PLAY.adult;
+  return [dm || all ? R.PLAY.adult : own, !dm && own !== R.PLAY.adult && html`<button type="button" class="btn btn--quiet" onClick=${() => setAll(!all)}>${all ? 'Show me less' : 'Show me everything'}</button>`];
+}
+
 export function HeroMain({ h, srd, dm, startRoll }) {
+  const [p, playButton] = usePlay(h, dm);
   const max = R.maxHp(h, srd), [amount, setAmount] = useState(1), cls = srd.classes[h.class], species = srd.species[h.species];
   const traits = [...species.traits, ...(species.kinds[h.kind]?.traits.filter((t) => t.level <= h.level).map((t) => t.id) ?? [])].map((k) => srd.traits[k]).filter(Boolean);
   const atks = R.attacks(h, srd);
@@ -30,22 +37,23 @@ export function HeroMain({ h, srd, dm, startRoll }) {
       <div class="row hp-row"><button type="button" class="btn" onClick=${() => act('hp', { hero: h.id, delta: -amount })}>Ouch</button>
         <div class="stepper" role="group" aria-label="How many HP"><button type="button" class="btn" aria-label="One less" onClick=${() => setAmount(Math.max(1, amount - 1))}>−</button><output>${amount}</output><button type="button" class="btn" aria-label="One more" onClick=${() => setAmount(Math.min(200, amount + 1))}>+</button></div>
         <button type="button" class="btn btn--heal" onClick=${() => act('hp', { hero: h.id, delta: amount })}>Heal</button></div>
-      <dl class="stats"><div><dt>Armour</dt><dd>${R.armorClass(h, srd)}</dd></div><div><dt>Speed</dt><dd>${species.speed} ft</dd></div><div><dt>Go first</dt><dd>${R.signed(R.mod(h.abilities.dex))}</dd></div><div><dt>Spotting</dt><dd>${10 + R.skillBonus(h, srd, 'perception')}</dd></div></dl>
-      ${h.conditions.length > 0 && html`<${More} items=${h.conditions.map((c) => srd.conditions[c])} />`}</section>
+      <dl class="stats"><div><dt>${p.brief ? 'Armour' : 'Armour Class'}</dt><dd>${R.armorClass(h, srd)}</dd></div><div><dt>Speed</dt><dd>${species.speed} ft</dd></div><div><dt>${p.brief ? 'Go first' : 'Initiative'}</dt><dd>${R.signed(R.mod(h.abilities.dex))}</dd></div><div><dt>${p.brief ? 'Spotting' : 'Passive Perception'}</dt><dd>${10 + R.skillBonus(h, srd, 'perception')}</dd></div></dl>
+      ${h.conditions.length > 0 && html`<${More} brief=${p.brief} items=${h.conditions.map((c) => ({ ...srd.conditions[c], short: R.CONDITION_HELP[c] }))} />`}</section>
     <section class="block"><h2>Attacks</h2>${atks.length === 0 && html`<p class="muted">No attacks yet. Add a weapon in Bag.</p>`}
       <div class="attacks">${atks.map((a) => html`<button type="button" class="btn attack" key=${a.id} onClick=${() => startRoll({ attack: a, hero: h })}><strong>${a.name}</strong><span>${a.save ? `${R.ABILITIES[a.save]} save ${a.dc}` : `${R.signed(a.bonus)} to hit`}</span><span>${a.dice} ${a.type.toLowerCase()}</span></button>`)}</div></section>
     <section class="block"><h2>Abilities</h2><p class="muted">Tap one to roll it.</p>
-      <div class="abilities">${Object.entries(R.ABILITIES).map(([k, name]) => html`<button type="button" class="btn ability" key=${k} onClick=${() => startRoll({ check: `ability:${k}`, label: name, hero: h })}><span>${name}</span><strong>${R.signed(R.mod(h.abilities[k]))}</strong><span class="muted">score ${h.abilities[k]}</span></button>`)}</div></section>
-    <section class="block"><h2>Skills</h2><ul class="skills">${Object.entries(srd.skills).map(([k, s]) => html`<li key=${k}><button type="button" class=${`skill ${h.skills.includes(k) || h.expertise.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `skill:${k}`, label: s.name, hero: h })}><span>${s.name}${h.expertise.includes(k) ? ' (expert)' : h.skills.includes(k) ? ' (trained)' : ''}</span><strong>${R.signed(R.skillBonus(h, srd, k))}</strong></button></li>`)}</ul></section>
-    <section class="block"><h2>Saves</h2><ul class="skills">${Object.entries(R.ABILITIES).map(([k, name]) => html`<li key=${k}><button type="button" class=${`skill ${cls.saves.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `save:${k}`, label: `${name} save`, hero: h })}><span>${name}${cls.saves.includes(k) ? ' (trained)' : ''}</span><strong>${R.signed(R.saveBonus(h, srd, k))}</strong></button></li>`)}</ul></section>
-    <section class="block"><h2>Special powers</h2><${More} items=${[...cls.features.filter((f) => f.level <= h.level), ...traits, srd.feats[srd.backgrounds[h.background].feat]].filter(Boolean)} /></section>
-    ${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
+      <div class="abilities">${Object.entries(R.ABILITIES).map(([k, name]) => html`<button type="button" class="btn ability" key=${k} onClick=${() => startRoll({ check: `ability:${k}`, label: name, hero: h })}><span>${name}</span><strong>${R.signed(R.mod(h.abilities[k]))}</strong>${!p.few && html`<span class="muted">score ${h.abilities[k]}</span>`}${p.help && html`<span class="muted">${R.ABILITY_HELP[k]}</span>`}</button>`)}</div></section>
+    <section class="block"><h2>${p.few ? 'What you are good at' : 'Skills'}</h2><ul class="skills">${Object.entries(srd.skills).filter(([k]) => !p.few || h.skills.includes(k) || h.expertise.includes(k)).map(([k, s]) => html`<li key=${k}><button type="button" class=${`skill ${h.skills.includes(k) || h.expertise.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `skill:${k}`, label: s.name, hero: h })}><span>${s.name}${p.few ? '' : h.expertise.includes(k) ? ' (expert)' : h.skills.includes(k) ? ' (trained)' : ''}${p.help && html`<span class="skill-help">${p.brief ? R.SKILL_HELP[k] : s.text}</span>`}</span><strong>${R.signed(R.skillBonus(h, srd, k))}</strong></button></li>`)}</ul></section>
+    ${!p.few && html`<section class="block"><h2>Saves</h2>${p.help && html`<p class="muted">For dodging, resisting and holding on when something happens to you.</p>`}<ul class="skills">${Object.entries(R.ABILITIES).map(([k, name]) => html`<li key=${k}><button type="button" class=${`skill ${cls.saves.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `save:${k}`, label: `${name} save`, hero: h })}><span>${name}${cls.saves.includes(k) ? ' (trained)' : ''}</span><strong>${R.signed(R.saveBonus(h, srd, k))}</strong></button></li>`)}</ul></section>`}
+    <section class="block"><h2>Special powers</h2><${More} brief=${p.brief} items=${[...cls.features.filter((f) => f.level <= h.level), ...traits, srd.feats[srd.backgrounds[h.background].feat]].filter(Boolean)} /></section>
+    ${playButton}${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
 }
 
 function DmEdits({ h, srd }) {
   const [gone, setGone] = useState(false);
   const cycle = (k) => (h.expertise.includes(k) ? save(h, { expertise: h.expertise.filter((x) => x !== k), skills: h.skills.filter((x) => x !== k) }) : h.skills.includes(k) ? save(h, { expertise: [...h.expertise, k] }) : save(h, { skills: [...h.skills, k] }));
   return html`<section class="block"><h2>Dungeon Master changes</h2>
+    <${Pills} label="Play level: how much their screen shows" options=${Object.entries(R.PLAY).map(([k, p]) => [k, p.name])} value=${h.play ?? 'adult'} onPick=${(play) => save(h, { play })} /><p class="muted">${(R.PLAY[h.play] ?? R.PLAY.adult).about}. The hero stays the same.</p>
     <div class="row"><${NumberField} label="Level" min=${1} max=${20} value=${h.level} onSave=${(level) => save(h, { level })} /><${NumberField} label="Extra armour" min=${-10} max=${20} value=${h.acBonus} onSave=${(acBonus) => save(h, { acBonus })} /><${NumberField} label="Extra max HP" min=${-200} max=${500} value=${h.hpBonus} onSave=${(hpBonus) => save(h, { hpBonus })} /><${NumberField} label="Temporary HP" max=${500} value=${h.tempHp} onSave=${(tempHp) => save(h, { tempHp })} /></div>
     <div class="row">${Object.entries(R.ABILITIES).map(([k, name]) => html`<${NumberField} key=${k} label=${name} min=${1} max=${30} value=${h.abilities[k]} onSave=${(n) => save(h, { abilities: { ...h.abilities, [k]: n } })} />`)}</div>
     <fieldset class="pills"><legend>Conditions</legend>${Object.entries(srd.conditions).map(([k, c]) => html`<button type="button" class="pill" key=${k} aria-pressed=${h.conditions.includes(k)} onClick=${() => save(h, { conditions: toggle(h.conditions, k) })}>${c.name}</button>`)}</fieldset>
@@ -55,25 +63,26 @@ function DmEdits({ h, srd }) {
 }
 export const toggle = (list, k) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
 
-export function SpellPicker({ cls, srd, level, chosen, onToggle, max }) {
+export function SpellPicker({ cls, srd, level, chosen, onToggle, max, brief }) {
   const options = Object.entries(srd.spells).filter(([, s]) => s.level === level && s.classes.includes(cls)).sort((a, b) => a[1].name.localeCompare(b[1].name));
   const n = options.filter(([k]) => chosen.includes(k)).length;
-  return html`<ul class="spell-list">${options.map(([k, s]) => html`<li key=${k}><details><summary>${s.name}</summary><${SpellText} s=${s} /></details><button type="button" class="pill" aria-pressed=${chosen.includes(k)} aria-label=${`${chosen.includes(k) ? 'Remove' : 'Learn'} ${s.name}`} disabled=${max != null && n >= max && !chosen.includes(k)} onClick=${() => onToggle(k)}>${chosen.includes(k) ? 'Learned' : 'Learn'}</button></li>`)}</ul>`;
+  return html`<ul class="spell-list">${options.map(([k, s]) => html`<li key=${k}><details><summary>${s.name}</summary><${SpellText} s=${s} brief=${brief} /></details><button type="button" class="pill" aria-pressed=${chosen.includes(k)} aria-label=${`${chosen.includes(k) ? 'Remove' : 'Learn'} ${s.name}`} disabled=${max != null && n >= max && !chosen.includes(k)} onClick=${() => onToggle(k)}>${chosen.includes(k) ? 'Learned' : 'Learn'}</button></li>`)}</ul>`;
 }
-const SpellText = ({ s }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}</p><${Rich} text=${s.text} />`;
+const SpellText = ({ s, brief }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}</p><${Rules} text=${s.text} brief=${brief} />`;
 
-export function HeroMagic({ h, srd }) {
+export function HeroMagic({ h, srd, dm }) {
+  const [p, playButton] = usePlay(h, dm);
   const cls = srd.classes[h.class], now = cls.levels[h.level - 1], slots = R.slots(h, srd), top = slots.findLastIndex((n) => n > 0) + 1;
   const [adding, setAdding] = useState(null), known = h.spells.filter((k) => srd.spells[k]), at = (l) => known.filter((k) => srd.spells[k].level === l);
   const count = known.filter((k) => srd.spells[k].level > 0).length;
   const levels = [...(now.cantrips ? [0] : []), ...Array.from({ length: top }, (_, i) => i + 1)];
   return html`<div class="sheet"><section class="block"><h1>Magic</h1>
-      <p>To beat your spells, baddies need ${R.spellDc(h, srd)} or more on a save. You add ${R.signed(R.spellAttack(h, srd))} to spell attacks.</p>
+      <p>${p.brief ? `To beat your spells, baddies need ${R.spellDc(h, srd)} or more on a save. You add ${R.signed(R.spellAttack(h, srd))} to spell attacks.` : `Spell save DC ${R.spellDc(h, srd)}, spell attack ${R.signed(R.spellAttack(h, srd))}.`}</p>
       <p class="muted">You can know ${now.cantrips} cantrips (you have ${at(0).length}) and have ${now.prepared} spells ready (you have ${count}).</p></section>
     ${levels.map((l) => html`<section class="block" key=${l}><div class="row row--between"><h2>${l === 0 ? 'Cantrips: use them any time' : `Level ${l} spells`}</h2><button type="button" class="btn" onClick=${() => setAdding(adding === l ? null : l)}>${adding === l ? 'Finished' : 'Choose spells'}</button></div>
       ${l > 0 && slots[l - 1] > 0 && html`<div class="slots" role="group" aria-label=${`Level ${l} spell slots`}>${Array.from({ length: slots[l - 1] }, (_, i) => { const used = i < h.slotsUsed[l - 1]; return html`<button type="button" class="slot" key=${i} aria-pressed=${used} onClick=${() => save(h, { slotsUsed: h.slotsUsed.map((n, j) => (j === l - 1 ? n + (used ? -1 : 1) : n)) })}>${used ? 'Used' : 'Ready'}</button>`; })}</div>`}
-      ${adding === l ? html`<${SpellPicker} cls=${h.class} srd=${srd} level=${l} chosen=${h.spells} onToggle=${(k) => save(h, { spells: toggle(h.spells, k) })} />`
-        : at(l).length ? html`<div class="more">${at(l).map((k) => html`<details key=${k}><summary>${srd.spells[k].name}</summary><${SpellText} s=${srd.spells[k]} /></details>`)}</div>` : html`<p class="muted">Nothing here yet.</p>`}</section>`)}</div>`;
+      ${adding === l ? html`<${SpellPicker} cls=${h.class} srd=${srd} brief=${p.brief} level=${l} chosen=${h.spells} onToggle=${(k) => save(h, { spells: toggle(h.spells, k) })} />`
+        : at(l).length ? html`<div class="more">${at(l).map((k) => html`<details key=${k}><summary>${srd.spells[k].name}</summary><${SpellText} s=${srd.spells[k]} brief=${p.brief} /></details>`)}</div>` : html`<p class="muted">Nothing here yet.</p>`}</section>`)}${playButton}</div>`;
 }
 
 export function HeroBag({ h, srd }) {

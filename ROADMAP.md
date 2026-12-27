@@ -1,8 +1,8 @@
 # Roadmap
 
-Ideas agreed or under discussion. Nothing here is built yet.
+Ideas agreed or under discussion. Only section 1 is built.
 
-## 1. Play levels, from age 8 to adult
+## 1. Play levels, from age 8 to adult (built)
 
 - Levels: 8+, 11+, 14+ and Adult. Set for each hero, so brothers and sisters can differ.
 - A level changes what the screen shows and explains, not what is stored. The full sheet always exists, so the level can change mid-campaign with nothing lost.
@@ -40,4 +40,3 @@ Ideas agreed or under discussion. Nothing here is built yet.
 ## Open questions
 
 - Which edition of the 5e rules does the family own: 2014 or 2024?
-- Is the play level set for each hero, or once for the whole table?

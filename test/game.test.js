@@ -164,6 +164,32 @@ test('levelling up adds the new HP, temporary HP soaks first', () => {
   assert.deepEqual([t.s.heroes[h].hp, t.s.heroes[h].tempHp], [11, 0]);
 });
 
+test('play level changes the screen, not the hero, and only the Dungeon Master can change it', () => {
+  const t = table(), h = t.kid('createHero', hero({ play: '8' })).hero, before = t.s.heroes[h];
+  assert.equal(before.play, '8');
+  assert.throws(() => t.kid('updateHero', { hero: h, patch: { play: 'adult' } }), /Only the Dungeon Master/);
+  assert.throws(() => t.dm('updateHero', { hero: h, patch: { play: '9' } }), /from the list/);
+  t.dm('updateHero', { hero: h, patch: { play: 'adult' } });
+  assert.deepEqual(t.s.heroes[h], { ...before, play: 'adult' });
+});
+
+test('the picks made for young players are allowed for every class', () => {
+  for (const [id, cls] of Object.entries(srd.classes)) for (const [bgId, bg] of Object.entries(srd.backgrounds)) {
+    const abilities = Object.fromEntries(Object.keys(R.ABILITIES).map((k, i) => [k, R.READY_SCORES[id][i]])), spells = R.READY_SPELLS[id] ?? [], skills = R.readySkills(cls, bg, abilities, srd);
+    assert.equal(skills.length, cls.skills.choose);
+    assert.deepEqual([0, 1].map((l) => spells.filter((k) => srd.spells[k].level === l).length), [cls.levels[0].cantrips, cls.levels[0].prepared], id);
+    table().kid('createHero', hero({ class: id, background: bgId, abilities, skills, spells }));
+  }
+  assert.deepEqual(Object.keys(R.SKILL_HELP).sort(), Object.keys(srd.skills).sort());
+  assert.deepEqual(Object.keys(R.CONDITION_HELP).sort(), Object.keys(srd.conditions).sort());
+});
+
+test('fight difficulty follows the rules table', () => {
+  const words = [1, 2, 3, 4, 5].map((n) => R.fightLevel([1, 1], Array(n).fill(0.25)).word);
+  assert.deepEqual(words, ['Easy', 'Easy', 'Medium', 'Hard', 'Too hard']);
+  for (const m of Object.values(monsters)) assert.ok(R.fightLevel([1], [m.cr]).xp > 0, m.name);
+});
+
 test('junk input is refused, not stored', () => {
   const { t, h, map } = fight(), before = JSON.stringify(t.s);
   const bad = [['hp', { hero: h, delta: 'x' }], ['hp', { hero: '__proto__', delta: 1 }], ['updateHero', { hero: h, patch: { portrait: '../state.json' } }], ['updateHero', { hero: h, patch: { gear: [{}] } }], ['dice', { hero: h, dice: '999999d6' }], ['constructor', {}], ['createHero', hero({ class: 'toString' })]];

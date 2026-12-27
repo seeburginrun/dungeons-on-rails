@@ -23,6 +23,12 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 
 Bonuses are always added for you. Only type what the dice show.
 
+## Play levels
+
+Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains, never the hero, so you can change it at any time from the hero's sheet on the Dungeon Master screen. Monsters and items are the full versions at every level.
+
+Before a fight, the **Table** tab shows how hard it is for the heroes on the map.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.

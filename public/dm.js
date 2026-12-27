@@ -79,9 +79,17 @@ function Picked({ token: t, game, srd, list, startRoll, openHero, onClose }) {
       ${fighting && html`<button type="button" class="btn" onClick=${() => act('joinEncounter', { token: t.id })}>Join the fight</button>`}<button type="button" class="btn" onClick=${() => { act('removeToken', { token: t.id }); onClose(); }}>Take off map</button></div></section>`;
 }
 
-function Fight({ game, map, find, setPicked }) {
+function HowHard({ game, map, list }) {
+  const tokens = Object.values(map?.tokens ?? {}), foes = tokens.filter((t) => !t.heroId && t.hp > 0), rated = foes.filter((t) => list?.[t.monster]);
+  const here = tokens.filter((t) => t.heroId).map((t) => game.heroes[t.heroId]), party = here.length ? here : Object.values(game.heroes), own = foes.length - rated.length;
+  if (!list || !foes.length || !party.length) return null;
+  const f = R.fightLevel(party.map((h) => h.level), rated.map((t) => list[t.monster].cr)), ASIDE = { Easy: 'A scary moment or two. The heroes should win.', Medium: 'It could go badly without healing.', Hard: 'A hero could die. They need good tactics.', 'Too hard': 'This is past the top of the rules. Take some monsters away.' };
+  return html`<div role="status">${rated.length > 0 && html`<p><strong>${f.word} for ${party.length === 1 ? party[0].name : `these ${party.length} heroes`}.</strong> ${ASIDE[f.word]}</p><p class="muted">${f.xp} XP of monsters. Hard stops at ${f.high}.</p>`}${own > 0 && html`<p class="muted">${own === 1 ? 'One monster you made is' : `${own} monsters you made are`} not counted.</p>`}</div>`;
+}
+
+function Fight({ game, map, list, find, setPicked }) {
   const e = game.encounter;
-  if (!e) return html`<section class="block"><h2>Fight</h2><p class="muted">Monsters roll for themselves. The kids get asked to roll.</p><button type="button" class="btn" disabled=${!map} onClick=${() => act('startEncounter', { map: map.id })}>Start a fight on this map</button></section>`;
+  if (!e) return html`<section class="block"><h2>Fight</h2><p class="muted">Monsters roll for themselves. The kids get asked to roll.</p><${HowHard} game=${game} map=${map} list=${list} /><button type="button" class="btn" disabled=${!map} onClick=${() => act('startEncounter', { map: map.id })}>Start a fight on this map</button></section>`;
   return html`<section class="block"><div class="row row--between"><h2>Round ${e.round}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('endEncounter')}>End fight</button></div>
     <ol class="order">${e.order.map((o) => { const t = find(o.tokenId), h = game.heroes[t.heroId]; return html`<li key=${o.tokenId} aria-current=${e.turn === o.tokenId ? 'step' : null}><${Face} who=${h ?? t} size="face--s" /><button type="button" class="linky" onClick=${() => setPicked(t.id)}>${h?.name ?? t.name}${(h?.hp ?? t.hp) <= 0 ? ' (down)' : ''}</button><input type="number" name=${`init-${t.id}`} autocomplete="off" aria-label=${`Initiative for ${h?.name ?? t.name}`} placeholder="Roll" value=${o.init ?? ''} onChange=${(ev) => ev.target.value !== '' && act('setInitiative', { token: t.id, init: Number(ev.target.value) })} /></li>`; })}</ol>
     <button type="button" class="btn btn--next" onClick=${() => act('endTurn')}>${e.turn ? 'Next turn' : 'Begin the first turn'}</button></section>`;
@@ -129,12 +137,12 @@ function App({ srd, me }) {
     <aside class="side" aria-label="Table">
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table'], ['party', 'Party'], ['monsters', 'Monsters'], ['notes', 'Notes']].map(([k, n]) => html`<button type="button" key=${k} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`<${Fight} game=${game} map=${map} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
       ${tab === 'party' && html`<section class="block"><h2>Join from a tablet or phone</h2>${host.map((a) => html`<p class="address" key=${a}>${a}</p>`)}<p class="muted">${host.length > 1 ? 'This computer has several addresses. Try them in Safari on the same Wi-Fi until one opens.' : 'Open it in Safari on the same Wi-Fi.'}</p></section>
-        <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></li>`)}</ul>`}
+        <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, plays at ${(R.PLAY[h.play] ?? R.PLAY.adult).name}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></li>`)}</ul>`}
       ${tab === 'monsters' && html`<${Monsters} list=${list} map=${map} centre=${centre} />`}
       ${tab === 'notes' && html`<label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
@@ -145,7 +153,7 @@ function App({ srd, me }) {
     ${dialog?.kind === 'settings' && html`<${Dialog} title="Settings" onClose=${close}><div class="stack"><label class="field"><span>Adventure name</span><input name="adventure" autocomplete="off" maxlength="40" value=${game.name} onChange=${(e) => act('settings', { name: e.target.value })} /></label>
       <label class="check"><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
     ${hero && html`<${Dialog} title=${hero.name} wide onClose=${close}><${Pills} label="Page" options=${[['main', 'Hero'], ...(R.spellAbility(hero, srd) ? [['magic', 'Magic']] : []), ['bag', 'Bag']]} value=${dialog.part} onPick=${(part) => setDialog({ ...dialog, part })} />
-      ${dialog.part === 'main' ? html`<${HeroMain} h=${hero} srd=${srd} dm startRoll=${startRoll} />` : dialog.part === 'magic' ? html`<${HeroMagic} h=${hero} srd=${srd} />` : html`<${HeroBag} h=${hero} srd=${srd} />`}</${Dialog}>`}
+      ${dialog.part === 'main' ? html`<${HeroMain} h=${hero} srd=${srd} dm startRoll=${startRoll} />` : dialog.part === 'magic' ? html`<${HeroMagic} h=${hero} srd=${srd} dm />` : html`<${HeroBag} h=${hero} srd=${srd} />`}</${Dialog}>`}
     ${flow && html`<${RollFlow} flow=${flow} onClose=${() => setFlow(null)} />`}</div>`;
 }
 

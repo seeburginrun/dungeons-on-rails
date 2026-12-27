@@ -120,7 +120,7 @@ const everyone = {
     const spells = ids(a.spells ?? [], srd.spells, 40, 'spell');
     if (!spells.every((k) => srd.spells[k].classes.includes(a.class))) refuse('Pick spells your class can learn.');
     const h = {
-      id: id(), name: name(a.name), player: str(a.player ?? '', 40, 'name'), species: a.species, kind: kinds.length ? oneOf(a.kind, kinds, 'kind') : null, class: a.class, background: a.background, level: 1,
+      id: id(), name: name(a.name), player: str(a.player ?? '', 40, 'name'), species: a.species, kind: kinds.length ? oneOf(a.kind, kinds, 'kind') : null, class: a.class, background: a.background, level: 1, play: oneOf(a.play ?? 'adult', Object.keys(R.PLAY), 'play level'),
       abilities: R.boostAbilities(abilities, bg), skills: [...new Set([...picked, ...bg.skills])], expertise: [], colour: oneOf(a.colour, R.COLOURS, 'colour'), portrait: file(a.portrait ?? null),
       hp: 1, tempHp: 0, hpBonus: 0, acBonus: 0, slotsUsed: Array(9).fill(0), conditions: [], notes: '',
       weapons: [...new Set([...cls.kit.weapons, ...bg.kit.weapons])], armor: cls.kit.armor, shield: cls.kit.shield, spells,
@@ -140,7 +140,7 @@ const everyone = {
       slotsUsed: (v) => (Array.isArray(v) && v.length === 9 ? v.map((n, i) => int(n, 0, R.slots(h, srd)[i])) : refuse('Those spell slots do not add up.')),
     };
     const dmFields = {
-      level: (v) => int(v, 1, 20, 'level'), acBonus: (v) => int(v, -10, 20), hpBonus: (v) => int(v, -200, 500),
+      play: (v) => oneOf(v, Object.keys(R.PLAY), 'play level'), level: (v) => int(v, 1, 20, 'level'), acBonus: (v) => int(v, -10, 20), hpBonus: (v) => int(v, -200, 500),
       skills: (v) => ids(v, srd.skills, 18, 'skill'), expertise: (v) => ids(v, srd.skills, 18, 'skill'), conditions: (v) => ids(v, srd.conditions, 15, 'condition'),
       abilities: (v) => Object.fromEntries(Object.keys(R.ABILITIES).map((k) => [k, int(v?.[k], 1, 30, 'score')])),
     };

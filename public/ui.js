@@ -83,7 +83,17 @@ export function Confirm({ title, text, action, onYes, onClose }) {
 }
 
 export const Rich = ({ text }) => html`<div class="rich">${text.split('\n').filter((l) => l.trim()).map((line) => html`<p>${line.split('**').map((part, i) => (i % 2 ? html`<strong>${part}</strong>` : part))}</p>`)}</div>`;
-export const More = ({ items }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rich} text=${f.text} /></details>`)}</div>`;
+/** The opening sentences of a rule, enough to say what it does. */
+const opening = (text) => {
+  let out = '';
+  for (const s of text.split(/\n| • /)[0].split(/(?<=[.!?])\s+/)) if (out.length < 125) out += `${out && ' '}${s}`;
+  return out;
+};
+export function Rules({ text, short, brief }) {
+  const start = brief ? short ?? opening(text) : text;
+  return html`<${Rich} text=${start} />${start !== text && html`<details class="rest"><summary>Read the full rule</summary><${Rich} text=${text} /></details>`}`;
+}
+export const More = ({ items, brief }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rules} text=${f.text} short=${f.short} brief=${brief} /></details>`)}</div>`;
 
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${size}`} aria-hidden="true">
   ${who.portrait ? html`<img src=${`/uploads/${who.portrait}`} alt="" width="96" height="96" />` : [...who.name][0]}</span>`;
@@ -100,6 +110,7 @@ export function NumberField({ label, value, onSave, min = 0, max = 999999 }) {
 export const Pills = ({ label, options, value, onPick }) => html`<fieldset class="pills"><legend>${label}</legend>
   ${options.map(([v, text]) => html`<button type="button" class="pill" key=${v} aria-pressed=${v === value} onClick=${() => onPick(v)}>${text}</button>`)}</fieldset>`;
 const ADV = [['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']];
+const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the higher'], ['disadvantage', 'Two dice, keep the lower']];
 
 export const outcomeText = (r) => {
   if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? 'Miss' : 'Tell the Dungeon Master your number';
@@ -135,7 +146,7 @@ function D20Board({ adv, onRoll, busy }) {
 export function RollFlow({ flow, onClose }) {
   const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
   const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(''), [sum, setSum] = useState('');
-  const hero = flow.hero, atk = flow.attack;
+  const hero = flow.hero, atk = flow.attack, brief = R.PLAY[hero?.play]?.brief;
   const run = async (type, data) => {
     setBusy(true);
     const out = await act(type, { hero: hero?.id, ...data });
@@ -166,8 +177,8 @@ export function RollFlow({ flow, onClose }) {
       ${atk && flow.targets.length > 0 && html`<label class="field"><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
-        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${ADV} value=${adv} onPick=${setAdv} />`}
-          ${flow.request && adv !== 'normal' && html`<p class="ask">You have ${adv}.</p>`}
+        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />`}
+          ${flow.request && adv !== 'normal' && html`<p class="ask">${brief ? `Your ${adv === 'advantage' ? 'higher' : 'lower'} die counts.` : `You have ${adv}.`}</p>`}
           <${D20Board} adv=${adv} busy=${busy} onRoll=${(dice) => (atk ? attack(dice) : flow.request ? run('answer', { request: flow.request.id, dice }) : run('check', { key: flow.check, adv, dice }))} />`}`;
   }
   return html`<${Dialog} title=${hero && !flow.request ? title : `${hero ? `${hero.name}: ` : ''}${title}`} onClose=${onClose}>${body}</${Dialog}>`;

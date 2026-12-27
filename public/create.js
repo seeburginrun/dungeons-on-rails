@@ -10,36 +10,40 @@ const Cards = ({ options, value, onPick, blurbs }) => html`<div class="cards">${
 
 export function CreateHero({ srd, onDone, onCancel }) {
   const [step, setStep] = useState(0), [busy, setBusy] = useState(false);
-  const [d, setD] = useState({ name: '', player: '', colour: 'red', portrait: null, species: null, kind: null, class: null, background: null, own: false, scores: null, skills: [], spells: [] });
+  const [d, setD] = useState({ play: '11', name: '', player: '', colour: 'red', portrait: null, species: null, kind: null, class: null, background: null, own: false, scores: null, skills: [], spells: [] });
   const set = (patch) => setD((old) => ({ ...old, ...patch }));
   const cls = srd.classes[d.class], species = srd.species[d.species], bg = srd.backgrounds[d.background], start = cls?.levels[0];
   const kinds = Object.entries(species?.kinds ?? {});
   const ready = cls && Object.fromEntries(Object.keys(R.ABILITIES).map((k, i) => [k, R.READY_SCORES[d.class][i]]));
-  const scores = d.own ? d.scores : ready;
+  const play = R.PLAY[d.play], scores = d.own && !play.few ? d.scores : ready;
   const cantrips = d.spells.filter((k) => srd.spells[k].level === 0).length, spells = d.spells.length - cantrips;
   const skillPool = cls?.skills.from.filter((k) => !bg?.skills.includes(k)) ?? [];
   const need = Math.min(cls?.skills.choose ?? 0, skillPool.length);
+
+  const pickSkills = () => R.readySkills(cls, bg, scores, srd), pickSpells = () => R.READY_SPELLS[d.class] ?? [];
 
   const steps = [
     { title: 'Who is your hero?', ok: () => (d.name.trim() ? null : 'Give your hero a name.'), body: () => html`<div class="who"><${Face} who=${{ name: d.name || '?', colour: d.colour, portrait: d.portrait }} size="face--xl" /><div class="stack">
         <label class="field"><span>Hero name</span><input name="hero-name" autocomplete="off" maxlength="40" value=${d.name} onInput=${(e) => set({ name: e.target.value })} /></label>
         <label class="field"><span>Your name</span><input name="player-name" autocomplete="off" maxlength="40" value=${d.player} onInput=${(e) => set({ player: e.target.value })} /></label>
         <${PhotoButton} label=${d.portrait ? 'Change the picture' : 'Add a drawing or photo'} onDone=${(portrait) => set({ portrait })} /></div></div>
+        <fieldset class="pills"><legend>How much do you want to see?</legend>${Object.entries(R.PLAY).map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.play === k} onClick=${() => set({ play: k })}>${o.name}</button>`)}</fieldset><p class="muted">${play.about}. The Dungeon Master can change this later.</p>
         <fieldset class="pills"><legend>Colour</legend>${R.COLOURS.map((c) => html`<button type="button" class=${`swatch face--${c}`} key=${c} aria-pressed=${d.colour === c} onClick=${() => set({ colour: c })}>${c}</button>`)}</fieldset>` },
     { title: 'What are you?', ok: () => (!d.species ? 'Pick one.' : kinds.length && !d.kind ? 'Pick which kind.' : null), body: () => html`<${Cards} options=${srd.species} value=${d.species} blurbs=${R.SPECIES_BLURB} onPick=${(k) => set({ species: k, kind: null })} />
         ${kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}` },
     { title: 'What do you do best?', ok: () => (d.class ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.classes} value=${d.class} blurbs=${R.CLASS_BLURB} onPick=${(k) => set({ class: k, skills: [], spells: [], own: false })} />` },
     { title: 'What did you do before?', ok: () => (d.background ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.backgrounds} value=${d.background} blurbs=${R.BACKGROUND_BLURB} onPick=${(k) => set({ background: k, skills: [] })} />` },
-    { title: 'How strong, quick and clever?', ok: () => (Object.values(scores).every((n) => Number.isInteger(n) && n >= 3 && n <= 18) ? null : 'Each score goes from 3 to 18.'), body: () => {
+    // At 8+ the game fills in good scores, skills and spells.
+    ...(play.few ? [] : [{ title: 'How strong, quick and clever?', ok: () => (Object.values(scores).every((n) => Number.isInteger(n) && n >= 3 && n <= 18) ? null : 'Each score goes from 3 to 18.'), body: () => {
       const final = R.boostAbilities(scores, bg);
       return html`<fieldset class="pills"><legend>Your scores</legend><button type="button" class="pill" aria-pressed=${!d.own} onClick=${() => set({ own: false })}>Good ones for a ${cls.name.toLowerCase()}</button><button type="button" class="pill" aria-pressed=${d.own} onClick=${() => set({ own: true, scores: d.scores ?? ready })}>I will roll my own</button></fieldset>
         ${d.own && html`<p>For each one, roll four d6 and add up the best three.</p><button type="button" class="btn" onClick=${() => set({ scores: Object.fromEntries(Object.keys(R.ABILITIES).map((k) => [k, fourDice()])) })}>Roll them all for me</button>`}
         <div class="scores">${Object.entries(R.ABILITIES).map(([k, name]) => html`<div class="score" key=${k}><label class="field"><span>${name}</span>${d.own ? html`<input type="number" inputmode="numeric" name=${k} autocomplete="off" min="3" max="18" value=${scores[k]} onInput=${(e) => set({ scores: { ...scores, [k]: e.target.value === '' ? null : Number(e.target.value) } })} />` : html`<output>${scores[k]}</output>`}</label><p class="muted">${R.ABILITY_HELP[k]}${final[k] > scores[k] ? `. Being a ${bg.name.toLowerCase()} makes it ${final[k]}` : ''}</p></div>`)}</div>`;
     } },
-    { title: `Pick ${need} skills`, ok: () => (d.skills.length === need ? null : `Pick ${need}. You have ${d.skills.length}.`), body: () => html`<p>You already know ${bg.skills.map((k) => srd.skills[k].name).join(' and ')}.</p><div class="cards">${skillPool.map((k) => html`<button type="button" class="card" key=${k} aria-pressed=${d.skills.includes(k)} disabled=${d.skills.length >= need && !d.skills.includes(k)} onClick=${() => set({ skills: toggle(d.skills, k) })}><strong>${srd.skills[k].name}</strong><span>${srd.skills[k].text}</span></button>`)}</div>` },
-    ...(start && (start.cantrips || start.prepared) ? [{ title: 'Choose your magic', ok: () => null, body: () => html`<p>Tap a name to read about it. You can change these later.</p>
-        ${start.cantrips > 0 && html`<h2>Cantrips: ${cantrips} of ${start.cantrips}</h2><${SpellPicker} cls=${d.class} srd=${srd} level=${0} chosen=${d.spells} max=${start.cantrips} onToggle=${(k) => set({ spells: toggle(d.spells, k) })} />`}
-        ${start.prepared > 0 && html`<h2>Level 1 spells: ${spells} of ${start.prepared}</h2><${SpellPicker} cls=${d.class} srd=${srd} level=${1} chosen=${d.spells} max=${start.prepared} onToggle=${(k) => set({ spells: toggle(d.spells, k) })} />`}` }] : []),
+    { title: `Pick ${need} skills`, ok: () => (d.skills.length === need ? null : `Pick ${need}. You have ${d.skills.length}.`), body: () => html`<p>You already know ${bg.skills.map((k) => srd.skills[k].name).join(' and ')}.</p><button type="button" class="btn" onClick=${() => set({ skills: pickSkills() })}>Pick good ones for me</button><div class="cards">${skillPool.map((k) => html`<button type="button" class="card" key=${k} aria-pressed=${d.skills.includes(k)} disabled=${d.skills.length >= need && !d.skills.includes(k)} onClick=${() => set({ skills: toggle(d.skills, k) })}><strong>${srd.skills[k].name}</strong><span>${srd.skills[k].text}</span></button>`)}</div>` },
+    ...(start && (start.cantrips || start.prepared) ? [{ title: 'Choose your magic', ok: () => null, body: () => html`<p>Tap a name to read about it. You can change these later.</p><button type="button" class="btn" onClick=${() => set({ spells: pickSpells() })}>Pick good ones for me</button>
+        ${start.cantrips > 0 && html`<h2>Cantrips: ${cantrips} of ${start.cantrips}</h2><${SpellPicker} cls=${d.class} srd=${srd} brief=${play.brief} level=${0} chosen=${d.spells} max=${start.cantrips} onToggle=${(k) => set({ spells: toggle(d.spells, k) })} />`}
+        ${start.prepared > 0 && html`<h2>Level 1 spells: ${spells} of ${start.prepared}</h2><${SpellPicker} cls=${d.class} srd=${srd} brief=${play.brief} level=${1} chosen=${d.spells} max=${start.prepared} onToggle=${(k) => set({ spells: toggle(d.spells, k) })} />`}` }] : [])]),
   ];
   const now = steps[step], last = step === steps.length - 1;
   const next = async () => {
@@ -47,10 +51,10 @@ export function CreateHero({ srd, onDone, onCancel }) {
     if (problem) return toast(problem);
     if (!last) { setStep(step + 1); scrollTo(0, 0); return; }
     setBusy(true);
-    const out = await act('createHero', { name: d.name, player: d.player, colour: d.colour, portrait: d.portrait, species: d.species, kind: d.kind, class: d.class, background: d.background, abilities: scores, skills: d.skills, spells: d.spells });
+    const out = await act('createHero', { play: d.play, name: d.name, player: d.player, colour: d.colour, portrait: d.portrait, species: d.species, kind: d.kind, class: d.class, background: d.background, abilities: scores, skills: play.few ? pickSkills() : d.skills, spells: play.few ? pickSpells() : d.spells });
     setBusy(false);
     if (out) onDone(out.hero);
   };
-  return html`<main class="page"><p class="muted">Step ${step + 1} of ${cls ? steps.length : 6}</p><h1>${now.title}</h1>${now.body()}
+  return html`<main class="page"><p class="muted">Step ${step + 1} of ${cls || play.few ? steps.length : 6}</p><h1>${now.title}</h1>${now.body()}
     <div class="page-foot"><button type="button" class="btn" onClick=${() => (step ? setStep(step - 1) : onCancel())}>Back</button><button type="button" class="btn btn--primary" disabled=${busy} onClick=${next}>${last ? 'Start the adventure' : 'Next'}</button></div></main>`;
 }

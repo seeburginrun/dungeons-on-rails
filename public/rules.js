@@ -7,6 +7,22 @@ export const READY_SCORES = {
   fighter: [15, 14, 13, 8, 10, 12], monk: [12, 15, 13, 10, 14, 8], paladin: [15, 10, 13, 8, 12, 14], ranger: [12, 15, 13, 8, 14, 10],
   rogue: [12, 15, 13, 14, 10, 8], sorcerer: [10, 13, 14, 8, 12, 15], warlock: [8, 14, 13, 12, 10, 15], wizard: [8, 12, 13, 15, 14, 10],
 };
+// Suggested by the SRD for each class at level 1.
+export const READY_SPELLS = {
+  bard: ['dancing-lights', 'vicious-mockery', 'charm-person', 'color-spray', 'dissonant-whispers', 'healing-word'], cleric: ['guidance', 'sacred-flame', 'thaumaturgy', 'bless', 'cure-wounds', 'guiding-bolt', 'shield-of-faith'],
+  druid: ['druidcraft', 'produce-flame', 'animal-friendship', 'cure-wounds', 'faerie-fire', 'thunderwave'], paladin: ['heroism', 'searing-smite'], ranger: ['cure-wounds', 'ensnaring-strike'],
+  sorcerer: ['light', 'prestidigitation', 'shocking-grasp', 'sorcerous-burst', 'burning-hands', 'detect-magic'], warlock: ['eldritch-blast', 'prestidigitation', 'charm-person', 'hex'],
+  wizard: ['light', 'mage-hand', 'ray-of-frost', 'feather-fall', 'mage-armor', 'magic-missile', 'sleep'],
+};
+/** The skills a class is best at with these scores, leaving out any the background already gives. */
+export const readySkills = (cls, background, scores, srd) => cls.skills.from.filter((k) => !background.skills.includes(k))
+  .sort((a, b) => scores[srd.skills[b].ability] - scores[srd.skills[a].ability]).slice(0, cls.skills.choose);
+
+// How much a hero's screen shows. The stored sheet is always complete, so this can change at any time.
+export const PLAY = {
+  8: { name: '8+', about: 'The best bits, in short words', few: true, brief: true, help: true }, 11: { name: '11+', about: 'Everything, with short explanations', brief: true, help: true },
+  14: { name: '14+', about: 'The full rules, with reminders', help: true }, adult: { name: 'Adult', about: 'The full rules and nothing extra' },
+};
 export const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'plum', 'brown'];
 export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Door', t: 'Tree' };
 
@@ -88,8 +104,31 @@ export function parseDice(expr) {
 export const diceText = (d, crit) => d.dice.map(([n, s]) => `${crit ? n * 2 : n}d${s}`).join(' + ');
 
 export const heroStatus = (hp, max) => (hp <= 0 ? 'Down' : hp <= max / 2 ? 'Badly hurt' : hp < max ? 'Hurt' : 'Fine');
+// SRD "XP Budget per Character": low, moderate and high for each level. Then the XP each challenge rating is worth.
+const BUDGET = [[50, 75, 100], [100, 150, 200], [150, 225, 400], [250, 375, 500], [500, 750, 1100], [600, 1000, 1400], [750, 1300, 1700], [1000, 1700, 2100], [1300, 2000, 2600], [1600, 2300, 3100],
+  [1900, 2900, 4100], [2200, 3700, 4700], [2600, 4200, 5400], [2900, 4900, 6200], [3300, 5400, 7800], [3800, 6100, 9800], [4500, 7200, 11700], [5000, 8700, 14200], [5500, 10700, 17200], [6400, 13200, 22000]];
+const XP = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000 };
+/** How hard a fight is, from the heroes' levels and the monsters' challenge ratings. */
+export function fightLevel(levels, ratings) {
+  const xp = ratings.reduce((n, cr) => n + XP[cr], 0), [low, moderate, high] = [0, 1, 2].map((i) => levels.reduce((n, l) => n + BUDGET[l - 1][i], 0));
+  return { xp, high, word: xp <= low ? 'Easy' : xp <= moderate ? 'Medium' : xp <= high ? 'Hard' : 'Too hard' };
+}
 export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 5;
 
+export const SKILL_HELP = {
+  acrobatics: 'Balancing, flipping and landing on your feet.', 'animal-handling': 'Calming, training and riding animals.', arcana: 'Knowing about magic.', athletics: 'Climbing, jumping and swimming.',
+  deception: 'Telling a good fib.', history: 'Knowing about things from long ago.', insight: 'Telling how someone really feels.', intimidation: 'Being scary to get your way.', investigation: 'Searching for clues and solving puzzles.',
+  medicine: 'Working out what is wrong with someone.', nature: 'Knowing about plants, animals and weather.', perception: 'Spotting, hearing and smelling things.', performance: 'Singing, dancing and telling stories.',
+  persuasion: 'Being kind and convincing.', religion: 'Knowing about gods and holy places.', 'sleight-of-hand': 'Quick fingers, tricks and picking pockets.', stealth: 'Sneaking and hiding.', survival: 'Following tracks and finding food outdoors.',
+};
+export const CONDITION_HELP = {
+  blinded: 'You cannot see. It is hard to hit things, and easy to hit you.', charmed: 'You think someone is your friend. You cannot attack them.', deafened: 'You cannot hear anything.',
+  exhaustion: 'You are worn out. You move slower and your d20 rolls are lower.', frightened: 'You are scared. While you can see what scares you, your rolls are worse and you cannot go closer.',
+  grappled: 'Something is holding you. You cannot move away.', incapacitated: 'You cannot do anything on your turn except move.', invisible: 'Nobody can see you. You are hard to hit, and it is easier for you to hit.',
+  paralyzed: 'You cannot move, speak or do anything. Hits from close up are extra strong.', petrified: 'You have turned to stone.', poisoned: 'You feel sick. Attacks and ability rolls use the lower of two dice.',
+  prone: 'You are on the floor. You can crawl, or use half your move to stand up.', restrained: 'You are stuck. You cannot move, and you are easier to hit.', stunned: 'You are dazed. You cannot move or do anything.',
+  unconscious: 'You are out cold on the floor. A friend needs to help.',
+};
 export const CLASS_BLURB = {
   barbarian: 'A wild warrior who gets angry and gets even stronger.', bard: 'A musician whose songs are magic.', cleric: 'A holy helper who heals friends and smites baddies.',
   druid: 'A friend of nature who can turn into animals.', fighter: 'A master of swords, shields and never giving up.', monk: 'A super-fast fighter who needs no weapon.',

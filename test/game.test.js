@@ -10,6 +10,7 @@ import { momentsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
+import * as G from '../public/grow.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -992,7 +993,7 @@ test('everyone can see how far along the map and the story are', () => {
 });
 
 test('a turn counts its steps and attacks', () => {
-  const { t, h, map, heroToken, goblin } = fight(), left = () => R.turnLeft(t.s.encounter, t.s.maps[map], t.s.maps[map].tokens[heroToken], R.reachNow(t.s.heroes[h], srd, t.s.encounter.did), R.heroHits(t.s.heroes[h], srd));
+  const { t, h, map, heroToken, goblin } = fight(), left = () => R.turnLeft(t.s.encounter, t.s.maps[map], t.s.maps[map].tokens[heroToken], R.reachNow(t.s.heroes[h], srd, t.s.encounter), R.heroHits(t.s.heroes[h], srd));
   t.dm('startEncounter', { map });
   t.dm('setInitiative', { token: heroToken, init: 20 });
   t.dm('setInitiative', { token: goblin, init: 1 });
@@ -1007,4 +1008,153 @@ test('a turn counts its steps and attacks', () => {
   assert.equal(left().hits, 0);
   assert.equal(R.monsterHits(monsters['brown-bear'] ?? Object.values(monsters).find((m) => m.notes?.some((n) => n.name === 'Multiattack' && /makes two/.test(n.text)))), 2);
   assert.equal(R.monsterHits(null), 1);
+});
+
+test('going up a level waits for the Dungeon Master, and the player picks', () => {
+  const t = table(), id = t.kid('createHero', hero({ class: 'rogue', skills: ['stealth', 'acrobatics', 'perception', 'deception'], abilities: { str: 8, dex: 15, con: 13, int: 12, wis: 14, cha: 10 } })).hero, h = () => t.s.heroes[id];
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: {} }), Refused);
+  assert.throws(() => t.kid('offerLevel', { on: true }));
+  t.dm('offerLevel', { on: true });
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: {} }), /Pick 2 skills/);
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: { expertise: ['stealth', 'stealth'] } }), Refused);
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: { expertise: ['stealth', 'arcana'] } }), Refused);
+  const hp = h().hp, most = R.maxHp(h(), srd);
+  t.kid('levelUp', { hero: id, picks: { expertise: ['stealth', 'perception'] } });
+  assert.deepEqual([h().level, h().expertise, h().rise], [2, ['stealth', 'perception'], undefined]);
+  assert.equal(h().hp - hp, R.maxHp(h(), srd) - most);
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: {} }), Refused);
+  t.dm('updateHero', { hero: id, patch: { level: 3 } });
+  t.dm('offerLevel', { hero: id, on: true });
+  const dex = h().abilities.dex;
+  assert.throws(() => t.kid('levelUp', { hero: id, picks: { boost: ['dex'] } }), /Pick 2 ability points/);
+  t.kid('levelUp', { hero: id, picks: { boost: ['dex', 'dex'] } });
+  assert.equal(h().abilities.dex, dex + 2);
+  t.dm('offerLevel', { on: true });
+  t.dm('offerLevel', { on: false });
+  assert.equal(h().rise, undefined);
+});
+
+test('every class can go from 1 to 20 with the ready choices', () => {
+  for (const cls of Object.keys(srd.classes)) {
+    const t = table(), id = t.kid('createHero', hero({ class: cls, skills: srd.classes[cls].skills.from.slice(0, srd.classes[cls].skills.choose), spells: R.READY_SPELLS[cls] ?? [] })).hero;
+    for (let level = 2; level <= 20; level++) {
+      t.dm('offerLevel', { on: true });
+      t.kid('levelUp', { hero: id, ready: true });
+      const h = t.s.heroes[id], now = srd.classes[cls].levels[level - 1];
+      assert.equal(h.level, level);
+      assert.equal(h.spells.length, now.cantrips + now.prepared, `${cls} ${level}`);
+      assert.ok(Object.values(h.abilities).every((n) => n <= 20));
+      for (const p of G.powers(h)) assert.ok(p.say && !(p.left <= 0), `${cls} ${level} ${p.id}`);
+    }
+    t.dm('offerLevel', { on: true });
+    assert.equal(t.s.heroes[id].rise, undefined);
+  }
+});
+
+/** A fight where one hero of this class has the turn, with a goblin next to them. */
+function duel(over, level = 1) {
+  const f = fight(), id = f.t.kid('createHero', hero(over)).hero;
+  f.t.dm('updateHero', { hero: id, patch: { level } });
+  f.t.dm('addHeroes', { map: f.map });
+  const mine = Object.values(f.t.s.maps[f.map].tokens).find((x) => x.heroId === id).id;
+  f.t.dm('moveToken', { token: mine, x: 4, y: 5 });
+  f.t.dm('moveToken', { token: f.heroToken, x: 0, y: 0 });
+  f.t.dm('showMap', { map: f.map });
+  f.t.dm('startEncounter', { map: f.map });
+  for (const q of f.t.s.requests) for (const h of q.heroIds) f.t.dm('setInitiative', { token: Object.values(f.t.s.maps[f.map].tokens).find((x) => x.heroId === h).id, init: h === id ? 40 : 1 });
+  f.t.dm('endTurn');
+  assert.equal(f.t.s.encounter.turn, mine);
+  return { ...f, id, mine, h: () => f.t.s.heroes[id], roll: (r) => f.t.s.rolls.find((x) => x.id === r.roll) };
+}
+const ROGUE = { name: 'Pip', class: 'rogue', skills: ['stealth', 'acrobatics', 'perception', 'deception'], abilities: { str: 8, dex: 15, con: 13, int: 12, wis: 14, cha: 10 } };
+
+test('Sneak Attack adds dice once a turn, when a friend is next to the target', () => {
+  const { t, id, map, heroToken, goblin, mine, h, roll } = duel(ROGUE, 3), atk = R.ranked(h(), srd).find((a) => a.sneaky).id, hit = (adv) => roll(t.kid('attack', { hero: id, attack: atk, target: goblin, dice: adv ? [19, 19] : [19], ...(adv && { adv }) }));
+  const tip = () => G.special(h(), srd, viewFor(t.s, false), t.s.maps[map].tokens[mine]);
+  assert.match(tip().text, /Is there one/);
+  assert.equal(hit().extra, undefined);
+  t.dm('moveToken', { token: heroToken, x: 6, y: 5 });
+  t.s.encounter.did = null;
+  assert.match(tip().text, /Mia is next to the/);
+  assert.equal(hit('disadvantage').extra, undefined);
+  const first = hit();
+  assert.equal(first.extra[0].dice, '2d6');
+  assert.ok(R.parseDice(first.damage).dice.length === 2);
+  assert.equal(hit().extra, undefined);
+  t.kid('endTurn', { hero: id });
+  assert.equal(hit('advantage').extra[0].name, 'Sneak Attack');
+});
+
+test('rage hits harder, halves blows, and stops with the fight', () => {
+  const { t, id, mine, goblin, h } = duel({ name: 'Bo', class: 'barbarian', skills: srd.classes.barbarian.skills.from.slice(0, 2) }, 1), sword = () => R.attacks(h(), srd).find((a) => a.by === 'str').dice, calm = sword();
+  t.kid('power', { hero: id, power: 'rage' });
+  assert.equal(R.parseDice(sword()).bonus, R.parseDice(calm).bonus + 2);
+  assert.throws(() => t.kid('power', { hero: id, power: 'rage' }), Refused);
+  t.kid('endTurn', { hero: id });
+  const hp = h().hp, r = t.dm('attack', { token: goblin, attack: 0, target: mine, dice: [19] });
+  t.dm('damage', { roll: r.roll, total: 5 });
+  const done = t.last();
+  assert.equal(h().hp, hp - Math.floor(done.total / 2));
+  assert.equal(done.raged, 'Bo');
+  t.dm('endEncounter');
+  assert.equal(h().raging, undefined);
+  assert.equal(G.powers(h())[0].left, 1);
+  t.dm('shortRest');
+  assert.equal(G.powers(h())[0].left, 2);
+});
+
+test('class powers keep to the rules of a turn', () => {
+  const f = duel({}, 2), left = () => R.turnLeft(f.t.s.encounter, f.t.s.maps[f.map], f.t.s.maps[f.map].tokens[f.mine], R.reachNow(f.h(), srd, f.t.s.encounter), R.heroHits(f.h(), srd));
+  assert.throws(() => f.t.kid('power', { hero: f.id, power: 'action-surge' }), /one thing first/);
+  assert.throws(() => f.t.kid('power', { hero: f.id, power: 'rage' }), Refused);
+  f.t.kid('turnAction', { hero: f.id, what: 'dash' });
+  const far = left().mostSteps;
+  f.t.kid('power', { hero: f.id, power: 'action-surge' });
+  assert.deepEqual([left().mostSteps, left().hits], [far, 1]);
+  assert.throws(() => f.t.kid('power', { hero: f.h, power: 'action-surge' }), Refused);
+
+  const m = duel({ name: 'Lin', class: 'monk', skills: srd.classes.monk.skills.from.slice(0, 2) }, 2);
+  assert.throws(() => m.t.kid('power', { hero: m.id, power: 'martial-arts' }), Refused);
+  m.t.kid('attack', { hero: m.id, attack: 'unarmed', target: m.goblin, dice: [2] });
+  m.t.kid('power', { hero: m.id, power: 'flurry' });
+  m.t.kid('attack', { hero: m.id, attack: 'unarmed', target: m.goblin, dice: [2] });
+  assert.equal(m.t.s.encounter.hits, 1);
+  assert.throws(() => m.t.kid('power', { hero: m.id, power: 'martial-arts' }), /bonus action/);
+
+  const r = duel({ name: 'Ash', class: 'ranger', skills: srd.classes.ranger.skills.from.slice(0, 3) }), bow = R.attacks(r.h(), srd)[0].id;
+  r.t.kid('power', { hero: r.id, power: 'hunters-mark' });
+  assert.equal(r.roll(r.t.kid('attack', { hero: r.id, attack: bow, target: r.goblin, dice: [19] })).extra[0].dice, '1d6');
+
+  const w = table(), wiz = w.kid('createHero', hero({ class: 'wizard', skills: ['arcana', 'history'], spells: R.READY_SPELLS.wizard })).hero;
+  w.kid('castSpell', { hero: wiz, spell: 'mage-armor' });
+  assert.throws(() => w.kid('power', { hero: wiz, power: 'arcane-recovery' }), Refused);
+  w.dm('shortRest');
+  w.kid('power', { hero: wiz, power: 'arcane-recovery' });
+  assert.equal(w.s.heroes[wiz].slotsUsed[0], 0);
+});
+
+test('the rule behind a press says more as they play more, and always adds up', () => {
+  const t = table(), id = t.kid('createHero', hero({ play: '8' })).hero, h = t.s.heroes[id], say = (n, what) => G.ruleText({ ...h, done: { check: n, attack: n } }, srd, what);
+  assert.equal(say(0, { check: 'skill:athletics' }), 'Roll a d20 and add 5.');
+  assert.equal(say(3, { check: 'skill:athletics' }), 'This uses Athletics: d20 + 5.');
+  assert.equal(say(10, { check: 'skill:athletics' }), 'This uses Athletics, which comes from Strength: d20 + 5. You get +3 from Strength and +2 from being trained.');
+  assert.equal(G.ruleText({ ...h, play: 'adult' }, srd, { check: 'skill:athletics' }), null);
+  assert.equal(say(0, { check: 'death' }), null);
+  t.dm('updateHero', { hero: id, patch: { level: 5 } });
+  for (const styles of [[], ['archery']]) {
+    const x = { ...t.s.heroes[id], styles, weapons: ['longbow', 'dagger', 'greatsword'] };
+    for (const what of [...Object.keys(srd.skills).map((k) => ({ check: `skill:${k}` })), ...Object.keys(R.ABILITIES).flatMap((k) => [{ check: `save:${k}` }, { check: `ability:${k}` }]), { check: 'initiative' }, ...R.attacks(x, srd).map((attack) => ({ attack }))]) {
+      const w = G.workings(x, srd, what);
+      assert.equal(w.parts.reduce((n, [, v]) => n + v, 0), w.total, JSON.stringify(what));
+      assert.ok(!w.parts.some(([name]) => /style/.test(name)) || styles.length);
+    }
+  }
+});
+
+test('help knows what a hero has already done', () => {
+  const { t, id, mine, goblin, h } = duel({});
+  for (let i = 0; i < 5; i++) t.kid('attack', { hero: id, attack: R.attacks(h(), srd)[0].id, target: goblin, dice: [2] });
+  t.kid('moveToken', { hero: id, token: mine, x: 4, y: 6 });
+  t.kid('endTurn', { hero: id });
+  assert.deepEqual([G.knows(h(), 'attack'), h().done.move, h().done.turn], [true, 1, 1]);
 });

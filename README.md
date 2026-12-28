@@ -71,6 +71,15 @@ The ready-made adventures are made for three or four heroes. With fewer, or with
 
 When a hero falls, their screen asks for a death save on each of their turns, and DoR counts the good and bad rolls. After three bad ones, you decide what happens to them.
 
+## Growing into the full game
+
+- **Going up a level**: on the **Party** tab, press **Everyone can go up a level**, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: ability points, skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
+- **Special moves**: on a hero's turn, their screen points out a move that fits, such as Sneak Attack when a friend is next to the monster. The app adds the dice for Sneak Attack, Hunter's Mark and Rage, halves the damage a raging hero takes, and gives the turn back for Action Surge. For the others, the player tells you what they do.
+- **The rule behind a press**: a roll starts as "Roll a d20 and add 5". After a few rolls it says "This uses Athletics: d20 + 5", and later where the 5 comes from. The Adult play level leaves it out.
+- **Less help over time**: tips get shorter once a hero has moved, attacked or cast a few times. **Explain more** brings them back for that turn.
+- **Your path as a Dungeon Master**: run a ready-made story, change one thing in it, then write one scene. It shows when a map is finished, and under **Adventures**. It goes away with **Teach me as I go**.
+- **On paper**: **Print this hero** at the bottom of a hero's page prints one sheet with every number, for a night without screens.
+
 When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, they stay still.
 
 ## Treasure, letters and rests
@@ -210,7 +219,7 @@ To paint one sheet again, name it: `npm run art item-03`.
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
 - With a picture map, kids see fog over it, but the tablet downloads the whole picture. Drawn maps do not have this gap.
-- Heroes start at level 1. Change the level, scores and conditions from the hero's sheet on the Dungeon Master screen.
+- Heroes start at level 1. To put a level, a score or a condition right by hand, use the hero's sheet on the Dungeon Master screen.
 - When a hero casts with a bigger spell slot, roll the extra real dice and type the total.
 - Everything is saved in `data/`. Copy that folder to back up. `state.json.bak` is the save from the last start.
 - Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.

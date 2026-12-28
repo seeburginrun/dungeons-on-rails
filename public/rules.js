@@ -76,7 +76,7 @@ export const armorClass = (h, srd) => {
   if (a) base = a.base + (a.dex ? Math.min(dex, a.max ?? 99) : 0);
   else if (h.class === 'barbarian') base += mod(h.abilities.con);
   else if (h.class === 'monk' && !h.shield) base += mod(h.abilities.wis);
-  return base + (h.shield ? 2 : 0) + h.acBonus;
+  return base + (h.shield ? 2 : 0) + (a && h.styles?.includes('defense') ? 1 : 0) + h.acBonus;
 };
 export const saveBonus = (h, srd, key) => mod(h.abilities[key]) + (srd.classes[h.class].saves.includes(key) ? prof(h.level) : 0);
 export const skillBonus = (h, srd, key) =>
@@ -84,18 +84,20 @@ export const skillBonus = (h, srd, key) =>
 export const spellAbility = (h, srd) => srd.classes[h.class].casting;
 export const spellAttack = (h, srd) => prof(h.level) + mod(h.abilities[spellAbility(h, srd)] ?? 10);
 export const spellDc = (h, srd) => 8 + spellAttack(h, srd);
+/** What rage adds to the damage of a Strength hit. */
+export const rageBonus = (level) => (level < 9 ? 2 : level < 16 ? 3 : 4);
 export const slots = (h, srd) => srd.classes[h.class].levels[h.level - 1].slots;
 
 export function attacks(h, srd) {
   const out = h.weapons.filter((id) => srd.weapons[id]).map((id) => {
     const w = srd.weapons[id], str = mod(h.abilities.str), dex = mod(h.abilities.dex);
     const nimble = w.finesse || (h.class === 'monk' && w.simple && !w.ranged);
-    const m = w.ranged ? dex : nimble ? Math.max(str, dex) : str;
-    return { id, name: w.name, bonus: m + prof(h.level), dice: withBonus(w.dice, m), type: w.type };
+    const by = w.ranged || (nimble && dex > str) ? 'dex' : 'str', m = by === 'dex' ? dex : str;
+    return { id, name: w.name, by, sneaky: !!(w.finesse || w.ranged), bonus: m + prof(h.level) + (w.ranged && h.styles?.includes('archery') ? 2 : 0), dice: withBonus(w.dice, m + (h.raging && by === 'str' ? rageBonus(h.level) : 0)), type: w.type };
   });
   if (h.class === 'monk') {
     const m = Math.max(mod(h.abilities.str), mod(h.abilities.dex));
-    out.push({ id: 'unarmed', name: 'Punch or kick', bonus: m + prof(h.level), dice: withBonus(`1d${h.level < 5 ? 6 : h.level < 11 ? 8 : h.level < 17 ? 10 : 12}`, m), type: 'Bludgeoning' });
+    out.push({ id: 'unarmed', name: 'Punch or kick', by: m === mod(h.abilities.dex) ? 'dex' : 'str', bonus: m + prof(h.level), dice: withBonus(`1d${h.level < 5 ? 6 : h.level < 11 ? 8 : h.level < 17 ? 10 : 12}`, m), type: 'Bludgeoning' });
   }
   for (const id of h.spells) {
     const s = srd.spells[id];
@@ -105,7 +107,7 @@ export function attacks(h, srd) {
       const [n, sides] = dice.split('d').map(Number);
       dice = `${n * (h.level < 5 ? 1 : h.level < 11 ? 2 : h.level < 17 ? 3 : 4)}d${sides}`;
     }
-    out.push({ id, name: s.name, spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
+    out.push({ id, name: s.name, by: spellAbility(h, srd), spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
   }
   return out;
 }
@@ -232,7 +234,8 @@ export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** Conditions that stop a hero from moving. */
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
 export const speedNow = (h, srd) => (h.hp <= 0 || h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
-export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
+/** How far they can go this turn, in feet. Running is one more go at moving, and so is running before an Action Surge. */
+export const reachNow = (h, srd, e) => speedNow(h, srd) * (1 + (e?.did === 'dash') + !!e?.dash);
 /** Things that can stand on a map. Any of them can have treasure inside. */
 export const PROPS = { chest: 'Treasure chest', barrel: 'Barrel', table: 'Table', campfire: 'Campfire', bookshelf: 'Bookshelf', bed: 'Bed', statue: 'Statue', cart: 'Cart' };
 /** Whether someone at a can put a hand on b: the next square, with no wall between. */

@@ -10,7 +10,9 @@ import { dmTour, ideasFor, nextSteps } from './guide.js';
 import { Tray } from './turn.js';
 import { QrCode } from './qr.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
-import { Adventures, Brain, Campaigns, SaveAdventure, SceneEditor, worldPills } from './build.js';
+import { Adventures, Brain, Campaigns, SaveAdventure, Ladder, SceneEditor, worldPills } from './build.js';
+import { Rises } from './levelup.js';
+import { special } from './grow.js';
 import { LetterMaker, nameOfProp, PickedThing, SentLetters, Things } from './things.js';
 import { dress, dressMonsters, terrainNames } from './worlds.js';
 
@@ -100,11 +102,11 @@ function Trail({ game, map, travel, finish }) {
     <p class="muted">${p.done ? (p.at < p.of ? `Nothing here can hold you up. Next: ${p.list[p.at].name}.` : 'This was the last map. Finish the story when you like.') : 'Sneaking or talking past monsters counts too. Then just move on.'}</p>${p.done && (p.at < p.of ? html`<button type="button" class="btn" onClick=${() => travel(p.list[p.at].id)}>Go to ${p.list[p.at].name}</button>` : !game.ending && html`<button type="button" class="btn" onClick=${finish}>Finish the story</button>`)}</section>`;
 }
 /** What the one whose turn it is has left. */
-function TurnTray({ game, book, srd }) {
+function TurnTray({ game, book, srd, teach }) {
   const e = game.encounter, map = game.maps[e?.mapId], t = map?.tokens[e?.turn], h = game.heroes[t?.heroId];
   if (!t || (h ?? t).hp <= 0) return null;
-  const facts = book?.[t.monster];
-  return html`<div class="turn-tray"><strong>${h?.name ?? t.name}</strong><${Tray} t=${R.turnLeft(e, map, t, h ? R.reachNow(h, srd, e.did) : R.monsterSpeed(t, facts), h ? R.heroHits(h, srd) : R.monsterHits(facts))} /></div>`;
+  const facts = book?.[t.monster], move = teach && h && special(h, srd, { ...game, map }, t);
+  return html`<div class="turn-tray"><strong>${h?.name ?? t.name}</strong><${Tray} t=${R.turnLeft(e, map, t, h ? R.reachNow(h, srd, e) : R.monsterSpeed(t, facts), h ? R.heroHits(h, srd) : R.monsterHits(facts))} />${move && html`<p>Remind them: <strong>${move.name}.</strong> ${move.text}</p>`}</div>`;
 }
 
 function Guide({ game, map, book, srd, go, lessons, setLessons }) {
@@ -204,12 +206,13 @@ function Music({ game, here, setHere, onClose }) {
 
 /** Closes the story, or stops for today, with a page on every screen. */
 function EndStory({ game, done, teach, onClose }) {
-  const heroes = Object.values(game.heroes), [best, setBest] = useState({}), [next, setNext] = useState(''), [over, setOver] = useState(done);
-  const go = async (e) => { const d = e.target.closest('dialog'); if (await act('endStory', { done: over, best, next })) d.close(); };
+  const heroes = Object.values(game.heroes), [best, setBest] = useState({}), [next, setNext] = useState(''), [over, setOver] = useState(done), [up, setUp] = useState(done);
+  const go = async (e) => { const d = e.target.closest('dialog'); if (await act('endStory', { done: over, best, next, up })) d.close(); };
   return html`<${Dialog} title="Finish the story" onClose=${onClose}><div class="stack">${teach && html`<p class="lesson"><strong>Ask before you press</strong> Go round the table: what was your favourite moment? Type their own words below. If they are shy, the app has picked the best thing each hero did.</p>`}
     <${Pills} label="How does it stop?" options=${[[true, 'The story is over'], [false, 'We are stopping for today']]} value=${over} onPick=${setOver} />
     ${heroes.map((h) => html`<label class="field" key=${h.id}><span>${h.name}’s best moment</span><input name=${`best-${h.id}`} autocomplete="off" maxlength="160" value=${best[h.id] ?? h.best?.text ?? ''} placeholder=${R.NO_DEED} onInput=${(e) => setBest({ ...best, [h.id]: e.target.value })} /></label>`)}
     <label class="field" data-tip="One line that makes them want to come back. A question works well."><span>Next time… (you can leave this empty)</span><textarea name="next" rows="2" maxlength="300" placeholder="Who sent the letter with the black seal?" value=${next} onInput=${(e) => setNext(e.target.value)}></textarea></label>
+    <label class="check" data-tip="Each player then picks what they get. About one level for each finished story is a good pace."><input type="checkbox" name="level-up" checked=${up} onChange=${(e) => setUp(e.target.checked)} /> Everyone goes up a level</label>
     <p class="muted">The heroes also get a long rest, so they start next time with all their HP and magic.</p>
     <div class="row row--end"><button type="button" class="btn btn--primary" disabled=${!heroes.length || !!game.encounter} onClick=${go}>Show it on every screen</button></div></div></${Dialog}>`;
 }
@@ -234,6 +237,10 @@ function App({ srd: plain, me }) {
   useEffect(() => { api('/api/monsters').then(setBook, (e) => toast(e.message)); }, []);
   // off: no lessons at all. done: the ones they pressed Got it on.
   const [lessons, keepLessons] = useState(() => ({ off: false, done: [], ...JSON.parse(localStorage.getItem('dor.lessons') ?? '{}') })), setLessons = (l) => { localStorage.setItem('dor.lessons', JSON.stringify(l)); keepLessons(l); };
+  // path: how far along they are from running a story to writing one.
+  const path = lessons.path ?? [], climb = (k) => { if (k && !path.includes(k)) setLessons({ ...lessons, path: [...path, k] }); };
+  const here_ = game?.maps[mapId] ?? game?.maps[game?.activeMap], ended = !!here_ && !game.encounter && R.progress(game, here_).done;
+  useEffect(() => { if (ended && here_.scene?.read) climb('run'); }, [ended, here_?.id]);
   // A monster's turn is the Dungeon Master's turn: say so, and bring up the box that says what it can do.
   const turnId = game?.dm ? game.encounter?.turn : null;
   useEffect(() => {
@@ -293,20 +300,20 @@ function App({ srd: plain, me }) {
       ${picked && html`<${Picked} key=${picked.id} token=${picked} game=${game} srd=${srd} list=${list} startRoll=${startRoll} openHero=${(id) => setDialog({ kind: 'hero', hero: id, part: 'main' })} onClose=${() => setPicked(null)} />`}
       ${thing && html`<${PickedThing} key=${thing.id} prop=${thing} map=${map} game=${game} teach=${!lessons.off} onClose=${() => setPicked(null)} />`}
       <nav class="side-tabs" aria-label="Side panel">${[['table', 'Table', 'What to do next, the story, fights and rolls.'], ['party', 'Party', 'The heroes, and how to join from a tablet.'], ['monsters', 'Monsters', 'Find monsters and add them to the map.'], ['things', 'Things', 'Chests, tables, campfires and treasure.'], ['notes', 'Notes', 'Your own notes, and letters to send to the players.']].map(([k, n, tip]) => html`<button type="button" key=${k} data-tip=${tip} aria-current=${k === tab ? 'page' : null} onClick=${() => setTab(k)}>${n}</button>`)}</nav>
-      ${tab === 'table' && html`${game.practice && html`<${Practice} game=${game} map=${map} teach=${!lessons.off} says=${says} setSays=${setSays} paused=${paused} setPaused=${setPaused} />`}${map && !game.encounter && html`<${Trail} game=${game} map=${map} travel=${async (id) => { if (await act('showMap', { map: id })) { setMapId(id); setPicked(null); } }} finish=${() => setDialog({ kind: 'ending' })} />`}<${TurnTray} game=${game} book=${list} srd=${srd} /><${Guide} game=${game} map=${map} book=${list} srd=${srd} lessons=${lessons} setLessons=${setLessons} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.damage) setFlow({ damage: to.damage }); if (to.attack) startRoll({ attack: to.attack.token.attacks[to.attack.index], ...to.attack, targets: game.maps[game.encounter.mapId] }); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map && html`<${Scene} key=${map.id} game=${game} map=${map} edit=${() => setDialog({ kind: 'scene' })} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
+      ${tab === 'table' && html`${game.practice && html`<${Practice} game=${game} map=${map} teach=${!lessons.off} says=${says} setSays=${setSays} paused=${paused} setPaused=${setPaused} />`}${map && !game.encounter && html`<${Trail} game=${game} map=${map} travel=${async (id) => { if (await act('showMap', { map: id })) { setMapId(id); setPicked(null); } }} finish=${() => setDialog({ kind: 'ending' })} />`}${ended && !lessons.off && path.length < 3 && html`<${Ladder} done=${path} map=${map} go=${(kind) => setDialog({ kind })} />`}<${TurnTray} game=${game} book=${list} srd=${srd} teach=${!lessons.off} /><${Guide} game=${game} map=${map} book=${list} srd=${srd} lessons=${lessons} setLessons=${setLessons} go=${(to) => { if (to.tab) setTab(to.tab); if (to.dialog) setDialog({ kind: to.dialog }); if (to.pick) setPicked(to.pick); if (to.damage) setFlow({ damage: to.damage }); if (to.attack) startRoll({ attack: to.attack.token.attacks[to.attack.index], ...to.attack, targets: game.maps[game.encounter.mapId] }); if (to.map) { setMapId(to.map); setPicked(null); } }} />${map && html`<${Scene} key=${map.id} game=${game} map=${map} edit=${() => setDialog({ kind: 'scene' })} />`}<${Fight} game=${game} map=${map} list=${list} find=${find} setPicked=${setPicked} />
         ${game.requests.map((q) => html`<section class="block" key=${q.id}><div class="row row--between"><h2>${q.label}${q.dc != null ? `, ${q.dc} or more` : ''}</h2><button type="button" class="btn btn--quiet" data-tip="Takes the question off the players’ screens." onClick=${() => act('closeRequest', { request: q.id })}>Cancel</button></div>
           <ul class="waiting">${q.heroIds.map((id) => { const h = game.heroes[id], r = game.rolls.find((x) => x.id === q.results[id]); return html`<li key=${id}><span>${h.name}</span>${q.results[id] ? html`<strong>${r?.total ?? 'Rolled'}</strong>` : html`<button type="button" class="btn" data-tip="For when a player has no screen, or needs a hand." onClick=${() => setFlow({ request: q, hero: h })}>Roll for them</button>`}</li>`; })}</ul></section>`)}
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
       ${tab === 'party' && html`<section class="block" data-tour="join"><h2>Join from a tablet or phone</h2><${Join} host=${host} /></section>
-        <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, plays at ${(R.PLAY[h.play] ?? R.PLAY.adult).name}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></li>`)}</ul>`}
+        <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, plays at ${(R.PLAY[h.play] ?? R.PLAY.adult).name}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></li>`)}</ul><${Rises} game=${game} teach=${!lessons.off} />`}
       ${tab === 'monsters' && html`<${Once} id="monsters" on=${!lessons.off}><strong>Every monster has a picture and a short description.</strong> Add puts it in the middle of your map. Press its piece to hurt it, heal it or make it attack.</${Once}><${Monsters} list=${list} map=${map} centre=${centre} />`}
       ${tab === 'things' && html`<${Things} game=${game} map=${map} centre=${centre} teach=${!lessons.off} onPick=${setPicked} />`}
       ${tab === 'notes' && html`<${SentLetters} game=${game} write=${() => setDialog({ kind: 'letter' })} /><label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
     ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
-    ${dialog?.kind === 'adventures' && html`<${Adventures} game=${game} onClose=${close} go=${(kind) => setDialog({ kind })} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
+    ${dialog?.kind === 'adventures' && html`<${Adventures} game=${game} map=${map} path=${!lessons.off && path} onClose=${close} go=${(kind) => setDialog({ kind })} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
     ${dialog?.kind === 'save' && html`<${SaveAdventure} game=${game} map=${map} onClose=${close} />`}
-    ${dialog?.kind === 'scene' && map && html`<${SceneEditor} key=${map.id} game=${game} map=${map} srd=${srd} centre=${centre} teach=${!lessons.off} onClose=${close} />`}
+    ${dialog?.kind === 'scene' && map && html`<${SceneEditor} key=${map.id} game=${game} map=${map} srd=${srd} centre=${centre} teach=${!lessons.off} onSaved=${climb} onClose=${close} />`}
     ${dialog?.kind === 'campaigns' && html`<${Campaigns} game=${game} onClose=${close} onSwap=${() => { setMapId(null); setPicked(null); }} />`}
     ${dialog?.kind === 'practice' && html`<${StartPractice} game=${game} onClose=${close} />`}
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}

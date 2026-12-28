@@ -1,6 +1,7 @@
 // Shared by both screens: live state, dialogs, dice.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
+import { ruleText } from './grow.js';
 import { HelpButton } from './help.js';
 import { playMood, setEffects } from './music.js';
 import { playSounds, soundsFor } from './sfx.js';
@@ -221,6 +222,7 @@ function RollSteps({ flow, onClose }) {
   const attack = (dice) => run('attack', { token: flow.token?.id, attack: flow.token ? flow.index : atk.id, target: target || null, adv, dice });
   const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
 
+  const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
   let body;
   if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
@@ -230,10 +232,10 @@ function RollSteps({ flow, onClose }) {
     body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
-        ${line && html`<p class="outcome">${line}</p>`}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
+        ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
   } else {
-    body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
+    body = html`${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
       ${atk && flow.targets.length > 0 && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
@@ -256,9 +258,9 @@ export function DiceTray({ hero, secret }) {
 
 export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.outcome ?? 'plain'}`}>
   <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` ${r.kind === 'heal' ? 'for' : 'on'} ${r.target.name}` : ''}
-    <div class="muted">${r.kind === 'cast' ? 'Cast a spell' : r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
+    <div class="muted">${r.kind === 'cast' ? (r.power ? 'Special move' : 'Cast a spell') : r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
-  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.held ? ' (only you can see this yet)' : ''}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
+  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.held ? ' (only you can see this yet)' : ''}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.raged && html`<p class="muted">${r.raged} is raging, so it only hurt half as much.</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
 
 /** A player asks to open a shut door. The Dungeon Master answers. */
 export const knockOn = async (h, cell) => { if (await act('knock', { hero: h.id, cell })) toast(`${h.name} asks to open the door.`); };

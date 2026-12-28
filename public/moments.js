@@ -16,7 +16,7 @@ export function Moments({ game }) {
 }
 
 /** The end of the story, or of today's part of it, on every screen. mine: this player's hero, who comes first. */
-export function Ending({ game, mine }) {
+export function Ending({ game, mine, onClose }) {
   const e = game.ending, [closed, setClosed] = useState(() => localStorage.getItem('dor.ending'));
   if (!e || closed === e.id) return null;
   const heroes = [...e.heroes].sort((a, b) => (b.id === mine) - (a.id === mine)), loot = [...(e.gold ? [`${e.gold} gold`] : []), ...e.items];
@@ -24,5 +24,5 @@ export function Ending({ game, mine }) {
     <ul class="ending-heroes">${heroes.map((h) => html`<li key=${h.id} class=${h.id === mine ? 'is-mine' : ''}><${Face} who=${game.heroes[h.id] ?? h} size="face--xl" /><strong>${h.name}</strong><span>${h.text}</span></li>`)}</ul>
     ${loot.length > 0 && html`<div><h2>What you found</h2><p>${loot.join(', ')}</p></div>`}
     ${e.next && html`<div><h2>Next time…</h2><p class="ending-next">${e.next}</p></div>`}
-    <button type="button" class="btn btn--primary" onClick=${() => { localStorage.setItem('dor.ending', e.id); setClosed(e.id); }}>Close</button></div></section>`;
+    <button type="button" class="btn btn--primary" onClick=${() => { localStorage.setItem('dor.ending', e.id); setClosed(e.id); onClose?.(); }}>Close</button></div></section>`;
 }

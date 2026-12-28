@@ -41,7 +41,7 @@ export function nextMove(game, srd) {
   if (last?.kind === 'attack' && last.who.heroId === hero && last.outcome !== 'miss' && !last.damageDone) return { act: ['damage', { hero, roll: last.id }] };
 
   // One walk a turn. Without this, two good squares could keep them going back and forth for ever.
-  const walked = e.from && (e.from.x !== me.x || e.from.y !== me.y), spots = walked ? [{ x: me.x, y: me.y }] : standing(map, me, R.reachNow(h, srd, e.did), e.from), step = (c, says) => ({ act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }], says }), here = (c) => c.x === me.x && c.y === me.y;
+  const walked = e.from && (e.from.x !== me.x || e.from.y !== me.y), spots = walked ? [{ x: me.x, y: me.y }] : standing(map, me, R.reachNow(h, srd, e), e.from), step = (c, says) => ({ act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }], says }), here = (c) => c.x === me.x && c.y === me.y;
   const friends = Object.values(map.tokens).filter((t) => t.heroId), share = (t) => game.heroes[t.heroId].hp / R.maxHp(game.heroes[t.heroId], srd);
   const hurt = friends.filter((t) => share(t) <= (style === 'helpful' || (style === 'careful' && t.id === me.id) ? 0.5 : 0)).sort((a, b) => share(a) - share(b))[0];
   if (hurt && !(last?.kind === 'heal' && last.who.heroId === hero)) {

@@ -1,7 +1,9 @@
 // Asks a player what they want to do on their turn, and helps with whatever they pick. They can do things in any order, as in the rules.
 import { html } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act, DeathSaves } from './ui.js';
+import * as G from './grow.js';
+import { act, DeathSaves, toast } from './ui.js';
+import { useState } from './vendor/preact-htm.js';
 
 /** What to show when a turn starts, or when the hero has just done something. */
 export const firstStep = (did) => (did === 'dash' ? 'move' : 'ask');
@@ -11,10 +13,19 @@ const marks = (left, most, cls = '') => html`<span class=${`steps-marks ${cls}`}
 export const Tray = ({ t, plain }) => html`<div class="steps" role="status"><div><strong>${t.mostSteps === 0 ? 'Cannot move' : `Steps: ${t.steps} of ${t.mostSteps} left`}</strong>${marks(t.steps, t.mostSteps)}</div>
   <div><strong>${t.did ? `Did one thing: ${plain ? R.ACTIONS[t.did].plain : R.ACTIONS[t.did].name}` : `${t.mostHits === 1 ? 'Attack' : 'Attacks'}: ${t.hits ? `${t.hits} of ${t.mostHits} left` : 'used'}`}</strong>${marks(t.hits, t.mostHits, 'steps-marks--hits')}</div>${!t.hits && !t.steps && html`<span>Nothing left. End the turn.</span>`}</div>`;
 
+/** Uses a special move. The app does what it can, and says what is left for the player. */
+export async function usePower(h, srd, p, startRoll) {
+  if (!(await act('power', { hero: h.id, power: p.id }))) return;
+  if (p.punches) startRoll({ attack: R.attacks(h, srd).find((a) => a.id === 'unarmed'), hero: h });
+  else toast(p.applied ? `${p.name}! ${p.say}` : `${p.name}! Tell the Dungeon Master.`);
+}
+
 /** step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
 export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
+  // Help gets shorter once they have done a thing a few times. They can ask for it back.
+  const [again_, setLong] = useState(false), knows = (what) => !again_ && G.knows(h, what), faded = !again_ && ['turn', 'move', 'attack', 'cast'].some((k) => G.knows(h, k));
   const { from, did } = game.encounter, brief = (R.PLAY[h.play] ?? R.PLAY.adult).brief, stuck = h.conditions.find((c) => R.NO_MOVE.includes(c));
-  const reach = R.reachNow(h, srd, did), moved = R.walk(game.map, R.walkStart(game.map, piece, from))[piece.y * game.map.cols + piece.x], left = reach - moved;
+  const reach = R.reachNow(h, srd, game.encounter), moved = R.walk(game.map, R.walkStart(game.map, piece, from))[piece.y * game.map.cols + piece.x], left = reach - moved;
   const tray = R.turnLeft(game.encounter, game.map, piece, reach, R.heroHits(h, srd)), again = tray.hits > 0;
   const btn = (label, onClick, cls = 'btn') => html`<button type="button" class=${cls} onClick=${onClick}>${label}</button>`, main = 'btn btn--primary';
   const choose = async (what) => { if (await act('turnAction', { hero: h.id, what })) { const { check, name } = R.ACTIONS[what]; if (check) startRoll({ check, label: name, hero: h }); } };
@@ -23,19 +34,20 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
 
   const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(did && x.action));
 
+  const move = G.special(h, srd, game, piece);
   let body;
   if (h.hp <= 0) body = html`<p>You are down. Roll your death save when it pops up: 10 or more is good. Three good ones and you are safe. A friend can heal you.</p><${DeathSaves} h=${h} />${done}`;
-  else if (step === 'move') body = html`<p role="status">${lost ? lost : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved / 5}. You can go ${left / 5} more. Going back is free until you press I am done.` : `Press a bright square on the map, or drag your hero there. You can go ${reach / 5} squares, which is ${reach} feet.`}</p>
+  else if (step === 'move') body = html`<p role="status">${lost ? lost : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved / 5}. You can go ${left / 5} more. Going back is free until you press I am done.` : knows('move') ? `You can go ${reach / 5} squares.` : `Press a bright square on the map, or drag your hero there. You can go ${reach / 5} squares, which is ${reach} feet.`}</p>
       <div class="row">${toMap && btn('Go to the map', () => go('map'), main)}${moved ? btn('Next', () => setStep('ask'), toMap ? 'btn' : main) : back}</div>`;
-  else if (step === 'attack') body = html`<p>Pick one. Swords and axes only reach the next square. Bows and many spells go further.</p>
+  else if (step === 'attack') body = html`${!knows('attack') && html`<p>Pick one. Swords and axes only reach the next square. Bows and many spells go further.</p>`}
       <div class="row">${R.ranked(h, srd).filter((a) => a.slot !== null).map((a, i) => btn(a.best && brief ? `${a.name}: your best attack` : a.name, () => startRoll({ attack: a, hero: h }), i ? 'btn' : main))}${back}</div>`;
   else if (step === 'heal' && heals.length) body = html`<p>Pick one. The HP goes back on by itself.</p><div class="row">${heals.map((x) => btn(x.name, () => { setStep('ask'); startRoll({ heal: x, hero: h }); }))}${back}</div>`;
-  else if (step === 'cast') body = html`<p>Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.</p>
+  else if (step === 'cast') body = html`<p>${knows('cast') ? 'Pick a spell and press Cast it.' : 'Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.'}</p>
       <div class="row">${at !== 'magic' && btn('Show my magic', () => go('magic'), main)}${back}</div>`;
   else if (step === 'more') body = html`<ul class="coach-list">${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
-  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>
+  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}
       <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${!did && magic && btn('Cast a spell', () => { setStep('cast'); go('magic'); })}${heals.length > 0 && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
 
   const title = h.hp <= 0 ? 'Hold on!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);
-  return html`<section class="coach" aria-label="Your turn"><div class="row row--between"><h2>${title}</h2>${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div>${!wide && at !== 'map' && html`<${Tray} t=${tray} plain=${brief} />`}${body}</section>`;
+  return html`<section class="coach" aria-label="Your turn"><div class="row row--between"><h2>${title}</h2><div class="row">${faded && btn('Explain more', () => setLong(true), 'btn btn--quiet')}${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div></div>${!wide && at !== 'map' && html`<${Tray} t=${tray} plain=${brief} />`}${body}</section>`;
 }

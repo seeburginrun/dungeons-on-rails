@@ -2,6 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { look } from './monsters.js';
 import * as R from './public/rules.js';
+import * as G from './public/grow.js';
 import { STYLES } from './public/practice.js';
 import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 
@@ -125,6 +126,8 @@ function dropToken(s, map, tid) {
   else if (e.turn === tid) e.turn = null;
 }
 function nextTurn(s) {
+  const was = Object.values(s.maps[s.encounter.mapId]?.tokens ?? {}).find((t) => t.id === s.encounter.turn), up = s.heroes[was?.heroId], start = s.encounter.from;
+  if (up?.hp > 0) { G.count(up, 'turn'); if (start && (start.x !== was.x || start.y !== was.y)) G.count(up, 'move'); }
   const e = s.encounter, at = e.order.findIndex((o) => o.tokenId === e.turn);
   for (let step = 1; step <= e.order.length; step++) {
     const i = (at + step) % e.order.length;
@@ -132,7 +135,7 @@ function nextTurn(s) {
     const { token } = findToken(s, e.order[i].tokenId);
     const h = s.heroes[token.heroId];
     if (h ? R.deathDone(h) : token.hp <= 0) continue;
-    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [] });
+    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [], bonus: false, free: 0, sneak: false, dash: false });
     if (h?.hp <= 0) askDeath(s, [h.id]);
     return;
   }
@@ -146,6 +149,17 @@ const actingHero = (s, a, dm) => own(s.heroes, a.hero, 'hero');
 
 // Anyone at the table. Tablets are trusted to say which hero they are: this is a family game on a home network.
 const onTurn = (s, h) => !!s.encounter?.turn && findToken(s, s.encounter.turn).token.heroId === h.id;
+
+/** Changes a hero, and keeps their HP and spell slots in step. */
+function changeHero(h, next, srd) {
+  const before = R.maxHp(h, srd);
+  Object.assign(h, next);
+  const after = R.maxHp(h, srd);
+  h.hp = Math.max(0, Math.min(after, h.hp + Math.max(0, after - before)));
+  h.slotsUsed = h.slotsUsed.map((n, i) => Math.min(n, R.slots(h, srd)[i]));
+}
+/** Rage and marks end with the fight. */
+const calm = (s) => { for (const h of Object.values(s.heroes)) { delete h.raging; delete h.mark; } };
 
 const everyone = {
   createHero(s, a, { srd }) {
@@ -188,11 +202,50 @@ const everyone = {
       else if (dm && Object.hasOwn(dmFields, k)) next[k] = dmFields[k](v);
       else refuse('Only the Dungeon Master can change that.');
     }
-    const before = R.maxHp(h, srd);
-    Object.assign(h, next);
-    const after = R.maxHp(h, srd);
-    h.hp = Math.max(0, Math.min(after, h.hp + Math.max(0, after - before)));
-    h.slotsUsed = h.slotsUsed.map((n, i) => Math.min(n, R.slots(h, srd)[i]));
+    changeHero(h, next, srd);
+    // A level set by hand is instead of the one they were about to choose.
+    if ('level' in next) delete h.rise;
+  },
+  /** Goes up a level, once the Dungeon Master has said so. picks are the player's own choices. ready takes good ones for them. */
+  levelUp(s, a, { srd }) {
+    const h = actingHero(s, a);
+    if (!h.rise) refuse('The Dungeon Master says when it is time to go up a level.');
+    if (s.encounter) refuse('Finish the fight first.');
+    const picks = a.ready ? G.readyPicks(h, srd) : a.picks ?? {}, problem = G.levelProblem(h, srd, picks);
+    if (problem) refuse(problem);
+    changeHero(h, G.levelled(h, picks), srd);
+    delete h.rise;
+  },
+  /** One of the class's special moves. The app does the ones it can, and the player says the rest. */
+  power(s, a, { srd }) {
+    const h = actingHero(s, a), p = G.powers(h).find((x) => x.id === a.power) ?? refuse('That is not on the sheet any more.'), mine = onTurn(s, h), e = s.encounter;
+    if (h.hp <= 0) refuse('You are down. A friend has to help you.');
+    if (p.turn && !mine) refuse('Save it for your turn in a fight.');
+    if (p.rest && !s.resting) refuse('You can do this while everyone takes a short rest.');
+    if (p.left <= 0) refuse('That is used up until you rest.');
+    if (p.bonus && mine && e.bonus) refuse('You have already used your bonus action this turn.');
+    if (p.action && mine && e.did) refuse('You have already done your one thing this turn.');
+    if (p.id === 'rage') {
+      if (h.raging) refuse('You are already raging.');
+      if (G.heavy(h, srd)) refuse('Your armour is too heavy to rage in.');
+      h.raging = true;
+    }
+    if (p.id === 'hunters-mark') h.mark = 'next';
+    if (p.after && !e.did) refuse('Do your one thing first.');
+    if (p.id === 'action-surge') Object.assign(e, { dash: e.did === 'dash', did: null, hits: 0 });
+    if (p.punches) {
+      if (e.did !== 'attack') refuse('Attack first. Then you can do this.');
+      e.free = (e.free ?? 0) + p.punches;
+    }
+    if (p.id === 'arcane-recovery') {
+      if (!h.slotsUsed.some(Boolean)) refuse('You have all your spell slots already.');
+      // The biggest slots first, up to half the wizard's level, and never above level 5.
+      for (let left = Math.ceil(h.level / 2), l = 5; l > 0; l--) while (l <= left && h.slotsUsed[l - 1]) { h.slotsUsed[l - 1]--; left -= l; }
+    }
+    if (p.most) h.used = { ...h.used, [p.id]: (h.used?.[p.id] ?? 0) + 1 };
+    if (p.bonus && mine) e.bonus = true;
+    if (p.action && mine) e.did = 'cast';
+    log(s, { kind: 'cast', who: heroWho(h), label: p.name, power: p.id, dice: [], total: null, outcome: null });
   },
   hp(s, a, { srd }) {
     const h = actingHero(s, a);
@@ -203,6 +256,7 @@ const everyone = {
     const h = actingHero(s, a), { label, mod } = checkBonus(h, srd, a.key), adv = oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll');
     if (a.key === 'death') refuse('The Dungeon Master asks for this one.');
     const r = d20(adv, a.dice);
+    G.count(h, 'check');
     return { roll: log(s, { kind: 'check', who: heroWho(h), label, adv, ...r, mod, total: r.kept + mod, outcome: null }).id };
   },
   dice(s, a, { dm }) {
@@ -224,24 +278,34 @@ const everyone = {
       const h = actingHero(s, a);
       who = heroWho(h);
       atk = R.attacks(h, srd).find((x) => x.id === a.attack);
-      if (atk && onTurn(s, h)) { s.encounter.did ??= 'attack'; s.encounter.hits = (s.encounter.hits ?? 0) + 1; }
+      // A monk's bonus punches are on top of the turn's attacks.
+      if (atk?.slot !== null && atk && onTurn(s, h)) { if (atk.id === 'unarmed' && s.encounter.free > 0) s.encounter.free--; else { s.encounter.did ??= 'attack'; s.encounter.hits = (s.encounter.hits ?? 0) + 1; } }
     }
     if (!atk) refuse('That attack is not on the sheet any more.');
     if (atk.slot === null) refuse('You have no spell slot left for that.');
-    let target = null, ac = null;
+    const h = s.heroes[who.heroId];
+    let target = null, ac = null, piece = null, pieces = [];
     if (a.target) {
       const { map, token } = findToken(s, a.target);
+      piece = token;
+      pieces = Object.values(map.tokens);
       if (!dm && !visible(map, token)) refuse('That piece is not on the map any more.');
       target = { tokenId: token.id, name: tokenName(s, token) };
       ac = token.heroId ? R.armorClass(s.heroes[token.heroId], srd) : token.ac;
     }
-    if (atk.slot) s.heroes[who.heroId].slotsUsed[atk.slot - 1]++;
+    if (atk.slot) h.slotsUsed[atk.slot - 1]++;
+    if (h) G.count(h, 'attack');
+    if (h?.mark === 'next' && piece && !piece.heroId) h.mark = piece.id;
     const base = { kind: 'attack', who, label: atk.name, target, secret, damage: atk.dice, damageType: atk.type, damageDone: false };
     if (atk.save) return { roll: log(s, { ...base, save: atk.save, saveDc: atk.dc, half: !!atk.half, dice: [], outcome: null, crit: false }).id };
     const r = d20(adv, a.dice), total = r.kept + atk.bonus, crit = r.kept === 20;
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
     if (crit && who.heroId) deed(s, who.heroId, 40, `Rolled a natural 20 with ${atk.name}`);
-    return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
+    // Extra dice from the class. A Sneak Attack comes once each turn, a mark every time.
+    const extra = [], mine = h && onTurn(s, h), sneak = h && outcome !== 'miss' && !(mine && s.encounter.sneak) && G.sneaks(h, atk, adv, piece?.heroId ? null : piece, pieces, (k) => s.heroes[k]?.hp <= 0);
+    if (sneak) { extra.push({ name: 'Sneak Attack', dice: `${G.sneakDice(h)}d6`, why: sneak.why }); if (mine) s.encounter.sneak = true; }
+    if (h?.mark && h.mark === piece?.id && !atk.spell && outcome !== 'miss') extra.push({ name: 'Hunter’s Mark', dice: '1d6', why: 'This is your prey.' });
+    return { roll: log(s, { ...base, damage: [atk.dice, ...extra.map((x) => x.dice)].join('+'), ...(extra.length && { extra }), adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
   },
   /** A spell with nothing to roll. Those that hit or heal go through attack and heal. */
   castSpell(s, a, { srd }) {
@@ -251,6 +315,7 @@ const everyone = {
     if (slot === null) refuse('You have no spell slot left for that.');
     if (action && s.encounter.did) refuse('You have already done your one thing this turn.');
     if (slot) h.slotsUsed[slot - 1]++;
+    G.count(h, 'cast');
     if (action) s.encounter.did = 'cast';
     log(s, { kind: 'cast', who: heroWho(h), label: spell.name, spell: a.spell, dice: [], total: null, outcome: null });
   },
@@ -269,7 +334,7 @@ const everyone = {
     for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
     if (woke.length) deed(s, h.id, 60, `Saved ${woke.join(' and ')}`);
     else if (who.some((k) => k !== h.id)) deed(s, h.id, 12 + r.total, `Healed ${who.map((k) => s.heroes[k].name).join(' and ')} for ${r.total} HP`);
-    if (heal.slots) h.slotsUsed[a.slot - 1]++;
+    if (heal.slots) { h.slotsUsed[a.slot - 1]++; G.count(h, 'cast'); }
     if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
     if (heal.action && onTurn(s, h)) s.encounter.did ??= 'cast';
     return { roll: log(s, { kind: 'heal', who: heroWho(h), label: heal.name, target: { name: who.map((k) => s.heroes[k].name).join(', ') }, ...r, outcome: null }).id };
@@ -340,6 +405,7 @@ const everyone = {
     if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.door && { door: q.door }) });
     if (outcome === 'success' && q.key !== 'death') deed(s, h.id, r.kept === 20 ? 38 : q.dc + 5, `Rolled ${total} for ${entry.label}`);
     q.results[h.id] = entry.id;
+    if (q.key !== 'death') G.count(h, 'check');
     if (q.key === 'death') entry.text = [deathSave(h, r.kept), entry.text].filter(Boolean).join(' ');
     if (outcome === 'success' && !entry.held && q.door && s.maps[q.door.map]?.terrain[q.door.cell] === 'D') dmOnly.door(s, q.door);
     if (q.key === 'initiative' && s.encounter) {
@@ -363,7 +429,7 @@ const everyone = {
       if (map.terrain[to] === 'D') refuse('That door is shut. Stand next to it, then press it to ask.');
       if (R.walk(map, token)[to] === Infinity) refuse('There is no way through from here.');
       if (s.encounter?.turn === token.id) {
-        const reach = R.reachNow(s.heroes[token.heroId], srd, s.encounter.did);
+        const reach = R.reachNow(s.heroes[token.heroId], srd, s.encounter);
         if (R.walk(map, R.walkStart(map, token, s.encounter.from))[to] > reach) refuse(reach ? `You can go ${reach} feet this turn, and that is further.` : 'You cannot move right now.');
       }
     }
@@ -419,12 +485,17 @@ const dmOnly = {
     if (s.encounter) refuse('Finish the fight first.');
     const heroes = Object.values(s.heroes);
     if (!heroes.length) refuse('There are no heroes yet.');
+    if (a.up) dmOnly.offerLevel(s, { on: true });
     s.ending = { id: id(), done: !!a.done, next: str(a.next ?? '', 300), ...(s.found ?? { gold: 0, items: [] }), heroes: heroes.map((h) => ({ id: h.id, name: h.name, text: str(a.best?.[h.id] ?? '', 160) || h.best?.text || R.NO_DEED })) };
     delete s.found;
     for (const h of heroes) delete h.best;
     dmOnly.longRest(s, {}, { srd });
   },
   closeStory(s) { delete s.ending; },
+  /** Lets heroes go up a level. Each player picks what they get. No hero means everyone. on: false takes it back. */
+  offerLevel(s, a) {
+    for (const h of a.hero ? [actingHero(s, a)] : Object.values(s.heroes)) if (a.on && h.level < 20) h.rise = true; else delete h.rise;
+  },
   music(s, a) {
     s.music ??= newState().music;
     if ('mood' in a) s.music.mood = a.mood === null ? null : oneOf(a.mood, ['auto', ...Object.keys(R.MOODS)], 'mood');
@@ -433,6 +504,7 @@ const dmOnly = {
   },
   longRest(s, a, { srd }) {
     for (const h of Object.values(s.heroes)) { Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0), used: {} }); delete h.death; }
+    calm(s);
     s.resting = false;
   },
   /** An hour's break. Each hero can roll hit dice until the rest is over. */
@@ -443,6 +515,7 @@ const dmOnly = {
     for (const h of Object.values(s.heroes)) {
       if (h.class === 'warlock') h.slotsUsed = Array(9).fill(0);
       if (h.used?.['second-wind']) h.used = { ...h.used, 'second-wind': h.used['second-wind'] - 1 };
+      for (const p of G.powers(h)) if (p.short && h.used?.[p.id]) h.used = { ...h.used, [p.id]: Math.max(0, h.used[p.id] - p.short) };
     }
   },
   endRest(s) { s.resting = false; },
@@ -654,7 +727,8 @@ const dmOnly = {
       // The damage stays the newest roll, so the next step follows from it.
       s.rolls.push(s.rolls.splice(s.rolls.indexOf(r), 1)[0]);
     }
-    const amount = cut === 'none' ? 0 : cut === 'half' ? Math.floor(r.total / 2) : r.total;
+    const raging = s.heroes[token.heroId]?.raging && /^(bludgeoning|piercing|slashing)$/i.test(r.type), some = cut === 'none' ? 0 : cut === 'half' ? Math.floor(r.total / 2) : r.total, amount = raging ? Math.floor(some / 2) : some;
+    if (raging && some) r.raged = s.heroes[token.heroId].name;
     if (token.heroId) {
       const h = s.heroes[token.heroId], up = h.hp > 0;
       hurt(h, R.maxHp(h, srd), -amount);
@@ -713,6 +787,7 @@ const dmOnly = {
   },
   endEncounter(s) {
     s.encounter = null;
+    calm(s);
     s.requests = s.requests.filter((r) => r.key !== 'initiative' && r.key !== 'death');
   },
 };
@@ -797,6 +872,6 @@ export function viewFor(s, dm) {
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),
       // A hero who misses may know by how much.
       ...(r.kind === 'attack' && r.outcome === 'miss' && s.heroes[r.who.heroId] && { need: ac }) })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0 }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

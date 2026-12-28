@@ -86,7 +86,7 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
     if (r.kind === 'attack') { add(swingSound(r), at); if (r.outcome === 'miss') add('miss', at + 0.15); if (r.crit) add('crit', at + 0.2); }
     if (r.kind === 'damage') add(Object.hasOwn(SOUNDS, r.type) ? r.type : 'Bludgeoning', at);
     if (r.kind === 'heal') add('heal', at);
-    if (r.kind === 'cast') add(spellSound(r.spell, spells[r.spell]));
+    if (r.kind === 'cast') add(r.power ? 'cheer' : spellSound(r.spell, spells[r.spell]));
     if (r.kind === 'check') { if (r.kept === 20) add('crit', at); else if (r.outcome && !r.held) add(r.outcome === 'success' ? 'good' : 'bad', at); }
   }
   // The Dungeon Master has just told them how it went.

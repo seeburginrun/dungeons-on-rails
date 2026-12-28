@@ -55,8 +55,9 @@ const srd = {
       name: c.name, hitDie: c.hit_die, saves: c.saving_throws.map((s) => s.index),
       skills: { choose: choice?.choose ?? 0, from: choice ? skillIds(choice.from.options.map((o) => o.item)) : [] },
       casting: c.spellcasting?.spellcasting_ability.index ?? null,
-      levels: levels.map((l) => ({
-        cantrips: l.spellcasting?.cantrips_known ?? 0, prepared: l.spellcasting?.prepared_spells ?? 0,
+      // The source gives druids an extra cantrip at two levels and then takes it back. Cantrips never go down.
+      levels: levels.map((l, i) => ({
+        cantrips: Math.min(...levels.slice(i).map((x) => x.spellcasting?.cantrips_known ?? 0)), prepared: l.spellcasting?.prepared_spells ?? 0,
         slots: Array.from({ length: 9 }, (_, i) => l.spellcasting?.[`spell_slots_level_${i + 1}`] ?? 0),
       })),
       features: [

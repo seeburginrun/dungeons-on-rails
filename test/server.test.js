@@ -174,7 +174,7 @@ test('map and item pictures reach the players, and fantasy items stay out of Spa
 test('there is a prompt for every world, weapon, armour and piece of starting gear', () => {
   const ids = (f) => [...readFileSync(join(import.meta.dirname, '..', f), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
   const items = ids('item-prompts.md'), ground = ids('map-prompts.md'), srd = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'srd.json'), 'utf8'));
-  assert.equal(new Set(items).size, 81);
+  assert.equal(new Set(items).size, 108);
   // ChatGPT would not paint the sheet with the guns in it, so those two have no picture.
   for (const id of [...Object.keys(srd.weapons).filter((k) => !['musket', 'pistol'].includes(k)), ...Object.keys(srd.armors), 'shield']) assert.ok(items.includes(id), id);
   for (const x of [...Object.values(srd.classes), ...Object.values(srd.backgrounds)]) for (const g of x.kit.gear) assert.ok(itemPicture(g.name, items), g.name);

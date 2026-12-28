@@ -212,6 +212,8 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .world > .fog--dm { opacity: 0.55; }
 .reach { position: absolute; inset: 0; pointer-events: none; }
 .reach path { fill: var(--map-reach); stroke: var(--gilt); stroke-width: 2; }
+/* Everything out of reach goes dim, so the squares they can walk to stand out on any ground. */
+.reach .reach-out { fill: var(--color-scrim); fill-rule: evenodd; stroke: none; }
 .token { position: absolute; inset: 0 auto auto 0; padding: var(--space-3xs); border: 0; background: none; transition: transform var(--dur-short) var(--ease-snap); }
 .token .face { width: 100%; height: 100%; border: 2px solid var(--map-ink); box-shadow: inset 0 0 0 2px var(--gilt), 0 2px 3px var(--color-scrim); }
 .token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), 0 2px 3px var(--color-scrim); }
@@ -360,3 +362,35 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
   .popper { display: none; }
   .balloon { top: 6%; }
 }
+
+/* Walking: the way there, one number for each step, and how many are left */
+.way { position: absolute; inset: 0; pointer-events: none; }
+.way path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 11; stroke: var(--map-ink); }
+.way .way-far { stroke: var(--color-error); }
+.way circle { fill: var(--gilt); stroke: var(--map-ink); stroke-width: 2; }
+.way text { fill: var(--map-ink); font: 800 13px var(--font-body); text-anchor: middle; dominant-baseline: central; }
+.way .is-far circle { fill: var(--color-accent-3); }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-md); padding: var(--space-xs) var(--space-md); color: var(--on-leather); background: var(--hide); }
+.steps strong { color: var(--gilt); }
+.steps-marks { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.steps-marks i { width: 14px; height: 14px; border: 2px solid var(--gilt); border-radius: 3px; background: var(--gilt); }
+.steps-marks .is-used { background: none; opacity: 0.6; }
+.token.is-mine::before { content: ''; position: absolute; inset: -5px; border: 3px solid var(--color-error); box-shadow: 0 0 0 2px var(--color-fringe); border-radius: 50%; animation: beckon 1.4s ease-in-out infinite; }
+@keyframes beckon { 50% { transform: scale(1.18); opacity: 0.35; } }
+
+/* Dice */
+.result--dice { min-height: 16rem; align-content: start; }
+.result-words { display: grid; justify-items: center; gap: var(--space-2xs); }
+.dice { max-width: 100%; }
+
+/* Dark. Each world keeps its own tint, set in tokens.css. */
+[data-theme="dark"] .hp-fill { background: var(--color-mint-deep); }
+[data-theme="dark"] :is(.hp--badly-hurt, .hp--down) .hp-fill { background: var(--color-error); opacity: 0.6; }
+[data-theme="dark"] :is(.guide, .bar, .coach) .btn:not(.btn--primary) { --edge-c: var(--color-edge); }
+/* These sit on gold, green or red, which stay bright, so their words stay dark. */
+[data-theme="dark"] :is(.btn--primary, .btn--heal, .card[aria-pressed="true"], .tabs [aria-current], .ask-bar, .turns.is-mine, .note, .die-num:last-child, .result--success, .result--hit, .roll--success .roll-out, .roll--hit .roll-out, .order li[aria-current], .swatch, .face:not(.face--monster), .tint--ice, .tint--silver, .tint--gold, .tint--white, .tint--bone, .tint--brass) { --color-ink: var(--color-accent-ink); --color-muted: var(--color-accent-ink); color: var(--color-accent-ink); }
+[data-theme="dark"] :is(.turns li, .turns .btn, .order input) { --color-ink: var(--color-text); color: var(--color-text); }
+[data-theme="dark"] .turns li[aria-current] { color: var(--color-paper); }
+[data-theme="dark"] .balloon { --color-ink: var(--color-accent-ink); }
+/* The list of rolls keeps quiet until the dice have stopped. */
+.pane:has(.result--dice .result-words:empty) .rolls li:first-child { visibility: hidden; }

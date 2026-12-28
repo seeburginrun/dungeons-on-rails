@@ -47,6 +47,8 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Done: fights sized to the party, a gentle first round, death saves that count themselves, and doors that players can ask to open.
 - Done: party poppers and balloons when a hero goes up a level.
 
+- Done: dark mode, dice that roll as real shapes, and pictures for spells.
+- Done: press a square to walk there, with a numbered line and a count of the steps left.
 - Printable maps and character sheets, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Search Open5e monsters.
 

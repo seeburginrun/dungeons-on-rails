@@ -142,10 +142,10 @@ export function playerNext(game, hero, mine, waiting) {
   if (waiting.length) return { title: 'Time to roll!', text: `The Dungeon Master asked for ${waiting[0].label}. Press the gold bar at the top.` };
   if (hero.hp <= 0) return { title: 'You are down', text: hero.death?.bad >= 3 ? 'Your hero has slipped away for now. The Dungeon Master will say what happens next.' : hero.death?.good >= 3 ? 'You are safe, and asleep. A friend can wake you by healing you.' : 'Hold on! On your turn you roll a death save: 10 or more is good. Three good ones and you are safe. A friend can heal you.' };
   if (e && !e.started) return { title: 'A fight is starting', text: 'Wait for everyone to roll. The highest number goes first.' };
-  if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Move on the map, press one of your attacks, then press I am done.' };
+  if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Press a bright square on the map to walk there. Press one of your attacks. Then press I am done.' };
   if (e) return { title: now ? `${game.heroes[now.heroId]?.name ?? now.name} is playing` : 'Something is happening', text: 'Plan your next move while you wait.' };
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
-  return { title: 'What do you want to do?', text: 'Drag your hero on the map to walk, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
+  return { title: 'What do you want to do?', text: 'Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 
 // The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.
@@ -169,6 +169,6 @@ export const playerTour = (hero, { magic, next }) => [
   { at: 'skills', tab: 'hero', title: 'Try something clever', text: 'Sneaking, climbing, spotting: press one to roll it. Bigger numbers are better.' },
   ...(magic ? [{ at: 'magic', tab: 'magic', title: 'Your magic', text: 'Your spells live here. Press a name to see what it does.' }] : []),
   { at: 'bag', tab: 'bag', title: 'Your bag', text: 'Your gold, your things and your notes. You can add a picture of your hero here too.' },
-  { at: 'map', tab: 'map', title: 'The map', text: 'Drag your hero to move. Pinch to zoom in and out.' },
+  { at: 'map', tab: 'map', title: 'The map', text: 'Press a square to walk there, or drag your hero. Pinch to zoom in and out. In a fight, the bright squares show how far you can go.' },
   { at: 'help', tab: 'hero', title: 'What is this?', text: 'Press the question mark, then press anything. It gets explained, and nothing else happens. To see this again, press Show me around at the bottom of your Hero page.' },
 ];

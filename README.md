@@ -55,7 +55,7 @@ A scene can also have `props`, which are things on the map with treasure inside,
 
 When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
 
-- **Move:** drag the hero on the map. Gold squares show how far they can go, and the count goes up as they drag.
+- **Move:** press a bright square, or drag the hero there. Squares out of reach go dim, a row of marks counts the steps left, and a numbered line shows the way. Going back is free until they press **I am done**. Out of a fight there is no limit.
 - **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
 - **I am done:** ends the turn.
 
@@ -132,6 +132,10 @@ The model only talks, suggests a roll and gives you tips. Fights, dice and walki
 
 If Ollama runs on another computer, type its address under **AI players**, such as `http://192.168.1.10:11434`. DoR in Docker cannot use `localhost` for this. You can also set the `OLLAMA_URL` variable.
 
+## Light and dark
+
+Each screen follows its device. To choose for yourself, use **Colours on this screen**, in **Settings** on the Dungeon Master screen or at the bottom of a player's **Hero** page. The choice stays in that browser. The table map follows its tablet.
+
 ## Doors and walls
 
 Players walk round walls and stop at shut doors, in a fight or out of one. To open a door, a player stands next to it and presses it. You then choose: open it, leave it shut, or say it is stuck and ask for a roll. If the roll works, the door opens by itself. You can also open or shut any door by pressing it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
@@ -176,6 +180,7 @@ Maps and items have pictures too. DoR draws the ground itself until it finds the
 
 - **Ground**: `data/uploads/ground/fantasy-floor.jpg` and so on. The worlds are `fantasy`, `space`, `cyber` and `epic`. The parts are `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` and `tree`.
 - **Items**: `data/uploads/items/longsword.jpg` and so on. DoR matches the words in the name, so "2 silver keys" uses `key.jpg`. To add a new one, such as `magic-fish.jpg`, put it in the folder.
+- **Spells**: `data/uploads/spells/fire-bolt.jpg` and so on. [spell-prompts.md](spell-prompts.md) has prompts for all of them, from cantrips to level 9. A spell with no picture shows only its name.
 - **Things on the map**: `data/uploads/props/fantasy-chest.png` and so on, with see-through backgrounds. `fantasy-chest-open.png` is the chest once it is open.
 
 To give a world its own picture of a monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `space-longsword.jpg`. Space and Neon City never borrow the fantasy ones. Without their own, they show the drawn ones.

@@ -3,6 +3,7 @@ import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { HelpButton } from './help.js';
 import { playMood } from './music.js';
+import { Rolled } from './dice.js';
 import { dress } from './worlds.js';
 
 let game = null, online = true, wasDm = false;
@@ -111,8 +112,14 @@ export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
 
-/** A small picture of something a hero carries. key wins over name. Nothing when there is no picture. */
-export const Thing = ({ id, name }) => { const items = art().items ?? {}, url = items[id] ?? items[R.itemPicture(name ?? '', Object.keys(items))]; return url ? html`<img class="thing" src=${`/uploads/${url}`} alt="" width="44" height="44" loading="lazy" />` : null; };
+/** Light or dark, kept in this browser. Nothing chosen means it does what the device does. */
+export function Theme() {
+  const [own, setOwn] = useState(() => localStorage.getItem('dor.theme'));
+  return html`<${Pills} label="Colours on this screen" options=${[[null, 'Same as this device'], ['light', 'Light'], ['dark', 'Dark']]} value=${own} onPick=${(v) => { if (v) localStorage.setItem('dor.theme', v); else localStorage.removeItem('dor.theme'); setOwn(v); dispatchEvent(new Event('dor-theme')); }} />`;
+}
+
+/** A small picture of something a hero carries, or of a spell. key wins over name. Nothing when there is no picture. */
+export const Thing = ({ id, name, spell }) => { const items = art().items ?? {}, url = spell ? art().spells?.[id] : items[id] ?? items[R.itemPicture(name ?? '', Object.keys(items))]; return url ? html`<img class="thing" src=${`/uploads/${url}`} alt="" width="44" height="44" loading="lazy" />` : null; };
 
 /** A chest, barrel or other thing. Without a picture it is a plain tile with its first letter. */
 export const PropFace = ({ kind, open, name, big }) => { const url = (open && kind === 'chest' && art().props?.['chest-open']) || art().props?.[kind]; return html`<span class=${`prop-face ${url ? '' : 'prop-face--plain'} ${big ? 'prop-face--big' : ''} ${open && kind !== 'chest' ? 'is-open' : ''}`} aria-hidden="true">${url ? html`<img src=${`/uploads/${url}`} alt="" draggable=${false} />` : name[0]}</span>`; };
@@ -174,8 +181,7 @@ function HealFlow({ flow, onClose }) {
   const { heal, hero } = flow, [who, setWho] = useState([hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false), [much, setMuch] = useState(1);
   const go = async (total) => { setBusy(true); const out = await act('heal', { hero: hero.id, heal: heal.id, heroIds: who, slot, total }); setBusy(false); if (out) setRoll(out.roll); };
   const pick = (id) => setWho(heal.many === 1 ? [id] : who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
-  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<div class="result result--success" role="status"><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></div>
-      <div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`
+  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<${Rolled} key=${roll.id} roll=${roll} box="result--success" after=${html`<div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`}><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></${Rolled}>`
     : heal.slots?.length === 0 ? html`<p class="ask">You have no spell slot left for this. A long rest brings them back.</p>`
     : heal.left <= 0 ? html`<p class="ask">This is used up. A long rest brings it back.</p>`
     : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, dress(book, game.world))).toLowerCase()}</button>`)}</fieldset>`}
@@ -208,12 +214,12 @@ function RollSteps({ flow, onClose }) {
   if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
-    const line = outcomeText(roll), more = roll.kind === 'attack' && roll.outcome !== 'miss';
-    body = html`<div class=${`result result--${roll.outcome ?? 'plain'}`} role="status">
-        ${roll.save && roll.kind === 'attack' ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
+    const line = outcomeText(roll), dying = roll.save && roll.kind === 'attack', more = roll.kind === 'attack' && roll.outcome !== 'miss';
+    body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${roll.outcome ?? 'plain'}`} after=${html`
+      <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`}>
+        ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.text && html`<p class="story">${roll.text}</p>`}
-        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</div>
-      <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`;
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
   } else {
     body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
       ${atk && flow.targets.length > 0 && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
@@ -233,7 +239,7 @@ export function DiceTray({ hero, secret }) {
     <div class="tray">${[4, 6, 8, 10, 12, 20, 100].map((n) => html`<button type="button" class="die" key=${n} data-tip=${`Roll one die with ${n} sides.`} onClick=${() => roll(`1d${n}`)}>d${n}</button>`)}</div>
     <form class="row" onSubmit=${(e) => { e.preventDefault(); roll(expr); }}><label class="field" data-tip="2d6+3 means roll two six-sided dice, add them up, then add 3."><span>Or write your own</span><input name="dice" autocomplete="off" autocapitalize="off" maxlength="40" value=${expr} onInput=${(e) => setExpr(e.target.value)} /></label><button type="submit" class="btn">Roll</button></form>
     ${secret && html`<label class="check" data-tip="Only you see the result."><input type="checkbox" name="secret" checked=${hidden} onChange=${(e) => setHidden(e.target.checked)} /> Keep it secret from the kids</label>`}
-    ${last && html`<div class="result" role="status"><strong class="total">${last.total}</strong><p>${last.label}: ${sums(last)}</p></div>`}</section>`;
+    ${last && html`<${Rolled} key=${last.id} roll=${last}><strong class="total">${last.total}</strong><p>${last.label}: ${sums(last)}</p></${Rolled}>`}</section>`;
 }
 
 export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.outcome ?? 'plain'}`}>

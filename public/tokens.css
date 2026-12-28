@@ -60,3 +60,14 @@
   --map-void: oklch(78% 0.03 220); --map-floor: oklch(82% 0.014 225); --map-grass: oklch(93% 0.012 215); --map-dirt: oklch(80% 0.025 225); --map-water: oklch(66% 0.075 225);
   --map-wall: oklch(35% 0.035 240); --map-wall-top: oklch(55% 0.035 230); --map-tree: oklch(46% 0.06 165); --map-fog: oklch(38% 0.045 235); --map-mist: oklch(82% 0.02 220 / 0.45); --view-sky: oklch(82% 0.04 225); --map-line: oklch(25% 0.035 245 / 0.12);
 }
+/* Dark. One set for every world, tinted with that world's colour. It comes last, so it wins. */
+:root[data-theme="dark"] {
+  color-scheme: dark; --tone: 60; --color-text: oklch(92% 0.025 var(--tone));
+  --color-paper: oklch(21% 0.02 var(--tone)); --color-paper-2: oklch(24% 0.022 var(--tone)); --color-paper-3: oklch(28% 0.025 var(--tone)); --color-card: oklch(30% 0.026 var(--tone)); --color-fringe: oklch(35% 0.025 var(--tone));
+  --color-ink: var(--color-text); --color-ink-2: oklch(86% 0.025 var(--tone)); --color-muted: oklch(76% 0.03 var(--tone)); --color-rule: oklch(41% 0.03 var(--tone)); --color-edge: oklch(50% 0.035 var(--tone));
+  --color-accent-2: oklch(77% 0.11 32); --color-mint-deep: oklch(44% 0.09 138); --color-focus: oklch(78% 0.12 250); --color-error: oklch(58% 0.19 27); --color-sand: oklch(35% 0.035 var(--tone)); --color-kraft: oklch(40% 0.04 var(--tone));
+  --blotch: none; --shadow-card: 0 12px 28px -10px oklch(5% 0.01 60 / 0.7);
+}
+:root[data-theme="dark"][data-world="space"] { --tone: 245; }
+:root[data-theme="dark"][data-world="cyber"] { --tone: 335; }
+:root[data-theme="dark"][data-world="epic"] { --tone: 235; }

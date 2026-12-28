@@ -61,7 +61,7 @@ function rollDice(expr, total, crit) {
   // Manual totals are not capped at the dice maximum: a spell cast with a bigger slot rolls more dice.
   if (total != null) return { dice: [int(total, 0, 999, 'dice total')], bonus: d.bonus, total: Math.max(0, total + d.bonus), manual: true };
   const dice = d.dice.flatMap(([n, sides]) => Array.from({ length: crit ? n * 2 : n }, () => rollDie(sides)));
-  return { dice, bonus: d.bonus, total: Math.max(0, dice.reduce((a, b) => a + b, 0) + d.bonus), manual: false };
+  return { dice, sides: d.dice.flatMap(([n, sides]) => Array(crit ? n * 2 : n).fill(sides)), bonus: d.bonus, total: Math.max(0, dice.reduce((a, b) => a + b, 0) + d.bonus), manual: false };
 }
 function log(s, entry) {
   const full = { id: id(), t: Date.now(), ...entry };

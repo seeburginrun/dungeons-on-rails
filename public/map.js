@@ -1,8 +1,8 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Face, PropFace } from './ui.js';
+import { Face, PropFace, toast } from './ui.js';
 import { propNames } from './worlds.js';
-import { feet, PROPS, walk } from './rules.js';
+import { feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, painted, partOf, usePainted } from './ground.js';
 
@@ -120,13 +120,14 @@ function seen(map) {
 /**
  * tool: null to move about, or { layer, value, size } to paint.
  * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
+ * walker: the piece this screen may walk by pressing a square. A line shows the way, with a number for each step.
  * onPick: gets the piece that was pressed or null, and the square.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, picked, turn, centre }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
-  const [drag, setDrag] = useState(null), paint = usePainted();
+  const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
 
   const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); };
   const fit = () => {
@@ -179,6 +180,16 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     setTimeout(() => setDrag((d) => (d?.id === t.id && d.x === x && d.y === y ? null : d)), 200);
   };
 
+  // Pressing a square walks there. Too far, and the line shows where the steps run out.
+  const stroll = (c) => {
+    const i = c.y * map.cols + c.x, rule = guide(walker), far = walk(map, rule.from)[i];
+    if (c.x < 0 || c.y < 0 || c.x >= map.cols || c.y >= map.rows || '#D'.includes(map.terrain[i]) || (c.x === walker.x && c.y === walker.y)) return;
+    if (map.fogOn && map.fog[i] !== '1') return toast('You cannot see that far yet.');
+    if (far <= (rule.reach ?? 1e9)) { setGoal(null); settle(walker, c.x, c.y); return; }
+    setGoal(c);
+    setTimeout(() => setGoal((g) => (g === c ? null : g)), 2500);
+    toast(far === Infinity ? 'There is no way through from here.' : `That is ${far / 5} squares. You can go ${rule.reach / 5} this turn.`);
+  };
   const down = (e) => {
     if (e.target.closest('.map-tools') || e.button > 1) return;
     port.current.setPointerCapture(e.pointerId);
@@ -198,6 +209,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   };
   const move = (e) => {
     const g = gesture.current, last = pointers.current.get(e.pointerId);
+    if (!g && walker && e.pointerType === 'mouse') { const p = toMap(e), x = Math.floor(p.x), y = Math.floor(p.y); setGoal((c) => (c?.x === x && c.y === y ? c : { x, y })); }
     if (!g || !last) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (g.kind === 'pinch') {
@@ -230,7 +242,9 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
           if (gap < best && near[i] <= feet(last, c) + 10 && !(far[i] > rule.reach)) { best = gap; g.to = c; }
         }
         g.to ??= { x: last.x, y: last.y };
-        g.says = `${far[at(g.to)]}${rule.reach == null ? '' : ` of ${rule.reach}`} feet${best ? (far[at(aim)] > rule.reach && far[at(aim)] < Infinity ? ', no further' : ', blocked') : ''}`;
+        const steps = far[at(g.to)] / 5;
+        setGoal(far[at(aim)] < Infinity ? aim : g.to);
+        g.says = `${steps}${rule.reach == null ? '' : ` of ${rule.reach / 5}`} ${steps === 1 && rule.reach == null ? 'square' : 'squares'}${best ? (far[at(aim)] > rule.reach && far[at(aim)] < Infinity ? ', no further' : ', blocked') : ''}`;
         if (best) { setDrag({ id: g.token.id, ...g.to, live: true, says: g.says }); return; }
       }
       setDrag({ id: g.token.id, x: g.token.x + p.x - g.from.x, y: g.token.y + p.y - g.from.y, live: true, says: g.says ?? `${feet(g.token, g.to)} feet` });
@@ -242,12 +256,13 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (g.kind === 'pinch' && pointers.current.size) return;
     if (pointers.current.size) return;
     gesture.current = null;
+    if (g.kind === 'token') setGoal(null);
     const cancelled = e.type === 'pointercancel';
     if (g.kind === 'paint') {
       const cells = [...wet.current.keys()];
       if (cells.length && !cancelled) await onPaint(tool, cells);
       setTimeout(() => { for (const c of cells) wet.current.delete(c); if (canvas.current) redrawLatest.current(); }, 200);
-    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
+    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch' && !g.token && walker && g.from) stroll({ x: Math.floor(g.from.x), y: Math.floor(g.from.y) }); if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
       if (cancelled || (g.to.x === g.token.x && g.to.y === g.token.y)) setDrag(null);
       else settle(g.token, g.to.x, g.to.y);
     }
@@ -262,13 +277,17 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) onMove(t, x, y);
   };
 
-  const now = map.tokens[turn], rule = now && guide?.(now), spots = rule?.show && rule.reach != null ? walk(map, rule.from).flatMap((d, i) => (d <= rule.reach && (!map.fogOn || map.fog[i] === '1') ? [`M${(i % map.cols) * CELL + 2} ${Math.floor(i / map.cols) * CELL + 2}h${CELL - 4}v${CELL - 4}h${4 - CELL}z`] : [])) : [];
-  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+  const now = map.tokens[turn], rule = now && guide?.(now), spots = rule?.show && rule.reach != null ? walk(map, rule.from).flatMap((d, i) => (d <= rule.reach && (!map.fogOn || map.fog[i] === '1') ? [`M${(i % map.cols) * CELL} ${Math.floor(i / map.cols) * CELL}h${CELL}v${CELL}h${-CELL}z`] : [])) : [];
+  // The way to where they point, or the way they have come this turn.
+  const free = walker && guide(walker), to = free && (goal && !(map.fogOn && map.fog[goal.y * map.cols + goal.x] !== '1') ? goal : free.reach == null ? null : walker), far = to && walk(map, free.from)[to.y * map.cols + to.x];
+  const way = far > 0 && far < Infinity ? [free.from, ...wayTo(map, free.from, to).reverse(), to] : [], most = (free?.reach ?? 1e9) / 5, mid = (c) => `${(c.x + 0.5) * CELL} ${(c.y + 0.5) * CELL}`, line = (list) => list.length > 1 && `M${list.map(mid).join('L')}`;
+  return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => gesture.current || setGoal(null)}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
-      ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path d=${spots.join('')} /></svg>`}
+      ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
+      ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}
       ${Object.values(map.props ?? {}).map((p) => {
         const at = drag?.id === p.id ? drag : p, name = propNames(PROPS, document.documentElement.dataset.world)[p.kind];
         return html`<button type="button" key=${p.id} data-token=${p.id} class=${`token prop ${drag?.id === p.id && drag.live ? 'is-held' : ''} ${picked === p.id ? 'is-picked' : ''} ${p.hidden ? 'is-hidden' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
@@ -277,7 +296,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       ${Object.values(map.tokens).map((t) => {
         const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';
-        return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
+        return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${walker?.id === t.id ? 'is-mine' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
           style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
           <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? drag.says : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;

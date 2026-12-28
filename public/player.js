@@ -1,9 +1,9 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, connect, DiceTray, Face, knockOn, LevelUp, loadSrd, RollFlow, RollLine, toast, useGame } from './ui.js';
+import { act, connect, DiceTray, Face, knockOn, LevelUp, loadSrd, RollFlow, RollLine, Theme, toast, useGame } from './ui.js';
 import { HelpButton, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
-import { firstStep, TurnCoach } from './turn.js';
+import { firstStep, Steps, TurnCoach } from './turn.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine } from './sheet.js';
 import { CreateHero } from './create.js';
 import { MapView } from './map.js';
@@ -59,13 +59,15 @@ function App({ srd: plain }) {
   const switchTips = (on) => { localStorage.setItem('dor.tips', on ? 'on' : 'off'); setTips(on); }, go = (k) => { setTab(k); scrollTo(0, 0); };
   const coach = tips && myTurn && html`<${TurnCoach} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
   const todo = playerNext(game, h, mine?.id, waiting);
-  const guide = (t) => (myTurn ? { from: R.walkStart(map, t, e.from), reach: R.reachNow(h, srd, e.did), show: tips } : { from: t });
+  const guide = (t) => (myTurn ? { from: R.walkStart(map, t, e.from), reach: R.reachNow(h, srd, e.did), show: true } : { from: t });
   const free = h.hp > 0 && game.kidsMove && (!e?.started || myTurn);
-  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${coach}${tips && !myTurn && !wide && map && html`<p class="map-hint">${e ? todo.text : game.kidsMove ? 'Drag your hero to walk. Next to a shut door? Press it.' : todo.text}</p>`}
+  const paces = myTurn && free && mine && guide(mine), left = paces && (paces.reach - R.walk(map, paces.from)[mine.y * map.cols + mine.x]) / 5;
+  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${coach}${tips && !myTurn && map && html`<p class="map-hint">${e || !free ? todo.text : 'Press a square to walk there, or drag your hero. Go as far as you like. Next to a shut door? Press it.'}</p>`}
     ${e && html`<div class=${`turns ${myTurn ? 'is-mine' : ''}`}><p role="status"><strong>${!e.started ? 'A fight is starting!' : myTurn ? 'Your turn!' : e.turn ? `${nameOf(e.turn)}'s turn` : 'Something is happening'}</strong></p>
       <ol>${e.order.filter((o) => o.ready).map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(o.tokenId)}</li>`)}</ol>
       ${myTurn && !tips && html`<button type="button" class="btn" data-tip="Ends your turn, so the next one can play." onClick=${() => act('endTurn', { hero: h.id })}>I am done</button>`}</div>`}
-    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') knockOn(h, cell); }} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
+    ${paces && html`<${Steps} left=${left} most=${paces.reach / 5} name=${h.name} />`}
+    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} walker=${free ? mine : null} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') knockOn(h, cell); }} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
 
   return html`<div class=${`player tab-${at}`}>
     ${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}
@@ -75,7 +77,7 @@ function App({ srd: plain }) {
     ${game.resting && h.hp < R.maxHp(h, srd) && !flow && R.heals(h, srd, true)[0].left > 0 && html`<button type="button" class="ask-bar" onClick=${() => startRoll({ heal: R.heals(h, srd, true)[0], hero: h })}>You are resting. Roll to get HP back</button>`}
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}>${!wide && coach}
-      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div>`}
+      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} />`}
       ${at === 'magic' && html`<${HeroMagic} h=${h} srd=${srd} />`}
       ${at === 'bag' && html`<${HeroBag} h=${h} srd=${srd} /><${Letters} letters=${letters} />`}
       ${at === 'dice' && html`<${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}

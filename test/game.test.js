@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
+import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
 import { monsters } from '../monsters.js';
 import * as R from '../public/rules.js';
@@ -809,4 +810,21 @@ test('nobody walks over a gap in a drawn map, and flying monsters use their wing
   for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === token ? 1 : 20 });
   t.dm('endTurn');
   assert.match(nextSteps(viewFor(t.s, true), t.s.maps[map], monsters)[0].title, /can get to Mia/);
+});
+
+test('every die is a solid with the right number of sides, and shows the numbers that were rolled', () => {
+  for (const n of [4, 6, 8, 10, 12, 20]) assert.equal(facesOf(n), n, `d${n}`);
+  const { t, h } = fight();
+  t.kid('dice', { hero: h, dice: '2d6+1d8+3' });
+  assert.deepEqual(t.last().sides, [6, 6, 8]);
+  assert.deepEqual(diceOf(t.last()).map((d) => d.value), t.last().dice);
+  t.kid('dice', { hero: h, dice: '2d6', total: 7 });
+  assert.deepEqual(diceOf(t.last()), [], 'real dice are not thrown again');
+  assert.deepEqual(diceOf({ kept: 4, dice: [4, 17] }).map((d) => !!d.out), [false, true]);
+  assert.deepEqual(diceOf({ kept: 9, dice: [9, 9] }).map((d) => !!d.out), [false, true]);
+});
+
+test('every spell has a prompt for its picture', () => {
+  const ids = [...readFileSync(new URL('../spell-prompts.md', import.meta.url), 'utf8').matchAll(/<!-- ([a-z0-9 -]+) -->/g)].flatMap((m) => m[1].split(' '));
+  assert.deepEqual([...ids].sort(), Object.keys(srd.spells).sort());
 });

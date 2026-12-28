@@ -226,3 +226,79 @@ The nine, left to right, top row first:
 8. Treasure map: an old, rolled map with a dotted path and a red cross.
 9. Gem: a big, sparkling green jewel.
 ```
+
+
+## Item 27
+
+<!-- cheese turnips crown socks whistle button warm-hammer dragon-seal bucket-fish -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family fantasy tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
+
+Style, the same in all nine: hand-painted storybook fantasy, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Very old cheese: a round, crumbly, smelly yellow cheese with green spots.
+2. Sack of turnips: a small brown sack with purple turnips poking out.
+3. Crown made of spoons: a silly crown, built from bent silver spoons.
+4. Odd socks: a little heap of colourful socks that do not match.
+5. Dog whistle: a small, shiny brass whistle on a cord.
+6. Shiny button: one large gold coat button with four holes.
+7. Warm hammer: a small smith’s hammer whose head glows a soft orange.
+8. Sealed orders: a folded letter closed with red wax, stamped with a dragon head.
+9. Bucket of fish: a wooden bucket with silver fish tails sticking out.
+```
+
+## Item 28
+
+<!-- pearl oil nightcap toy-bird coconut mirror hat cloak handkerchief -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family fantasy tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
+
+Style, the same in all nine: hand-painted storybook fantasy, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Tiny pearl: one glowing white pearl in an open shell.
+2. Jug of lamp oil: a clay jug with a cork, and golden oil dripping down its side.
+3. Small nightcap: a tiny striped nightcap with a bobble.
+4. Toy bird: a painted tin bird with a wind-up key.
+5. Coconut with a face: a hairy coconut with a funny painted face.
+6. Hand mirror: a round silver mirror with a curly handle.
+7. Ringmaster’s hat: a tall red top hat with a gold band.
+8. Warm wool cloak: a folded, thick, blue wool cloak with a silver clasp.
+9. Giant’s handkerchief: a huge, crumpled, spotted red handkerchief.
+```
+
+## Item 29
+
+<!-- space-door-card space-jet-pack space-medal space-helmet space-snack-tube cyber-scooter-key cyber-grappling-hook cyber-tower-pass cyber-recipe -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family science-fiction tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
+
+Style, the same in all nine: hand-painted storybook science fiction, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Door card: a glowing plastic card with a door symbol.
+2. Jet pack: a small silver jet pack with two round engines and straps.
+3. Medal for bravery: a star-shaped medal on a blue ribbon.
+4. Space helmet: a round white helmet with a gold visor.
+5. Snack tube: a squeezy silver tube of space food with a green cap.
+6. Scooter key: a neon-pink key fob with a tiny scooter charm.
+7. Grappling hook: a folding metal hook on a coil of glowing cord.
+8. Tower pass: a clip-on visitor badge with a skyscraper symbol.
+9. Soup recipe: a stained old card with a drawing of a noodle bowl.
+```

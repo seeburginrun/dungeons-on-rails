@@ -49,7 +49,7 @@ export function createApp(dataDir) {
     return Object.fromEntries(readdirSync(at).flatMap((f) => { const [, key] = /^([a-z0-9-]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? []; return key ? [[key, `${folder}/${f}?v=${Math.floor(statSync(join(at, f)).mtimeMs)}`]] : []; }));
   };
   const byWorld = (folder) => { const out = {}; for (const [key, url] of Object.entries(pics(folder))) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
-  const items = byWorld('items'), ground = byWorld('ground'), props = byWorld('props');
+  const items = byWorld('items'), ground = byWorld('ground'), props = byWorld('props'), spells = byWorld('spells').fantasy ?? {};
   // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
   const music = join(uploads, 'music'), tracks = {};
   mkdirSync(music, { recursive: true });
@@ -58,11 +58,13 @@ export function createApp(dataDir) {
     if (mood && Object.hasOwn(MOODS, mood)) tracks[mood] = `music/${f}?v=${Math.floor(statSync(join(music, f)).mtimeMs)}`;
     else console.log(`Not used: uploads/music/${f} does not match a mood.`);
   }
+  // Magic looks the same everywhere, unless a world turned that spell into something else.
+  const spellsFor = (world) => Object.fromEntries(Object.entries(spells).filter(([k]) => !WORLDS[world].plain || !WORLDS[world].spells?.[k]));
   const view = (dm) => {
     const v = viewFor(state, dm);
     // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
     const mine = (all) => ({ ...(WORLDS[v.world].plain ? {} : all.fantasy), ...all[v.world] }), faces = mine(stock);
-    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
+    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();

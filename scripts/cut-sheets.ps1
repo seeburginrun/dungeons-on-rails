@@ -1,5 +1,5 @@
 # Cuts data/sheets/sheet-NN.png into monster portraits and hero-NN.png into hero portraits,
-# ground-NN.png into map textures and item-NN.png into item pictures, using the ids in the -prompts.md files.
+# ground-NN.png into map textures item-NN.png into item pictures and spell-NN.png into spell pictures, using the ids in the -prompts.md files.
 # Run on Windows from the project folder: npm run portraits
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -11,6 +11,7 @@ $kinds = @{
   item = @{ out = Join-Path $root 'data/uploads/items'; prompts = [IO.File]::ReadAllText((Join-Path $root 'item-prompts.md')); max = 192 }
 }
 $kinds.prop = @{ out = Join-Path $root 'data/uploads/props'; prompts = [IO.File]::ReadAllText((Join-Path $root 'prop-prompts.md')); cut = $true; max = 256 }
+$kinds.spell = @{ out = Join-Path $root 'data/uploads/spells'; prompts = [IO.File]::ReadAllText((Join-Path $root 'spell-prompts.md')); max = 192 }
 $world = [IO.File]::ReadAllText((Join-Path $root 'world-prompts.md'))
 foreach ($k in 'sheet', 'hero', 'item') { $kinds[$k].prompts += $world }
 # Turns the flat pink background see-through, and takes the pink tint off the edges.
@@ -37,7 +38,7 @@ $quality = New-Object Drawing.Imaging.EncoderParameters 1
 $quality.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 90L
 
 foreach ($file in Get-ChildItem (Join-Path $root 'data/sheets') -File) {
-  if ($file.Name -notmatch '^(sheet|hero|ground|item|prop)-(\d\d)\.(png|jpe?g)$') { Write-Host "Skipped $($file.Name): name it like sheet-02.png or hero-02.png"; continue }
+  if ($file.Name -notmatch '^(sheet|hero|ground|item|prop|spell)-(\d\d)\.(png|jpe?g)$') { Write-Host "Skipped $($file.Name): name it like sheet-02.png or hero-02.png"; continue }
   $word = $Matches[1]; $number = $Matches[2]; $out = $kinds[$word].out
   if ($kinds[$word].prompts -notmatch "## $word $number\b[^\r\n]*\s+<!-- ([a-z0-9 -]+?) -->") { Write-Host "Skipped $($file.Name): no such sheet"; continue }
   $ids = $Matches[1] -split ' '

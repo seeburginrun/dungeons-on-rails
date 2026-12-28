@@ -31,6 +31,21 @@ export const PLAY = {
 };
 /** Turn tips go to heroes up to the play level the Dungeon Master picked, or to nobody when it is 'off'. */
 export const tipsFor = (upTo = 'adult', play = 'adult') => Object.keys(PLAY).indexOf(play) <= Object.keys(PLAY).indexOf(upTo);
+/** Ideas for a hero's name in each world. */
+export const NAMES = {
+  fantasy: ['Fern', 'Bram', 'Wren', 'Orla', 'Pip', 'Tamsin', 'Rook', 'Isolde', 'Hob', 'Marigold', 'Corin', 'Thistle', 'Garrick', 'Nettle', 'Osric', 'Willa'],
+  space: ['Nova', 'Jax', 'Orbit', 'Lyra', 'Dash', 'Comet', 'Vega', 'Bolt', 'Zia', 'Rigel', 'Pixel', 'Juno'],
+  cyber: ['Glitch', 'Neon', 'Ziggy', 'Echo', 'Kilo', 'Vex', 'Static', 'Roxy', 'Chrome', 'Dot', 'Blaze', 'Sprocket'],
+  epic: ['Astra', 'Torvald', 'Ember', 'Leif', 'Sunniva', 'Halvor', 'Iris', 'Bjorn', 'Freya', 'Kestrel', 'Orion', 'Solveig'],
+};
+/** What makes a hero somebody, with a few to pick from. */
+export const HEART = {
+  loves: ['What do they love?', ['Cheese', 'Shiny things', 'Bad jokes', 'Animals', 'Old stories', 'Being first']],
+  fears: ['What scares them?', ['The dark', 'Spiders', 'Deep water', 'Being alone', 'Thunder', 'Looking silly']],
+  knows: ['How do they know the others?', ['We grew up together', 'They saved my life', 'We are cousins', 'We met yesterday', 'I owe them money', 'We share a secret']],
+};
+/** What a hero loves and fears, as a sentence or two. */
+export const heartWords = (h) => [h.loves && `Loves: ${h.loves}.`, h.fears && `Scared of: ${h.fears}.`, h.knows && `${h.knows}.`].filter(Boolean).join(' ').replace(/([.!?])\.(?= |$)/g, '$1');
 export const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'plum', 'brown'];
 // Music. The names match the songs in music.js.
 export const MOODS = {
@@ -141,15 +156,19 @@ export function chain(maps, map) {
   for (let m = maps[map.next]; m && !list.includes(m); m = maps[m.next]) list.push(m);
   return list;
 }
+/** Out of the fight: beaten, or a friend now. */
+export const out = (t) => !!t.friend || (t.hp == null ? t.status === 'Down' : t.hp <= 0);
 /** How far along one map is. Treasure is extra: a map is finished without it. */
 export function progress({ maps, encounter }, map) {
-  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter((t) => t.hp <= 0).length, told = !!map.told || !map.scene?.read;
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter(out).length, told = !!map.told || !map.scene?.read;
   const list = chain(maps, map);
   return { at: list.indexOf(map) + 1, of: list.length, list, told, foes: foes.length, beaten, loot: loot.length, opened: loot.filter((p) => p.open).length, done: (!!map.finished || (told && beaten === foes.length && foes.length > 0)) && encounter?.mapId !== map.id };
 }
 /** What the players may know about where they are in the story. The flag marks the goal, and then the way on. The next place stays secret until this one is finished. */
 export function storyFor(s, map) {
-  const { at, of, done, list } = progress(s, map), next = done && list[at];
+  const { at, of, done, list, told } = progress(s, map), next = done && list[at];
+  // The goal waits until the Dungeon Master has told the start of the story.
+  if (!done && !told) return { at, of, done, name: map.scene.goal ? map.name : null, goal: null, next: null, exit: null };
   return { at, of, done, name: map.scene ? map.name : null, goal: map.scene?.goal || null, next: next ? next.name : null, exit: (!(done && !next) && map.exit) || null };
 }
 /** One or two sentences on what to do now. from is the player's own piece, when there is one. walk is whether players move themselves. */
@@ -162,7 +181,7 @@ export function storyWords(story, from, walk) {
 }
 export const NO_DEED = 'Was there from start to finish';
 /** True when nothing in this fight is left standing against the heroes. */
-export const fightWon = ({ encounter: e, maps }) => { const foes = e ? e.order.map((o) => maps[e.mapId].tokens[o.tokenId]).filter((t) => t && !t.heroId) : []; return foes.length > 0 && foes.every((t) => t.hp <= 0); };
+export const fightWon = ({ encounter: e, maps }) => { const foes = e ? e.order.map((o) => maps[e.mapId].tokens[o.tokenId]).filter((t) => t && !t.heroId) : []; return foes.length > 0 && foes.every(out); };
 /** Something real to do while somebody else is playing. NAME is who. It changes every turn. */
 export const JOBS = ['Plan your turn: where will you stand, and what will you do?', 'You are the lookout. Which monster looks the most hurt? Tell the others.', 'You are the storyteller. When NAME is done, say what it looked like.', 'You are the scout. What on the map could help? A door, a table, some water?', 'You are the healer’s friend. Ask everyone how many HP they have left. Who needs help?'];
 const MISSES = ['It ducks just in time.', 'It jumps back.', 'So much noise, but no harm done.', 'It hits the ground beside it.'];
@@ -237,7 +256,7 @@ export const WHEN = { before: 'Before they meet the monsters', meet: 'When they 
 /** The heroes on a map, or every hero when none are on it yet. */
 export const partyOn = (game, map) => { const here = Object.values(map.tokens).filter((t) => t.heroId).map((t) => game.heroes[t.heroId]); return here.length ? here : Object.values(game.heroes); };
 /** The monsters that would fight now: the ones in the open, or the hidden ones when nobody else is left. */
-export const wave = (map) => { const up = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0), open = up.filter((t) => !t.hidden); return open.length ? open : up; };
+export const wave = (map) => { const up = Object.values(map.tokens).filter((t) => !t.heroId && !out(t)), open = up.filter((t) => !t.hidden); return open.length ? open : up; };
 /** Monsters to set aside so a fight suits the party, weakest first. Small heroes are swamped when there are more monsters than heroes, whatever the XP says. */
 export function tooMany(levels, foes, list) {
   if (!levels.length) return [];

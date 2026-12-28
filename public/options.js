@@ -28,13 +28,15 @@ const SKILLS = [
 const PLACES = { who: (n) => `Walk up to ${n} and talk`, thing: (n) => `Look at ${n}`, door: () => 'Open the shut door', dark: () => 'See what is further on', flag: () => 'Go to the gold flag' };
 const HERE = { who: (n) => `Talk to ${n}`, thing: (n) => `Search ${n}. Press it on the map`, door: () => 'Ask to open the door', dark: () => 'Look around the corner', flag: () => 'Look around the gold flag' };
 
+/** Every skill idea that fits right now, this hero's own skills first. For the box where players write their own. */
+export const tries = (h, foe) => SKILLS.filter(([, when]) => (when === 'met' ? !!foe : when !== 'hurt')).sort((a, b) => h.skills.includes(b[0]) - h.skills.includes(a[0])).slice(0, 5).map(([key, , says]) => ({ text: says.replace('NAME', () => foe?.name), key: `skill:${key}` }));
 /** Up to three ideas for this hero, for the map as this screen knows it. act, roll and what are how a player's screen does it. Without them it is something to say out loud. */
 export function options(game, map, me, srd) {
   const h = game.heroes[me?.heroId];
   if (!h || h.hp <= 0) return [];
   const e = game.encounter, hero = h.id, move = (c) => (game.kidsMove ? { act: ['moveToken', { hero, token: me.id, x: c.x, y: c.y }] } : {});
   // Players are told how a monster looks, not its HP.
-  const known = { ...map, exit: map.exit ?? game.story?.exit, tokens: Object.fromEntries(Object.values(map.tokens).map((t) => [t.id, t.heroId ? t : { ...t, hp: t.hp ?? (t.status === 'Down' ? 0 : 1) }])) };
+  const known = { ...map, exit: map.exit ?? game.story?.exit, tokens: Object.fromEntries(Object.values(map.tokens).map((t) => [t.id, t.heroId ? t : { ...t, hp: R.out(t) ? 0 : t.hp ?? 1 }])) };
   if (!e) {
     const out = [], kinds = new Set();
     for (const p of places({ ...game, activeMap: map.id, kidsMove: true }, known, me, [])) {

@@ -123,6 +123,7 @@ export const StoryLine = ({ story, from, walk }) => story && (story.of > 1 || st
 /** Things a hero could do now. onPick makes them buttons. */
 export const Ideas = ({ list, onPick }) => list.length > 0 && html`<ul class="ideas" aria-label="You could">${!onPick && html`<li class="ideas-lead">You could:</li>`}${list.map((o) => html`<li key=${o.text}>${onPick ? html`<button type="button" class="btn" onClick=${() => onPick(o)}>${o.text}</button>` : o.text}</li>`)}</ul>`;
 
+export const Star = () => html`<span class="star" role="img" aria-label="Has a star">★</span>`;
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
@@ -222,6 +223,8 @@ function RollSteps({ flow, onClose }) {
     if (out) { setRoll(out.roll); setDamageFor(null); }
     return !!out;
   };
+  // Heroic Inspiration: one more go at a d20 that went badly.
+  const [real, setReal] = useState(''), again = async (die) => { setBusy(true); const out = await act('useStar', { hero: hero.id, roll: roll.id, die }); setBusy(false); if (out) setRoll(out.roll); };
   const attack = (dice) => run('attack', { token: flow.token?.id, attack: flow.token ? flow.index : atk.id, target: target || null, adv, dice });
   const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
 
@@ -234,8 +237,9 @@ function RollSteps({ flow, onClose }) {
   } else if (roll) {
     // The Dungeon Master may tell them the result while this is open.
     const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', more = roll.kind === 'attack' && roll.outcome !== 'miss';
+    const star = hero && game.heroes[hero.id]?.star && ['check', 'attack'].includes(roll.kind) && roll.dice.length > 0 && !roll.again && !['Initiative', 'Death save'].includes(roll.label) && (live.held || !['success', 'hit'].includes(live.outcome)) && game.rolls.findLast((r) => r.who.heroId === hero.id)?.id === roll.id;
     body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
-      <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`}>
+      <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>${star && html`<div class="star-box"><p><${Star} /> <strong>You have a star.</strong> Roll again? You must keep the new roll.</p><div class="row row--center"><button type="button" class="btn" disabled=${busy} onClick=${() => again()}>Use my star</button><label class="field field--inline"><span>Real die</span><input type="number" inputmode="numeric" name="star-die" autocomplete="off" min="1" max="20" value=${real} onInput=${(e) => setReal(e.target.value)} /></label>${real && html`<button type="button" class="btn" disabled=${busy} onClick=${() => again(Number(real))}>I rolled ${real}</button>`}</div></div>`}`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;

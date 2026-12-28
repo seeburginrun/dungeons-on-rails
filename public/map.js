@@ -337,10 +337,10 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
         // Lots of the same monster stand close together, so a number says which is which.
         const number = !hero && / (\d+)$/.exec(name)?.[1];
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';
-        return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${walker?.id === t.id ? 'is-mine' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
+        return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${walker?.id === t.id ? 'is-mine' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''} ${t.friend ? 'is-friend' : ''}`}
           style=${{ zIndex: drag?.id === t.id ? map.rows + 1 : Math.max(1, map.rows - at.y), width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
-          aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+          aria-label=${`${name}${state ? `, ${state}` : ''}${t.friend ? ', a friend' : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
+          <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : t.friend ? ' (friend)' : ''}`}</span></button>`;
       })}
       <div class="fx" aria-hidden="true" style=${{ zIndex: map.rows + 2 }}></div>
     </div>

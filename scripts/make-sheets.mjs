@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..'), sheets = join(root, 'data', 'sheets'), only = process.argv.slice(2), AT_ONCE = 3;
 mkdirSync(sheets, { recursive: true });
-const todo = ['prop', 'portrait', 'hero', 'map', 'item', 'world', 'spell'].flatMap((f) => [...readFileSync(join(root, `${f}-prompts.md`), 'utf8').matchAll(/^## (\w+) (\d\d)[^]*?```text\r?\n([^]*?)```/gm)].map(([, word, n, prompt]) => ({ name: `${word.toLowerCase()}-${n}`, prompt })))
+const todo = ['prop', 'decor', 'portrait', 'hero', 'map', 'item', 'world', 'spell'].flatMap((f) => [...readFileSync(join(root, `${f}-prompts.md`), 'utf8').matchAll(/^## (\w+) (\d\d)[^]*?```text\r?\n([^]*?)```/gm)].map(([, word, n, prompt]) => ({ name: `${word.toLowerCase()}-${n}`, prompt })))
   .filter((t) => (only.length ? only.includes(t.name) : !['png', 'jpg', 'jpeg'].some((x) => existsSync(join(sheets, `${t.name}.${x}`)))));
 
 let failed = false;

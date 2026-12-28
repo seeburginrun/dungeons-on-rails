@@ -6,11 +6,23 @@ import { act, DeathSaves, Dialog, Ideas, toast } from './ui.js';
 import { options } from './options.js';
 import { useState } from './vendor/preact-htm.js';
 
+/** Tells the Dungeon Master what a player wants to do. */
+export async function sendTry(h, text, key) { const ok = await act('tryIt', { hero: h.id, text, key }); if (ok) toast('Good idea! The Dungeon Master can see it.'); return ok; }
+/** The player's own idea. ideas: a few to press, for anybody who would rather not type. */
+export function TryIt({ h, ideas, onClose }) {
+  const [text, setText] = useState(''), send = async (t, key, el) => { if (await sendTry(h, t, key)) el.closest('dialog').close(); };
+  return html`<${Dialog} title="I want to try..." onClose=${onClose}><form class="stack" onSubmit=${(e) => { e.preventDefault(); if (text.trim()) send(text, null, e.target); else toast('Write it here, or say it out loud.'); }}>
+    <p>Anything you can think of. Talk to it, trick it, climb it, build something.</p>
+    <label class="field"><span>What does ${h.name} do?</span><input name="try" autocomplete="off" maxlength="120" placeholder="Offer the rat some cheese" value=${text} onInput=${(e) => setText(e.target.value)} /></label>
+    <div class="row"><button type="submit" class="btn btn--primary">Ask the Dungeon Master</button></div>
+    ${ideas.length > 0 && html`<h2>Or one of these</h2><ul class="ideas">${ideas.map((o) => html`<li key=${o.text}><button type="button" class="btn" onClick=${(e) => send(o.text, o.key, e.target)}>${o.text}</button></li>`)}</ul>`}</form></${Dialog}>`;
+}
+
 /** Does one of the ideas. One that is only words is for saying out loud. */
 export async function tryIdea(o, h, startRoll, choose) {
   if (o.roll) startRoll({ ...o.roll, hero: h });
   else if (o.what) choose(o.what);
-  else if (!o.act) toast('Good idea! Say it out loud to the Dungeon Master.');
+  else if (!o.act) await sendTry(h, o.text, o.key);
   else if ((await act(...o.act)) && o.act[0] === 'knock') toast(`${h.name} asks to open the door.`);
 }
 
@@ -37,7 +49,7 @@ export function Target({ h, srd, t, mine, used, onPick, onClose }) {
 }
 
 /** step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
-export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
+export function TurnCoach({ onTry, h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
   // Help gets shorter once they have done a thing a few times. They can ask for it back.
   const [again_, setLong] = useState(false), knows = (what) => !again_ && G.knows(h, what), faded = !again_ && ['turn', 'move', 'attack', 'cast'].some((k) => G.knows(h, k));
   const { from, did } = game.encounter, brief = (R.PLAY[h.play] ?? R.PLAY.adult).brief, stuck = h.conditions.find((c) => R.NO_MOVE.includes(c));
@@ -62,7 +74,7 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   else if (step === 'heal' && heals.length) body = html`<p>Pick one. The HP goes back on by itself.</p><div class="row">${heals.map((x) => btn(x.name, () => { setStep('ask'); startRoll({ heal: x, hero: h }); }))}${back}</div>`;
   else if (step === 'cast') body = html`<p>${knows('cast') ? 'Pick a spell and press Cast it.' : 'Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.'}</p>
       <div class="row">${at !== 'magic' && btn('Show my magic', () => go('magic'), main)}${back}</div>`;
-  else if (step === 'more') body = html`<ul class="coach-list">${magic && html`<li>${btn('Cast a spell', () => { setStep('cast'); go('magic'); })}<span>Pick one from your Magic page.</span></li>`}${heals.length > 0 && html`<li>${btn('Heal', () => setStep('heal'))}<span>Give somebody HP back.</span></li>`}${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
+  else if (step === 'more') body = html`<ul class="coach-list">${magic && html`<li>${btn('Cast a spell', () => { setStep('cast'); go('magic'); })}<span>Pick one from your Magic page.</span></li>`}${heals.length > 0 && html`<li>${btn('Heal', () => setStep('heal'))}<span>Give somebody HP back.</span></li>`}<li>${btn('Something of my own', onTry)}<span>Swing on a rope, throw sand, make a deal.</span></li>${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
   else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}<${Ideas} list=${options(game, game.map, piece, srd)} onPick=${(o) => tryIdea(o, h, startRoll, choose)} />
       <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${heals.length > 0 && (did || hurt) && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
 

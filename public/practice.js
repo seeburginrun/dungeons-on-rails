@@ -58,7 +58,7 @@ export function nextMove(game, srd) {
   }
   if (e.did) return done();
   const act = (what, says) => ({ act: ['turnAction', { hero, what }], says });
-  const foes = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)).sort((a, b) => gap(me, a) - gap(me, b));
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !R.out(t) && seen(map, t)).sort((a, b) => gap(me, a) - gap(me, b));
   if (!foes.length) return done('I cannot see anyone. I keep watch.');
   // The same turn always gives the same answer, so looking twice does not change their mind.
   if (style === 'distracted' && (e.round + e.order.findIndex((o) => o.tokenId === me.id)) % 3 === 0) return act('use', `Can I pet the ${foes[0].name}?`);
@@ -90,7 +90,7 @@ const unsaid = (lines, chat) => { const said = by(chat, 'player').map(flat), lef
 const goes = (game, here, chat) => { const skip = here.length > 1 && hogging(chat); return pick(here.filter((t) => game.heroes[t.heroId].name !== skip)); };
 /** The rolls that came with this map and nobody has tried yet, as things a player says. They are what moves this story on. */
 function tries(map, chat) {
-  const said = by(chat, 'player').map(flat), foes = Object.values(map.tokens).some((t) => !t.heroId && t.hp > 0);
+  const said = by(chat, 'player').map(flat), foes = Object.values(map.tokens).some((t) => !t.heroId && !R.out(t));
   return (map.scene?.rolls ?? []).filter((q) => !q.key.startsWith('save:') && !(q.when === 'after' && foes) && !said.some((s) => s.includes(flat(q.label))))
     .map(({ key, label, dc, success, fail }) => [`I want to try something: ${label[0].toLowerCase()}${label.slice(1)}.`, 'This is one of the rolls that came with this map, so it moves the story on. You can find them all under Rolls to ask for.', { key, label, dc, success, fail }]);
 }
@@ -145,7 +145,7 @@ export function places(game, map, me, chat) {
   const busy = taken(map, me), open = (i) => clear(i) && far[i] < Infinity && !busy.has(i), first = (cells) => cells.filter(open).sort((a, b) => far[a] - far[b])[0];
   const look = 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.', list = [];
   const add = (went, name, spot, says, how, answer, d = far[spot]) => { if (spot != null && !been.has(went)) list.push({ went, name, spot, says, how, answer, d, at: far[spot] }); };
-  for (const t of Object.values(map.tokens)) if (!t.heroId && t.hp > 0 && seen(map, t)) add(`who:${t.id}`, t.name, first(near(cell(t), 3).filter((i) => gap(at(i), t) >= 10)), `I walk up to ${t.name}, slowly.`, 'Say what it does when it sees them. They have not attacked, so it does not have to either.', `${t.name} stops, and looks straight at you.`, -1);
+  for (const t of Object.values(map.tokens)) if (!t.heroId && !R.out(t) && seen(map, t)) add(`who:${t.id}`, t.name, first(near(cell(t), 3).filter((i) => gap(at(i), t) >= 10)), `I walk up to ${t.name}, slowly.`, 'Say what it does when it sees them. They have not attacked, so it does not have to either.', `${t.name} stops, and looks straight at you.`, -1);
   const names = propNames(R.PROPS, game.world);
   for (const p of Object.values(map.props ?? {})) if (!p.open && !p.hidden && clear(cell(p))) add(`thing:${p.id}`, `the ${names[p.kind].toLowerCase()}`, first(near(cell(p))), `Let us look at the ${names[p.kind].toLowerCase()}.`, `Press it on the map to see what is inside. ${look}`, `You are right next to the ${names[p.kind].toLowerCase()}. Something about it looks odd.`);
   terrain.split('').forEach((c, i) => { if (c === 'D' && clear(i)) add(`door:${i}`, 'the shut door', first(near(i).filter((j) => R.inReach(map, at(j), at(i)))), 'Can I open this door?', 'Press Open the door under What next, and then say this. If it is stuck, ask for a roll instead.', 'The door opens with a long creak. Cold air comes through, and it smells of something new.'); });
@@ -160,7 +160,7 @@ export function outing(game, map, me, chat, went) {
   if (!to) return null;
   const { cols } = map, h = game.heroes[me.heroId], at = (i) => ({ x: i % cols, y: Math.floor(i / cols) }), cell = (c) => c.y * cols + c.x, clear = (i) => !map.fogOn || map.fog[i] === '1', start = cell(me);
   // Everybody comes along, each to a free square of their own close by.
-  const back = R.walk(map, at(to.spot)), foes = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)), full = new Set([to.spot]), acts = to.spot === start ? [] : [['moveToken', { hero: h.id, token: me.id, ...at(to.spot) }]];
+  const back = R.walk(map, at(to.spot)), foes = Object.values(map.tokens).filter((t) => !t.heroId && !R.out(t) && seen(map, t)), full = new Set([to.spot]), acts = to.spot === start ? [] : [['moveToken', { hero: h.id, token: me.id, ...at(to.spot) }]];
   for (const t of Object.values(map.tokens)) if (!t.heroId) for (let y = 0; y < t.size; y++) for (let x = 0; x < t.size; x++) full.add((t.y + y) * cols + t.x + x);
   const crowd = talkers(game, map).filter((t) => t.id !== me.id);
   for (const t of Object.values(map.tokens)) if (t.heroId && t.id !== me.id && !crowd.includes(t)) full.add(cell(t));

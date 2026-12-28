@@ -4,7 +4,7 @@ import * as R from './rules.js';
 import * as G from './grow.js';
 import { printHero } from './paper.js';
 import { usePower } from './turn.js';
-import { act, Confirm, DeathSaves, Face, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
+import { act, Confirm, DeathSaves, Face, Star, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
 
 const save = (h, patch) => act('updateHero', { hero: h.id, patch });
 export const heroLine = (h, srd) => `${srd.species[h.species].name} ${srd.classes[h.class].name.toLowerCase()}, level ${h.level}`;
@@ -34,7 +34,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
   const traits = [...species.traits, ...(species.kinds[h.kind]?.traits.filter((t) => t.level <= h.level).map((t) => t.id) ?? [])].map((k) => srd.traits[k]).filter(Boolean);
   const atks = R.ranked(h, srd), heals = R.heals(h, srd, game?.resting), moves = G.powers(h);
   return html`<div class="sheet">
-    <header class="sheet-head"><${Face} who=${h} size="face--l" /><div><h1>${h.name}</h1><p>${heroLine(h, srd)}</p>${h.player && html`<p class="muted">Played by ${h.player}</p>`}</div></header>
+    <header class="sheet-head"><${Face} who=${h} size="face--l" /><div><h1>${h.name}${h.star && html` <${Star} />`}</h1><p>${heroLine(h, srd)}</p>${R.heartWords(h) && html`<p class="heart">${R.heartWords(h)}</p>`}${h.player && html`<p class="muted">Played by ${h.player}</p>`}</div></header>
     <section class="block" data-tour="hp" data-help="HP is your health. At 0 you fall down."><${Hp} hp=${h.hp} max=${max} temp=${h.tempHp} />
       ${h.hp <= 0 && html`<p class="note">${h.name} is down. A friend can help. On your turn you roll a death save.</p><${DeathSaves} h=${h} />`}
       <details class="by-hand" open=${!!dm}><summary>Change HP by hand</summary><p class="muted">Fights and healing do this for you. Use it for anything else, such as falling down a hole.</p>
@@ -108,6 +108,7 @@ export function HeroBag({ h, srd }) {
       <label class="field"><span>Armour</span><select name="armor" value=${h.armor ?? ''} onChange=${(e) => save(h, { armor: e.target.value || null })}><option value="">None</option>${Object.entries(srd.armors).map(([k, a]) => html`<option key=${k} value=${k}>${a.name}</option>`)}</select></label>
       <label class="check" data-tip="Adds 2 to your armour. You need a free hand."><input type="checkbox" name="shield" checked=${h.shield} onChange=${(e) => save(h, { shield: e.target.checked })} /> Carrying a shield</label></section>
     <section class="block" data-help="The Dungeon Master and the other players can open your sheet, so do not write real secrets."><h2>My notes</h2><label class="field"><span>Secrets, clues and friends</span><textarea name="notes" rows="6" maxlength="5000" onChange=${(e) => save(h, { notes: e.target.value })}>${h.notes}</textarea></label></section>
+    <section class="block"><h2>What I am like</h2><p>Use these when you say what your hero does.</p>${Object.entries(R.HEART).map(([k, [ask, some]]) => html`<label class="field" key=${k}><span>${ask}</span><input name=${k} autocomplete="off" maxlength="80" placeholder=${some[0]} value=${h[k] ?? ''} onChange=${(e) => save(h, { [k]: e.target.value })} /></label>`)}</section>
     <section class="block"><h2>My picture</h2><p>Draw your hero on paper, then take a photo of it.</p><div class="row"><${PhotoButton} label="Take or pick a photo" onDone=${(portrait) => save(h, { portrait })} />${h.portrait && html`<button type="button" class="btn" onClick=${() => save(h, { portrait: null })}>Remove it</button>`}</div>
       <${Pills} label="My colour" options=${R.COLOURS.map((c) => [c, c[0].toUpperCase() + c.slice(1)])} value=${h.colour} onPick=${(colour) => save(h, { colour })} /></section></div>`;
 }

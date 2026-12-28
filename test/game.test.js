@@ -11,6 +11,7 @@ import { monsters } from '../monsters.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
+import { newIdea } from '../public/concepts.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -308,7 +309,8 @@ test('a small party gets a smaller fight, and the extras can come back', () => {
 test('the guide waits until they meet, and forgets what is skipped', () => {
   const { t, map, ids, steps, foes } = cellar(4), has = (w) => steps().some((s) => w.test(s.title + s.button));
   t.dm('updateMap', { map, told: true });
-  assert.equal(steps()[0].button, 'Ask: Listen at the door');
+  assert.equal(steps()[0].button, 'H0 tries: Listen at the door');
+  assert.deepEqual(steps()[1].do[1].adv, 'advantage', 'a friend can help');
   assert.ok(!has(/Make friends with a rat/), 'no rat to befriend yet');
   t.dm('updateMap', { map, skip: steps()[0].skip });
   assert.ok(!has(/Listen at the door/));
@@ -1221,6 +1223,8 @@ test('players know their goal, when they reach it and where to go next', () => {
   const first = t.dm('importAdventure', { adventure }).map;
   t.dm('travel', { map: first });
   assert.ok(Object.values(t.s.maps[first].tokens).some((x) => x.heroId === h), 'heroes arrive with the map');
+  assert.deepEqual([kid().story.goal, kid().story.exit], [null, null], 'the goal waits for the start of the story');
+  t.dm('updateMap', { map: first, told: true });
   assert.equal(kid().story.goal, adventure.scenes[0].goal);
   assert.deepEqual([kid().story.exit, kid().story.next], [adventure.scenes[0].exit, null], 'the flag shows from the start');
   assert.ok(!JSON.stringify(kid()).includes(adventure.scenes[1].name), 'the next place is a secret');
@@ -1299,4 +1303,72 @@ test('the table acts out what happens', () => {
   assert.ok(kinds(acts(() => t.dm('hp', { hero: h, delta: -3 }))).includes('hurt'));
   assert.equal(acts(() => t.dm('hp', { hero: h, delta: 2 }))[0].n, 2);
   assert.deepEqual(acts(() => t.dm('updateMap', { map, told: true })), [], 'nothing happens for nothing');
+});
+
+test('a player can try anything, and the Dungeon Master answers', () => {
+  const { t, h, map, goblin } = fight(), dm = () => viewFor(t.s, true), steps = () => nextSteps(dm(), dm().maps[map], monsters, srd);
+  t.dm('updateMap', { map, fogAll: true });
+  assert.throws(() => t.kid('tryIt', { hero: h, text: ' ' }), Refused);
+  assert.throws(() => t.kid('tryIt', { hero: h, text: 'x', key: 'skill:nope' }), Refused);
+  t.kid('tryIt', { hero: h, text: 'Give it some cheese' });
+  assert.equal(viewFor(t.s, false).tries[0].text, 'Give it some cheese');
+  assert.deepEqual([steps()[0].learn, steps()[0].do[1].key, steps()[0].do[1].friend], ['try', 'skill:animal-handling', [goblin]]);
+  assert.throws(() => t.kid(...steps()[1].do), Refused);
+  t.dm('answerTry', { id: t.s.tries[0].id, how: 'but' });
+  assert.match(playerNext(viewFor(t.s, false), t.s.heroes[h], null, []).title, /Yes, but/);
+  assert.equal(steps()[0].learn, 'star');
+  t.dm(...steps()[0].do);
+  assert.equal(t.s.heroes[h].star, true);
+  t.kid('tryIt', { hero: h, text: 'Make friends with it' });
+  t.dm(...steps()[0].do);
+  assert.equal(t.s.tries.length, 0);
+  t.kid('answer', { hero: h, request: t.s.requests[0].id, dice: [2] });
+  const bad = t.last(), seen = viewFor(t.s, false).rolls.at(-1);
+  assert.ok(!('words' in seen) && !('friend' in seen) && seen.outcome === null, 'the answer stays a secret');
+  assert.throws(() => t.kid('useStar', { hero: h, roll: 'nope' }), Refused);
+  t.kid('useStar', { hero: h, roll: bad.id, die: 19 });
+  assert.deepEqual([t.last().outcome, t.last().held, t.s.heroes[h].star, t.s.rolls.some((r) => r.id === bad.id)], ['success', true, false, false]);
+  assert.throws(() => t.kid('useStar', { hero: h, roll: t.last().id }), /no star/);
+  t.dm('tell');
+  assert.equal(t.s.maps[map].tokens[goblin].friend, true);
+  assert.ok(R.progress(t.s, t.s.maps[map]).done, 'a friend counts as beaten');
+  assert.equal(viewFor(t.s, false).map.tokens[goblin].friend, true);
+});
+
+test('friends leave a fight, and the one who struck last tells the story', () => {
+  const { t, h, map, goblin, heroToken } = fight();
+  t.dm('updateMap', { map, fogAll: true });
+  t.dm('addMonster', { map, monster: 'giant-rat', x: 1, y: 3 });
+  const rat = Object.values(t.s.maps[map].tokens).find((x) => x.monster === 'giant-rat').id;
+  t.dm('startEncounter', { map });
+  t.kid('answer', { hero: h, request: t.s.requests[0].id, dice: [20] });
+  t.dm('endTurn');
+  t.dm('befriend', { tokens: [goblin], hero: h });
+  for (let i = 0; i < 4; i++) { assert.notEqual(t.s.encounter.turn, goblin); t.dm('endTurn'); }
+  assert.equal(R.fightWon(t.s), false);
+  while (t.s.encounter.turn !== heroToken) t.dm('endTurn');
+  t.dm('updateToken', { token: rat, delta: -6 });
+  t.kid('attack', { hero: h, attack: R.attacks(t.s.heroes[h], srd)[0].id, target: rat, dice: [19] });
+  t.kid('damage', { hero: h, roll: t.last().id, total: 9 });
+  assert.equal(R.fightWon(t.s), true);
+  t.dm('endEncounter');
+  assert.equal(t.s.victory.hero, h);
+  const g = viewFor(t.s, true);
+  assert.equal(nextSteps(g, g.maps[map], monsters, srd)[0].learn, 'victory');
+  t.dm('celebrated');
+  assert.equal(viewFor(t.s, false).victory, null);
+});
+
+test('heroes have something they love, and each big idea turns up when it happens', () => {
+  const t = table(), h = t.kid('createHero', hero({ loves: 'Cheese', fears: 'The dark' })).hero;
+  assert.equal(R.heartWords(t.s.heroes[h]), 'Loves: Cheese. Scared of: The dark.');
+  t.kid('updateHero', { hero: h, patch: { knows: 'We are cousins' } });
+  assert.equal(t.s.heroes[h].knows, 'We are cousins');
+  const now = (patch, waiting = [], known = []) => newIdea({ ...viewFor(t.s, false), ...patch }, { ...t.s.heroes[h], ...patch.h }, waiting, known)?.[0];
+  assert.equal(now({}), undefined);
+  assert.equal(now({}, [{ key: 'save:dex', adv: 'normal' }]), 'save');
+  assert.equal(now({}, [{ key: 'skill:stealth', adv: 'advantage' }]), 'advantage');
+  assert.equal(now({ h: { star: true } }), 'star');
+  assert.equal(now({ h: { star: true } }, [], ['star']), undefined);
+  for (const w of Object.keys(WORLDS)) assert.ok(new Set(R.NAMES[w]).size >= 8, w);
 });

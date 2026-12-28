@@ -5,8 +5,9 @@ import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
 import { seasoned } from './grow.js';
 import { LevelChoice } from './levelup.js';
-import { firstStep, Target, Tray, tryIdea, TurnCoach } from './turn.js';
-import { options } from './options.js';
+import { firstStep, Target, Tray, tryIdea, TryIt, TurnCoach } from './turn.js';
+import { options, tries } from './options.js';
+import { Learned, NewIdea, newIdea, useLearned } from './concepts.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine } from './sheet.js';
 import { CreateHero } from './create.js';
 import { MapView } from './map.js';
@@ -25,7 +26,7 @@ function App({ srd: plain }) {
   // The level they said Later to. The bar at the top brings it back.
   const [laterLevel, setLaterLevel] = useState(null), [, look] = useState(0);
   // aim: the monster they pressed. whole: they want their full page, even on their turn.
-  const [aim, setAim] = useState(null), [whole, setWhole] = useState(false);
+  const [aim, setAim] = useState(null), [whole, setWhole] = useState(false), [trying, setTrying] = useState(false);
   const [touring, startTour, endTour] = useTour('dor.tour.player');
   useEffect(() => { const fn = () => setWide(wideQuery.matches); wideQuery.addEventListener('change', fn); return () => wideQuery.removeEventListener('change', fn); }, []);
   const [sound, setSound] = useState(() => localStorage.getItem('dor.effects') !== 'off');
@@ -36,7 +37,7 @@ function App({ srd: plain }) {
   const fresh = waiting.find((q) => !later.includes(q.id));
   useEffect(() => { if (fresh && !flow && !making && !touring) setFlow({ request: fresh, hero: h }); }, [fresh?.id, flow, making, touring]);
 
-  const fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
+  const [known, learn] = useLearned(h), fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
   useEffect(() => { setStep(firstStep(fight?.did)); }, [isMine, fight?.round, fight?.did]);
 
   useEffect(() => { setWhole(false); setAim(null); if (isMine && wide) setTab('hero'); }, [isMine, fight?.round]);
@@ -59,6 +60,11 @@ function App({ srd: plain }) {
     cheers.current = list.length;
   }, [game]);
 
+  // The answer to their idea, and a star, are worth looking up for.
+  const said = game?.reply?.hero === heroId ? game.reply : null, starred = useRef(null);
+  useEffect(() => { if (said) toast(`${{ yes: 'Yes, it works!', but: 'Yes, but...', no: 'Not this time.' }[said.how]} ${said.text}`); }, [said?.id]);
+  useEffect(() => { if (h && starred.current?.id === h.id && h.star && !starred.current.star) toast('You got a star! Use it to roll a bad d20 again.'); starred.current = h && { id: h.id, star: !!h.star }; }, [h?.id, h?.star]);
+
   if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   if (making) return html`<${CreateHero} srd=${srd} onCancel=${() => setMaking(false)} onDone=${(id) => { setMaking(false); pick(id); }} />`;
   if (!h) {
@@ -79,15 +85,17 @@ function App({ srd: plain }) {
   const letters = forHero(game.letters, h.id), seen = map?.props?.[thing];
   const allowed = R.tipsFor(game.tips, h.play), tips = ownTips && allowed;
   const switchTips = (on) => { localStorage.setItem('dor.tips', on ? 'on' : 'off'); setTips(on); }, go = (k) => { setTab(k); scrollTo(0, 0); };
-  const coach = tips && myTurn && html`<${TurnCoach} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
+  const coach = tips && myTurn && html`<${TurnCoach} onTry=${() => setTrying(true)} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
   // On a wide screen their turn fills the page: who they are, how they are, and what they can do.
   const calm = wide && at === 'hero' && !!coach && !whole, foe = map?.tokens[aim];
+  const stranger = mine && targets.filter((t) => !t.friend).sort((a, b) => R.feet(mine, a) - R.feet(mine, b))[0], asked = (game.tries ?? []).some((t) => t.hero === h.id), fresh_ = allowed && !flow && !myTurn && newIdea(game, h, waiting, known);
+  const tryBtn = mine && h.hp > 0 && !won && (!e?.started || myTurn) && !waiting.length && html`<button type="button" class="btn btn--try" disabled=${asked} data-tip="Your own idea. The Dungeon Master says what happens." onClick=${() => setTrying(true)}>${asked ? 'The Dungeon Master is thinking' : 'I want to try...'}</button>`;
   const todo = playerNext(game, h, mine?.id, waiting);
   const guide = (t) => (myTurn ? { from: R.walkStart(map, t, e.from), reach: R.reachNow(h, srd, e), show: true } : { from: t });
   const free = h.hp > 0 && game.kidsMove && (!e?.started || myTurn);
   const tray = myTurn && mine && h.hp > 0 && R.turnLeft(e, map, mine, R.reachNow(h, srd, e), R.heroHits(h, srd));
   const other = e?.started && !myTurn && map.tokens[e.turn], cheered = e?.cheers?.includes(h.id), cheer = other && html`<button type="button" class="btn" disabled=${cheered} data-tip="Everyone hears it. Once each turn." onClick=${() => act('cheer', { hero: h.id })}>${cheered ? 'They heard you!' : other.heroId ? `Cheer for ${nameOf(other.id)}` : `Boo the ${other.name}`}</button>`;
-  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${!calm && coach}${tips && !myTurn && map && (e || !free || !mine || !(h.done?.turn >= 5)) && html`<p class="map-hint">${e || !free || !mine ? todo.text : 'Press a square to walk there, or drag your hero. Go as far as you like. Next to a shut door? Press it.'}</p>`}
+  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${!calm && coach}${tips && !myTurn && map && (e || !free || !mine || !(h.done?.turn >= 5)) && html`<p class="map-hint">${e || !free || !mine ? todo.text : 'Press a square to walk there, or drag your hero. Go as far as you like. Next to a shut door? Press it.'}</p>`}${!wide && !myTurn && html`<div class="row">${tryBtn}</div>`}
     ${e && html`<div class=${`turns ${myTurn ? 'is-mine' : ''}`}><p role="status"><strong>${!e.started ? 'A fight is starting!' : myTurn ? 'Your turn!' : e.turn ? `${nameOf(e.turn)}'s turn` : 'Something is happening'}</strong></p>
       <ol>${e.order.filter((o) => o.ready).map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(o.tokenId)}</li>`)}</ol>
       ${cheer}${myTurn && !tips && html`<button type="button" class="btn" data-tip="Ends your turn, so the next one can play." onClick=${() => act('endTurn', { hero: h.id })}>I am done</button>`}</div>`}
@@ -105,13 +113,14 @@ function App({ srd: plain }) {
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}>${!wide && coach}
       ${calm && html`<section class="my-turn"><header><${Face} who=${h} size="face--turn" /><div><h1>${h.name}</h1><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></header>${coach}<button type="button" class="btn btn--quiet" onClick=${() => { setWhole(true); setStep('ask'); }}>Show my whole page</button></section>`}
-      ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p>${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll)} />`}${!wide && cheer}</section>`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play D&D now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
+      ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p>${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll)} />`}${!e && tryBtn}${!wide && cheer}</section>`}${fresh_ && html`<${NewIdea} key=${fresh_[0]} idea=${fresh_} onDone=${learn} />`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play D&D now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} />${allowed && html`<${Learned} known=${known} />`}<div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
       ${at === 'magic' && html`<${Once} id="magic" on=${tips}><strong>Your spells live here.</strong> Press a name to read it, then Cast it. Cantrips are free. The others use up a slot, and sleeping brings slots back.</${Once}><${HeroMagic} h=${h} srd=${srd} startRoll=${startRoll} />`}
       ${at === 'bag' && html`<${Once} id="bag" on=${tips}><strong>Your gold and your things.</strong> What you find goes in here by itself. You can add a picture of your hero too.</${Once}><${HeroBag} h=${h} srd=${srd} /><${Letters} letters=${letters} />`}
       ${at === 'dice' && html`<${Once} id="dice" on=${tips}><strong>Dice for anything.</strong> For most rolls, press the thing you want to do on your Hero page instead. It adds your bonus for you.</${Once}><${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
     ${(wide || at === 'map') && mapPart}
     ${flow && html`<${RollFlow} key=${flow.request?.id ?? flow.check ?? flow.attack?.id} flow=${flow} onClose=${() => { if (flow.request) setLater([...later, flow.request.id]); setFlow(null); }} />`}
     ${foe && !flow && html`<${Target} key=${foe.id} h=${h} srd=${srd} t=${foe} mine=${mine} used=${tray && !tray.hits} onPick=${(attack) => { setAim(null); startRoll({ attack, hero: h, aim: foe.id }); }} onClose=${() => setAim(null)} />`}
+    ${trying && html`<${TryIt} h=${h} ideas=${tries(h, stranger)} onClose=${() => setTrying(false)} />`}
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring || !!rising} />${rising && html`<${LevelChoice} key=${`${h.id}-${h.level}`} h=${h} srd=${srd} onClose=${() => setLaterLevel(h.level)} />`}
     <${LevelUp} game=${game} mine=${h.id} /><${Moments} game=${game} story />${!flow && !touring && html`<${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}

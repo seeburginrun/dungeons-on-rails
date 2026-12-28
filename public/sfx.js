@@ -136,10 +136,13 @@ export function momentsFor(before, after) {
   if (rolls.length > 3) return [];
   const wait = (r) => (r && !r.manual && r.dice?.length ? TUMBLE : 0), hero = (r) => ({ ...after.heroes[r.who.heroId], ...r.who }), won = after.encounter?.won && !before.encounter?.won;
   for (const r of rolls) if (r.kept === 20 && after.heroes[r.who.heroId]) out.push({ title: 'Natural 20!', text: `${r.who.name}: ${r.label}`, who: hero(r), acted: true, wait: wait(r) });
-  if (won) {
+  if (won && !Object.values(after.map?.tokens ?? {}).some((t) => t.friend && !before.map?.tokens[t.id]?.friend)) {
     const blow = rolls.findLast((r) => r.kind === 'damage' && after.heroes[r.who.heroId]);
     out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), acted: true, wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
   }
+  for (const [k, x] of Object.entries(after.heroes)) if (x.star && before.heroes[k] && !before.heroes[k].star) out.push({ title: `A star for ${x.name}!`, text: 'It buys one more go at a bad roll.', who: x, wait: 0 });
+  const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
+  if (pals.length) out.push({ title: pals.length > 1 ? 'New friends!' : 'A new friend!', text: `${[...new Set(pals.map((t) => plain(t.name)))].join(' and ')} will not fight you now.`, who: pals[0], party: true, wait: 0 });
   if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ story: true, party: true, title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: storyWords(after.story, null, after.kidsMove), wait: 0 });
   // Like the title page of a chapter.
   if (after.map && before.map?.id !== after.map.id && after.story?.name && !after.story.done) out.push({ story: true, title: after.story.name, text: `${after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of}. ` : ''}${storyWords(after.story)}`, wait: 0 });

@@ -223,6 +223,8 @@ function RollSteps({ flow, onClose }) {
   const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
 
   const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
+  // One line for each odd word, where it first matters. Adults asked for nothing extra.
+  const explain = R.PLAY[hero?.play]?.help, why = { advantage: 'Something is helping you, so you roll two dice and the higher one counts.', disadvantage: 'Something is in your way, so you roll two dice and the lower one counts.' }[adv];
   let body;
   if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
@@ -235,12 +237,12 @@ function RollSteps({ flow, onClose }) {
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
   } else {
-    body = html`${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
+    body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
       ${atk && flow.targets.length > 0 && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
-        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />`}
-          ${flow.request && adv !== 'normal' && html`<p class="ask">${brief ? `Your ${adv === 'advantage' ? 'higher' : 'lower'} die counts.` : `You have ${adv}.`}</p>`}
+        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Dungeon Master says you get two dice.'}</p>`}`}
+          ${flow.request && adv !== 'normal' && html`<p class="ask">${explain ? `${why} This is called ${adv}.` : `You have ${adv}.`}</p>`}
           <${D20Board} adv=${adv} busy=${busy} onRoll=${(dice) => (atk ? attack(dice) : flow.request ? run('answer', { request: flow.request.id, dice }) : run('check', { key: flow.check, adv, dice }))} />`}`;
   }
   return html`<${Dialog} title=${hero && !flow.request ? title : `${hero ? `${hero.name}: ` : ''}${title}`} onClose=${onClose}>${body}</${Dialog}>`;
@@ -270,9 +272,11 @@ export const DeathSaves = ({ h }) => html`<dl class="saves">${[['good', 'Good'],
 
 // The same party every time, so nothing jumps about when the screen draws again.
 const PAPER = Array.from({ length: 60 }, (_, i) => { const a = (i * 137.5 * Math.PI) / 180; return { x: Math.cos(a) * (12 + (i * 7) % 34), y: Math.sin(a) * (10 + (i * 11) % 26) - 14, turn: (i * 97) % 720, wait: (i % 5) * 40, colour: R.COLOURS[i % R.COLOURS.length], side: i % 2 }; });
+// Each balloon has its own size, speed and swing, so they drift like a bunch that was let go. The first eight are spread across the screen, and the rest fill the gaps.
+const BALLOONS = Array.from({ length: 14 }, (_, i) => ({ '--at': `${i < 8 ? 3 + i * 12.5 : 9 + (i - 8) * 15}%`, '--wait': `${(i * 670) % 2600}ms`, '--rise': `${5200 + ((i * 1370) % 3400)}ms`, '--size': 0.75 + ((i * 7) % 6) / 10, '--sway': `${(i % 2 ? -1 : 1) * (10 + ((i * 5) % 9))}deg`, '--swing': `${1500 + ((i * 430) % 1100)}ms`, '--balloon': `var(--hero-${R.COLOURS[i % R.COLOURS.length]})` }));
 /** Paper and balloons, for the best moments. */
 export const Party = () => html`<div class="party-air" aria-hidden="true">${[0, 1].map((side) => html`<div class=${`popper popper--${side}`} key=${side}>${PAPER.filter((p) => p.side === side).map((p, i) => html`<i key=${i} style=${{ '--x': `${p.x}vmin`, '--y': `${p.y}vmin`, '--turn': `${p.turn}deg`, '--wait': `${p.wait}ms`, background: `var(--hero-${p.colour})` }}></i>`)}</div>`)}
-    ${R.COLOURS.map((c, i) => html`<span class="balloon" key=${c} style=${{ '--at': `${4 + i * 12.5}%`, '--wait': `${(i * 370) % 1500}ms`, '--balloon': `var(--hero-${c})` }}></span>`)}</div>`;
+    ${BALLOONS.map((b, i) => html`<span class=${`balloon ${i > 7 ? 'balloon--more' : ''}`} key=${i} style=${b}><i class="keep-motion"></i></span>`)}</div>`;
 /** Party poppers and balloons when a hero goes up a level. mine: only celebrate this hero. No mine means everyone, for the table. */
 export function LevelUp({ game, mine }) {
   const before = useRef(null), [who, setWho] = useState([]), heroes = Object.values(game.heroes).filter((h) => !mine || h.id === mine), now = heroes.map((h) => `${h.id}:${h.level}`).join();

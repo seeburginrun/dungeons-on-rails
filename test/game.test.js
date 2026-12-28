@@ -1158,3 +1158,12 @@ test('help knows what a hero has already done', () => {
   t.kid('endTurn', { hero: id });
   assert.deepEqual([G.knows(h(), 'attack'), h().done.move, h().done.turn], [true, 1, 1]);
 });
+
+test('nobody is told to move a hero who is not on the map', () => {
+  const t = table(), id = t.kid('createHero', hero()).hero, map = t.dm('addMap', { name: 'Cave', cols: 10, rows: 10 }).map;
+  t.dm('showMap', { map });
+  const next = () => { const v = viewFor(t.s, false); return playerNext(v, v.heroes[id], Object.values(v.map.tokens).find((x) => x.heroId === id)?.id, []).title; };
+  assert.equal(next(), 'You are not on the map yet');
+  t.dm('addHeroes', { map });
+  assert.equal(next(), 'What do you want to do?');
+});

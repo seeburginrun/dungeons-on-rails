@@ -154,6 +154,7 @@ export function playerNext(game, hero, mine, waiting) {
     return { title: who ? `${who} is playing` : 'Something is happening', text: who ? JOBS[(e.round + at + Math.max(0, me)) % JOBS.length].replace('NAME', who) : 'Plan your next move while you wait.' };
   }
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
+  if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero there. Until then, look around your hero page.' };
   return { title: 'What do you want to do?', text: 'Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 

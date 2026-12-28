@@ -59,7 +59,7 @@ When it is a player's turn in a fight, their screen asks **What do you want to d
 - **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
 - **I am done:** ends the turn.
 
-Hits and heals count by themselves, for heroes and monsters. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
+Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
@@ -80,7 +80,7 @@ When a hero falls, their screen asks for a death save on each of their turns, an
 - **Your path as a Dungeon Master**: run a ready-made story, change one thing in it, then write one scene. It shows when a map is finished, and under **Adventures**. It goes away with **Teach me as I go**.
 - **On paper**: **Print this hero** at the bottom of a hero's page prints one sheet with every number, for a night without screens.
 
-When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, they stay still.
+When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, the balloons stay in place and only sway.
 
 ## Treasure, letters and rests
 

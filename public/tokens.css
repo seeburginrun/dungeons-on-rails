@@ -8,6 +8,7 @@
   --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --qr-ink: #000; --qr-paper: #fff;
   --color-paper: oklch(92% 0.035 85); --color-paper-2: oklch(89.5% 0.042 84); --color-paper-3: oklch(85% 0.05 82);
   --color-ink: oklch(25% 0.035 50); --color-ink-2: oklch(31% 0.04 50); --color-muted: oklch(42% 0.045 55);
   --color-rule: oklch(79% 0.05 78);

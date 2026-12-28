@@ -2,7 +2,8 @@
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { HelpButton } from './help.js';
-import { playMood } from './music.js';
+import { playMood, setEffects } from './music.js';
+import { playSounds, soundsFor } from './sfx.js';
 import { Rolled } from './dice.js';
 import { dress } from './worlds.js';
 
@@ -108,6 +109,13 @@ export function useMusic(mood, on) {
   useEffect(() => { playMood(on ? mood : null, volume, track && `/uploads/${track}`); }, [mood, on, volume, track]);
 }
 
+/** Plays a sound for everything that changes in the game. mine: one hero, on a player's own screen. */
+export function useSounds(srd, on, mine) {
+  const last = useRef(null), volume = game?.music?.effects ?? 0.7, playing = on && volume > 0;
+  useEffect(() => setEffects(playing, volume), [playing, volume]);
+  useEffect(() => { const was = last.current; last.current = game; if (playing && game && was !== game) playSounds(soundsFor(was, game, { mine, spells: srd.spells })); }, [game]);
+}
+
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
@@ -140,7 +148,7 @@ const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the high
 
 export const outcomeText = (r) => {
   if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? 'Miss' : 'Tell the Dungeon Master your number';
-  if (r.kind === 'damage' || r.kind === 'dice' || r.kind === 'heal') return '';
+  if (['damage', 'dice', 'heal', 'cast'].includes(r.kind)) return '';
   const twenty = r.kept === 20 ? 'Natural 20! ' : r.kept === 1 ? 'Natural 1. ' : '';
   return twenty + (r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? 'Not this time' : '');
 };
@@ -244,7 +252,7 @@ export function DiceTray({ hero, secret }) {
 
 export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.outcome ?? 'plain'}`}>
   <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` ${r.kind === 'heal' ? 'for' : 'on'} ${r.target.name}` : ''}
-    <div class="muted">${r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
+    <div class="muted">${r.kind === 'cast' ? 'Cast a spell' : r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
   ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
 

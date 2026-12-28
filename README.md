@@ -8,7 +8,7 @@ You need Node.js 24.2 or later. There are no packages to install.
 
 1. Run `npm start` in this folder.
 2. Open <http://localhost:8770/dm> and choose a PIN.
-3. Open the address shown in the **Party** tab on each tablet. In Safari, select **Share** > **Add to Home Screen** for a full-screen app.
+3. Point each tablet's camera at the QR code in the **Party** tab, and press the link. If it does not open, press **Try another** under the code. In Safari, select **Share** > **Add to Home Screen** for a full-screen app.
 
 If a tablet cannot connect, allow Node.js through Windows Firewall on private networks.
 
@@ -17,7 +17,7 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 | Dungeon Master (`/dm`) | Kids (`/`) |
 | --- | --- |
 | Draw maps, or upload a picture | See the part of the map you have cleared |
-| Fog, hidden monsters, 341 ready-made monsters | Make a hero step by step, with a photo of their own drawing |
+| Fog, hidden monsters, 341 ready-made monsters | Pick a hero by picture in three steps, or build one part by part |
 | Ask for a roll, with your own words for success and failure | Tap the number on their real die, or let the app roll |
 | Turn order, HP, conditions, automatic damage and healing | Hero sheet, spells, bag, notes and "Your turn!" |
 
@@ -35,7 +35,7 @@ Select **Adventures** on the Dungeon Master screen to add a ready-made one, or i
 
 **What next?** at the top of the **Table** tab suggests the next step, with words to say and a button that does it. Press **Give me a story idea** when things slow down.
 
-The first time you open each screen, a short tour shows you around. To see it again, open **Settings** on the Dungeon Master screen, or press **Show me around** at the bottom of the **Hero** page. To find out what something does, press **What's this?** (or **?** on the players' screens), then press the thing. With a mouse, you can also rest the pointer on it.
+The first time you open each screen, a tour of three or four steps shows you around. Tips explain the rest when it first comes up. To see the tour again, open **Settings** on the Dungeon Master screen, or press **Show me around** at the bottom of the **Hero** page. To find out what something does, press **What's this?** (or **?** on the players' screens), then press the thing. With a mouse, you can also rest the pointer on it.
 
 An adventure is a JSON file. The ones in [adventures](adventures) are original to DoR and show the whole format. Each `map` row is a line of letters:
 
@@ -154,15 +154,19 @@ On a monster's turn, the gold button on the **Table** tab says what it can do: m
 
 ## A map for the whole table
 
-To lay a tablet on the table as a shared map, open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.
+To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.
 
 In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
 
-## Music
+## Music and sounds
 
 Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.
 
-It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Music off** on that tablet to turn it on, then clear **Play on this screen** in the **Music** box.
+It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Sound off** on that tablet to turn it on, then clear **Play on this screen** in the **Music** box.
+
+Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Dungeon Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet at the bottom of its **Hero** page.
+
+An iPad stays silent until somebody touches its screen once.
 
 To use your own track, save it in `data/uploads/music` with a mood as its name, such as `battle.mp3`, then restart. The names are `calm`, `tavern`, `forest`, `cave`, `spooky`, `storm`, `magic`, `battle` and `victory`. MP3, M4A, OGG and WAV work, but Safari may not play OGG.
 

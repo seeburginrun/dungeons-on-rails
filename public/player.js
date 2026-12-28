@@ -1,6 +1,6 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, connect, DiceTray, Face, knockOn, LevelUp, loadSrd, RollFlow, RollLine, Theme, toast, useGame } from './ui.js';
-import { HelpButton, Tour, useTour } from './help.js';
+import { act, connect, DiceTray, Face, knockOn, LevelUp, loadSrd, RollFlow, RollLine, Pills, Theme, toast, useGame, useSounds } from './ui.js';
+import { HelpButton, Once, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
 import { firstStep, Steps, TurnCoach } from './turn.js';
@@ -20,6 +20,8 @@ function App({ srd: plain }) {
   const [ownTips, setTips] = useState(() => localStorage.getItem('dor.tips') !== 'off'), [step, setStep] = useState('ask'), [thing, setThing] = useState(null);
   const [touring, startTour, endTour] = useTour('dor.tour.player');
   useEffect(() => { const fn = () => setWide(wideQuery.matches); wideQuery.addEventListener('change', fn); return () => wideQuery.removeEventListener('change', fn); }, []);
+  const [sound, setSound] = useState(() => localStorage.getItem('dor.effects') !== 'off');
+  useSounds(srd, sound, heroId);
   const pick = (id) => { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); setHeroId(id); setTab('hero'); setFlow(null); scrollTo(0, 0); };
 
   const h = game?.heroes[heroId], waiting = h ? game.requests.filter((q) => q.heroIds.includes(h.id) && !q.results[h.id]) : [];
@@ -77,16 +79,16 @@ function App({ srd: plain }) {
     ${game.resting && h.hp < R.maxHp(h, srd) && !flow && R.heals(h, srd, true)[0].left > 0 && html`<button type="button" class="ask-bar" onClick=${() => startRoll({ heal: R.heals(h, srd, true)[0], hero: h })}>You are resting. Roll to get HP back</button>`}
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}>${!wide && coach}
-      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} />`}
-      ${at === 'magic' && html`<${HeroMagic} h=${h} srd=${srd} />`}
-      ${at === 'bag' && html`<${HeroBag} h=${h} srd=${srd} /><${Letters} letters=${letters} />`}
-      ${at === 'dice' && html`<${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
+      ${at === 'hero' && html`${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p></section>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
+      ${at === 'magic' && html`<${Once} id="magic" on=${tips}><strong>Your spells live here.</strong> Press a name to read it, then Cast it. Cantrips are free. The others use up a slot, and sleeping brings slots back.</${Once}><${HeroMagic} h=${h} srd=${srd} startRoll=${startRoll} />`}
+      ${at === 'bag' && html`<${Once} id="bag" on=${tips}><strong>Your gold and your things.</strong> What you find goes in here by itself. You can add a picture of your hero too.</${Once}><${HeroBag} h=${h} srd=${srd} /><${Letters} letters=${letters} />`}
+      ${at === 'dice' && html`<${Once} id="dice" on=${tips}><strong>Dice for anything.</strong> For most rolls, press the thing you want to do on your Hero page instead. It adds your bonus for you.</${Once}><${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
     ${(wide || at === 'map') && mapPart}
     ${flow && html`<${RollFlow} key=${flow.request?.id ?? flow.check ?? flow.attack?.id} flow=${flow} onClose=${() => { if (flow.request) setLater([...later, flow.request.id]); setFlow(null); }} />`}
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring} />
     <${LevelUp} game=${game} mine=${h.id} />
-    ${touring && !flow && html`<${Tour} steps=${playerTour(h, { magic: tabs.some(([k]) => k === 'magic'), next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
+    ${touring && !flow && html`<${Tour} steps=${playerTour(h, { next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
 }
 
 const root = document.getElementById('app');

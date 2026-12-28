@@ -1,0 +1,127 @@
+// Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change.
+import { band, effectsBus } from './music.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a), times = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
+/** How long the dice tumble on screen, in seconds. What a roll did must not be heard before the dice land. */
+const TUMBLE = 1.15;
+
+// Each one plays from time t. k is the band from music.js. Notes are MIDI numbers.
+const ELEMENTS = {
+  Fire(k, t) { k.gust(t, 300, 2200, 0.7, 1.1); times(9, (i) => k.crackle(t + 0.15 + i * 0.08, rnd(0.1, 0.3))); },
+  Cold(k, t) { [96, 91, 98, 103].forEach((m, i) => k.bell(t + i * 0.07, m, 0.09)); k.gust(t, 6000, 3000, 0.6, 0.12); },
+  Lightning(k, t) { times(12, () => k.crackle(t + rnd(0, 0.35), rnd(0.2, 0.5))); k.slide(t, 'sawtooth', 1800, 90, 0.3, 0.12); k.drum(t + 0.3, 0.6, 70); },
+  Thunder(k, t) { k.drum(t, 0.9, 80); k.gust(t, 500, 70, 1.3, 0.9); },
+  Acid(k, t) { times(8, (i) => k.slide(t + i * 0.07, 'sine', rnd(250, 500), rnd(700, 1100), 0.07, 0.14)); k.gust(t, 5000, 7000, 0.7, 0.1); },
+  Poison(k, t) { times(7, (i) => k.slide(t + i * 0.1, 'sine', rnd(120, 220), rnd(300, 480), 0.1, 0.2)); },
+  Necrotic(k, t) { for (const m of [45, 46, 51]) k.slide(t, 'sawtooth', 440 * 2 ** ((m - 57) / 12), 60, 1, 0.07); k.gust(t, 900, 120, 1, 0.25); },
+  Radiant(k, t) { [72, 76, 79, 84].forEach((m, i) => k.bell(t + i * 0.08, m, 0.11)); k.gust(t, 2500, 7000, 0.6, 0.08); },
+  Force(k, t) { k.slide(t, 'triangle', 160, 720, 0.22, 0.3); k.drum(t + 0.22, 0.6, 110); },
+  Psychic(k, t) { times(4, (i) => { k.slide(t + i * 0.13, 'sine', 620, 410, 0.18, 0.13); k.slide(t + i * 0.13, 'sine', 655, 380, 0.18, 0.13); }); },
+};
+export const SOUNDS = {
+  ...ELEMENTS,
+  // Weapons landing.
+  Slashing(k, t) { k.gust(t, 1200, 5000, 0.12, 0.4); for (const m of [93, 98.4, 104.2]) k.bell(t + 0.08, m, 0.07); k.drum(t + 0.08, 0.35, 150); },
+  Piercing(k, t) { k.gust(t, 3000, 900, 0.09, 0.4); k.drum(t + 0.06, 0.6, 170); k.tick(t + 0.06, 0.2); },
+  Bludgeoning(k, t) { k.drum(t, 0.95, 85); k.gust(t, 700, 150, 0.16, 0.6); },
+  // Attacks setting off.
+  swing(k, t) { k.gust(t, 500, 2600, 0.24, 1.1); },
+  shot(k, t) { k.pluck(t, 41, 0.8); k.gust(t + 0.04, 1800, 4200, 0.25, 0.25); },
+  zap(k, t) { k.slide(t, 'sawtooth', 2100, 180, 0.22, 0.26); k.slide(t, 'square', 1400, 120, 0.2, 0.08); },
+  growl(k, t) { times(9, (i) => k.slide(t + i * 0.05, 'sawtooth', 105 - i * 4, 62, 0.06, 0.2)); k.gust(t, 700, 250, 0.45, 0.3); },
+  cast(k, t) { [67, 71, 74, 78, 83].forEach((m, i) => k.bell(t + i * 0.05, m, 0.06)); k.gust(t, 900, 4500, 0.5, 0.14); },
+  miss(k, t) { k.gust(t, 2200, 500, 0.3, 0.7); k.slide(t + 0.2, 'sine', 330, 210, 0.2, 0.08); },
+  crit(k, t) { [62, 69, 74].forEach((m, i) => k.brass(t + i * 0.1, i < 2 ? 0.12 : 0.6, m, 0.13)); k.drum(t, 0.6); },
+  // Spells with no damage.
+  heal(k, t) { [60, 64, 67, 72, 76].forEach((m, i) => k.pluck(t + i * 0.09, m, 0.35)); k.flute(t + 0.45, 0.6, 84, 0.07); },
+  shield(k, t) { k.bell(t, 55, 0.2); k.bell(t + 0.05, 62, 0.14); k.gust(t, 400, 3200, 0.5, 0.14); },
+  wind(k, t) { k.gust(t, 300, 1600, 0.8, 0.5); k.gust(t + 0.5, 1500, 400, 0.8, 0.35); },
+  water(k, t) { k.gust(t, 1400, 300, 0.8, 0.45); times(3, (i) => k.drip(t + 0.2 + i * 0.16, 0.12)); },
+  nature(k, t) { times(3, (i) => k.bird(t + i * 0.25, 0.07)); k.gust(t, 2500, 3500, 0.7, 0.1); k.pluck(t, 57, 0.4); k.pluck(t + 0.12, 64, 0.4); },
+  light(k, t) { [79, 86, 91].forEach((m, i) => k.bell(t + i * 0.12, m, 0.12)); },
+  trick(k, t) { [72, 78, 75, 81, 77].forEach((m, i) => k.flute(t + i * 0.09, 0.08, m, 0.12)); k.gust(t + 0.45, 5000, 800, 0.35, 0.15); },
+  mind(k, t) { [76, 72, 69, 65].forEach((m, i) => k.bell(t + i * 0.18, m, 0.1)); },
+  portal(k, t) { k.slide(t, 'sine', 110, 900, 0.55, 0.25); k.gust(t, 200, 5000, 0.55, 0.3); k.drum(t + 0.56, 0.6, 120); },
+  // Everything else.
+  dice(k, t, n = 1) { times(Math.min(n, 5), (d) => [0, 0.09, 0.2, 0.33, 0.5, 0.72, 0.8, 1].forEach((at, i) => k.clack(t + at + d * 0.03 + rnd(0, 0.03), 0.95 - i * 0.08))); },
+  steps(k, t, n = 1) { times(Math.min(n, 8), (i) => { k.drum(t + i * 0.17, i % 2 ? 0.28 : 0.36, i % 2 ? 125 : 105); k.gust(t + i * 0.17, 1100, 500, 0.08, 0.5); }); },
+  good(k, t) { k.bell(t, 72, 0.14); k.bell(t + 0.12, 79, 0.16); },
+  bad(k, t) { k.pluck(t, 55, 0.5); k.pluck(t + 0.17, 51, 0.5); },
+  hurt(k, t) { k.drum(t, 0.7, 100); k.slide(t + 0.03, 'triangle', 300, 150, 0.22, 0.22); },
+  down(k, t) { [57, 53, 50].forEach((m, i) => k.bell(t + i * 0.28, m, 0.16)); k.drum(t, 0.8, 60); },
+  fall(k, t) { k.slide(t, 'sawtooth', 320, 70, 0.4, 0.1); k.drum(t + 0.38, 0.95, 70); k.gust(t + 0.38, 600, 120, 0.3, 0.45); },
+  door(k, t) { times(11, (i) => k.slide(t + i * 0.055 + rnd(0, 0.02), 'sawtooth', 190 + i * 14 + rnd(-20, 20), 150 + i * 14, 0.05, 0.09)); k.drum(t + 0.72, 0.8, 75); },
+  knock(k, t) { times(3, (i) => { k.drum(t + i * 0.2, 0.8, 190); k.clack(t + i * 0.2, 0.15); }); },
+  chest(k, t) { times(5, (i) => k.slide(t + i * 0.06, 'sawtooth', 260 + i * 22, 230 + i * 22, 0.05, 0.07)); [84, 88, 91, 96].forEach((m, i) => k.bell(t + 0.35 + i * 0.07, m, 0.08)); },
+  coins(k, t) { times(6, (i) => k.bell(t + i * 0.06 + rnd(0, 0.03), rnd(95, 104), 0.07)); },
+  horn(k, t) { k.brass(t, 0.25, 50, 0.2); k.brass(t + 0.3, 0.9, 57, 0.2); k.drum(t, 0.8, 70); k.drum(t + 0.3, 0.9, 70); },
+  turn(k, t) { k.bell(t, 76, 0.16); k.bell(t + 0.16, 83, 0.18); },
+  levelup(k, t) { [60, 64, 67, 72].forEach((m, i) => k.brass(t + i * 0.13, i < 3 ? 0.13 : 0.9, m, 0.13)); [84, 88, 91, 96].forEach((m, i) => k.bell(t + 0.55 + i * 0.09, m, 0.1)); },
+};
+
+const MAGIC = [[/shield|armor|ward|protect|sanctuary|resist|barkskin|globe|stoneskin|circle/, 'shield'], [/teleport|dimension|gate|portal|misty|blink|plane|door|passage|knock|summon|conjure|find-/, 'portal'], [/heal|cure|restoration|revivify|resurrect|raise|regenerat|aid|spare|bless|heroism|life/, 'heal'],
+  [/wind|gust|fly|feather|levitat|fog|cloud|storm|weather|air|jump|haste|speed/, 'wind'], [/water|rain|tsunami|ice|sleet/, 'water'], [/animal|beast|druid|plant|tree|entangle|spike|berry|nature|vine|goodberry|polymorph|shape/, 'nature'],
+  [/illusi|image|invisib|disguise|silence|mislead|trick|prestidig|thaumat|minor|seeming|mirror|hideous|laughter|pass-without/, 'trick'], [/charm|sleep|command|fear|friend|suggest|dominat|mind|hold|confus|detect|thought|hex|tongue|calm|dream|guidance/, 'mind'], [/light|sun|dawn|daylight|flame|faerie|moon/, 'light']];
+/** The sound of a spell: its damage if it does any, or what its name is about. `id` keeps its rule-book name in every world. */
+export const spellSound = (id, spell) => (Object.hasOwn(ELEMENTS, spell?.type ?? '') ? spell.type : MAGIC.find(([words]) => words.test(id))?.[1] ?? 'cast');
+const swingSound = (r) => (Object.hasOwn(ELEMENTS, r.damageType) ? 'cast' : /laser|blast|pistol|rifle|gun|musket|zap/i.test(r.label) ? 'zap' : /bow|sling|dart|javelin|arrow|spit/i.test(r.label) ? 'shot' : /bite|claw|sting|tail|gore|beak|slam|hoo[fv]|talon|ram/i.test(r.label) ? 'growl' : 'swing');
+
+const isClear = (map, x, y) => !map.fogOn || map.fog[y * map.cols + x] === '1', mapOf = (g) => g.map ?? g.maps?.[g.activeMap], isDown = (t) => (t.hp == null ? t.status === 'Down' : t.hp <= 0);
+/** What a change in the game sounds like: a list of { name, at (seconds), n }. `mine` is one hero, for a player's own screen. Without it, everything the players can see. */
+export function soundsFor(before, after, { mine, spells = {} } = {}) {
+  if (!before || before.name !== after.name || before.world !== after.world || !!before.practice !== !!after.practice) return [];
+  const out = [], add = (name, at = 0, n) => out.push({ name, at, ...(n && { n }) }), a = mapOf(before), b = mapOf(after), here = a && b && a.id === b.id;
+  const known = new Set(before.rolls.map((r) => r.id)), rolls = after.rolls.filter((r) => !known.has(r.id) && !r.secret), myPiece = mine && Object.values(b?.tokens ?? {}).find((t) => t.heroId === mine)?.id;
+  // A screen that was asleep catches up in silence.
+  if (rolls.length > 3) return [];
+  let hit = 0, healed = false;
+  for (const r of rolls) {
+    const at = !r.manual && r.dice?.length ? TUMBLE : 0, forMe = !mine || r.who.heroId === mine || (r.target?.tokenId && r.target.tokenId === myPiece);
+    if (r.kind === 'damage') hit = at + 0.2;
+    if (r.kind === 'heal') { hit = at; healed = true; }
+    if (!forMe) continue;
+    if (at) add('dice', 0, r.dice.length);
+    if (r.kind === 'attack') { add(swingSound(r), at); if (r.outcome === 'miss') add('miss', at + 0.15); if (r.crit) add('crit', at + 0.2); }
+    if (r.kind === 'damage') add(Object.hasOwn(SOUNDS, r.type) ? r.type : 'Bludgeoning', at);
+    if (r.kind === 'heal') add('heal', at);
+    if (r.kind === 'cast') add(spellSound(r.spell, spells[r.spell]));
+    if (r.kind === 'check') { if (r.kept === 20) add('crit', at); else if (r.outcome) add(r.outcome === 'success' ? 'good' : 'bad', at); }
+  }
+  let rested = false;
+  for (const h of Object.values(after.heroes)) {
+    const was = before.heroes[h.id];
+    if (!was || (mine && h.id !== mine)) continue;
+    if (h.level > was.level) add('levelup');
+    if (h.hp <= 0 && was.hp > 0) add('down', hit);
+    else if (h.hp + h.tempHp < was.hp + was.tempHp) add('hurt', hit);
+    else if (h.hp > was.hp && !healed && h.level === was.level) rested = true;
+    if (h.gold > was.gold) add('coins');
+  }
+  if (rested) add('heal');
+  if (here) {
+    // The Dungeon Master's screen knows about hidden pieces. The room must not hear them.
+    const heard = (t) => t.heroId || (!t.hidden && isClear(b, t.x, t.y));
+    for (const t of Object.values(b.tokens)) {
+      const was = a.tokens[t.id];
+      if (!was || !heard(t)) continue;
+      const far = Math.max(Math.abs(t.x - was.x), Math.abs(t.y - was.y));
+      if (far && (!mine || t.heroId === mine)) add('steps', 0, far);
+      if (!t.heroId && isDown(t) && !isDown(was)) add('fall', hit + 0.2);
+    }
+    for (let i = 0; i < b.terrain.length; i++) if (a.terrain[i] !== b.terrain[i] && 'DO'.includes(a.terrain[i]) && 'DO'.includes(b.terrain[i])) { add('door'); break; }
+    if ((b.knocks?.length ?? 0) > (a.knocks?.length ?? 0)) add('knock');
+    if (Object.values(b.props ?? {}).some((p) => p.open && !p.hidden && a.props?.[p.id] && !a.props[p.id].open)) add('chest');
+  }
+  if (after.encounter && !before.encounter) add('horn');
+  if (myPiece && after.encounter?.turn === myPiece && before.encounter?.turn !== myPiece) add('turn', hit && hit + 0.6);
+  return out;
+}
+
+const bands = new WeakMap();
+/** Plays a list from soundsFor on this device, once somebody has touched the page and sounds are on. */
+export function playSounds(list) {
+  const out = effectsBus();
+  if (!out || !list.length) return;
+  if (!bands.has(out.ctx)) bands.set(out.ctx, band(out.ctx, out.bus));
+  for (const { name, at, n } of list) SOUNDS[name](bands.get(out.ctx), out.ctx.currentTime + 0.02 + at, n);
+}

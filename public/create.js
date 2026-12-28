@@ -1,7 +1,7 @@
 // Making a hero, one question at a time.
-import { html, useState } from './vendor/preact-htm.js';
+import { html, useEffect, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act, Face, Icon, toast } from './ui.js';
+import { act, api, Face, Icon, toast } from './ui.js';
 import { HelpButton } from './help.js';
 import { PhotoButton, SpellPicker, toggle } from './sheet.js';
 
@@ -12,7 +12,9 @@ const Cards = ({ options, value, onPick, blurbs, icons }) => html`<div class="ca
 const blurbs = (table, plain) => Object.fromEntries(Object.entries(table).map(([k, x]) => [k, x.blurb ?? plain[k]]));
 
 export function CreateHero({ srd, onDone, onCancel }) {
-  const [step, setStep] = useState(0), [busy, setBusy] = useState(false);
+  // Picking by picture is the quick way. `slow` asks every question instead.
+  const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [slow, setSlow] = useState(false), [faces, setFaces] = useState({});
+  useEffect(() => { api('/api/faces').then(setFaces, () => {}); }, []);
   const [d, setD] = useState({ play: '11', name: '', player: '', colour: 'red', portrait: null, species: null, kind: null, class: null, background: null, own: false, scores: null, skills: [], spells: [] });
   const set = (patch) => setD((old) => ({ ...old, ...patch }));
   const cls = srd.classes[d.class], species = srd.species[d.species], bg = srd.backgrounds[d.background], start = cls?.levels[0];
@@ -23,15 +25,25 @@ export function CreateHero({ srd, onDone, onCancel }) {
   const skillPool = cls?.skills.from.filter((k) => !bg?.skills.includes(k)) ?? [];
   const need = Math.min(cls?.skills.choose ?? 0, skillPool.length);
 
-  const pickSkills = () => R.readySkills(cls, bg, scores, srd), pickSpells = () => R.READY_SPELLS[d.class] ?? [];
+  const few = play.few || !slow, pickSkills = () => R.readySkills(cls, bg, scores, srd), pickSpells = () => R.READY_SPELLS[d.class] ?? [];
 
-  const steps = [
-    { title: 'Who is your hero?', ok: () => (d.name.trim() ? null : 'Give your hero a name.'), body: () => html`<div class="who"><${Face} who=${{ name: d.name || '?', colour: d.colour, portrait: d.portrait }} size="face--xl" /><div class="stack">
+  const ready_ = (c, s = R.READY_LOOK[c][0]) => ({ class: c, species: s, kind: R.readyKind(s, srd), background: R.READY_LOOK[c][1], own: false, skills: [], spells: [] }), on = (patch) => { set(patch); setStep(step + 1); scrollTo(0, 0); };
+  const picture = (c, s, name, about) => html`<button type="button" class="card hero-card" key=${`${c}-${s}`} aria-pressed=${d.class === c && d.species === s} onClick=${() => on(ready_(c, s))}><${Face} who=${{ name, class: c, stock: faces[`${c}-${s}`] }} size="face--xl" /><strong>${name}</strong><span>${about}</span></button>`;
+  const who = { title: 'Who is your hero?', ok: () => (d.name.trim() ? null : 'Give your hero a name.'), body: () => html`<div class="who"><${Face} who=${{ name: d.name || '?', colour: d.colour, portrait: d.portrait, class: d.class, stock: faces[`${d.class}-${d.species}`] }} size="face--xl" /><div class="stack">
         <label class="field"><span>Hero name</span><input name="hero-name" autocomplete="off" maxlength="40" value=${d.name} onInput=${(e) => set({ name: e.target.value })} /></label>
         <label class="field"><span>Your name</span><input name="player-name" autocomplete="off" maxlength="40" value=${d.player} onInput=${(e) => set({ player: e.target.value })} /></label>
         <${PhotoButton} label=${d.portrait ? 'Change the picture' : 'Add a drawing or photo'} onDone=${(portrait) => set({ portrait })} /></div></div>
         <fieldset class="pills" data-help="This only changes how much your screen shows. Your hero is just as strong."><legend>How much do you want to see?</legend>${Object.entries(R.PLAY).map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.play === k} onClick=${() => set({ play: k })}>${o.name}</button>`)}</fieldset><p class="muted">${play.about}. The Dungeon Master can change this later.</p>
-        <fieldset class="pills"><legend>Colour</legend>${R.COLOURS.map((c) => html`<button type="button" class=${`swatch face--${c}`} key=${c} aria-pressed=${d.colour === c} onClick=${() => set({ colour: c })}>${c}</button>`)}</fieldset>` },
+        ${!slow && !play.few && kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind of ${species.name.toLowerCase()}?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}
+        <fieldset class="pills"><legend>Colour</legend>${R.COLOURS.map((c) => html`<button type="button" class=${`swatch face--${c}`} key=${c} aria-pressed=${d.colour === c} onClick=${() => set({ colour: c })}>${c}</button>`)}</fieldset>` };
+  const quick = [
+    { title: 'Pick a hero', ok: () => (d.class ? null : 'Press the one you like.'), body: () => html`<div class="heroes heroes--faces">${Object.entries(srd.classes).map(([k, c]) => picture(k, R.READY_LOOK[k][0], c.name, c.blurb ?? R.CLASS_BLURB[k]))}</div>
+        <button type="button" class="btn btn--quiet" data-tip="Choose every part yourself: what you are, what you did before, your scores, skills and spells." onClick=${() => { setSlow(true); setStep(0); scrollTo(0, 0); }}>I want to build my own, step by step</button>` },
+    { title: `Which ${cls?.name.toLowerCase()} are you?`, ok: () => null, body: () => html`<div class="heroes heroes--faces">${Object.entries(srd.species).map(([k, s]) => picture(d.class, k, s.name, s.blurb ?? R.SPECIES_BLURB[k]))}</div>` },
+    who,
+  ];
+  const steps = !slow ? quick : [
+    who,
     { title: 'What are you?', ok: () => (!d.species ? 'Pick one.' : kinds.length && !d.kind ? 'Pick which kind.' : null), body: () => html`<${Cards} options=${srd.species} value=${d.species} blurbs=${blurbs(srd.species, R.SPECIES_BLURB)} onPick=${(k) => set({ species: k, kind: null })} />
         ${kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}` },
     { title: 'What do you do best?', ok: () => (d.class ? null : 'Pick one.'), body: () => html`<${Cards} options=${srd.classes} value=${d.class} icons blurbs=${blurbs(srd.classes, R.CLASS_BLURB)} onPick=${(k) => set({ class: k, skills: [], spells: [], own: false })} />` },
@@ -54,10 +66,10 @@ export function CreateHero({ srd, onDone, onCancel }) {
     if (problem) return toast(problem);
     if (!last) { setStep(step + 1); scrollTo(0, 0); return; }
     setBusy(true);
-    const out = await act('createHero', { play: d.play, name: d.name, player: d.player, colour: d.colour, portrait: d.portrait, species: d.species, kind: d.kind, class: d.class, background: d.background, abilities: scores, skills: play.few ? pickSkills() : d.skills, spells: play.few ? pickSpells() : d.spells });
+    const out = await act('createHero', { play: d.play, name: d.name, player: d.player, colour: d.colour, portrait: d.portrait, species: d.species, kind: d.kind, class: d.class, background: d.background, abilities: scores, skills: few ? pickSkills() : d.skills, spells: few ? pickSpells() : d.spells });
     setBusy(false);
     if (out) onDone(out.hero);
   };
-  return html`<main class="page"><p class="muted">Step ${step + 1} of ${cls || play.few ? steps.length : 6}</p><h1>${now.title}</h1>${now.body()}
-    <div class="page-foot"><button type="button" class="btn" onClick=${() => (step ? setStep(step - 1) : onCancel())}>Back</button><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--primary" disabled=${busy} onClick=${next}>${last ? 'Start the adventure' : 'Next'}</button></div></main>`;
+  return html`<main class="page"><p class="muted">Step ${step + 1} of ${!slow || cls || play.few ? steps.length : 6}</p><h1>${now.title}</h1>${now.body()}
+    <div class="page-foot"><button type="button" class="btn" onClick=${() => (step ? setStep(step - 1) : slow ? setSlow(false) : onCancel())}>Back</button><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--primary" disabled=${busy} onClick=${next}>${last ? 'Start the adventure' : 'Next'}</button></div></main>`;
 }

@@ -225,6 +225,7 @@ const everyone = {
       if (atk && onTurn(s, h)) s.encounter.did ??= 'attack';
     }
     if (!atk) refuse('That attack is not on the sheet any more.');
+    if (atk.slot === null) refuse('You have no spell slot left for that.');
     let target = null, ac = null;
     if (a.target) {
       const { map, token } = findToken(s, a.target);
@@ -232,11 +233,23 @@ const everyone = {
       target = { tokenId: token.id, name: tokenName(s, token) };
       ac = token.heroId ? R.armorClass(s.heroes[token.heroId], srd) : token.ac;
     }
+    if (atk.slot) s.heroes[who.heroId].slotsUsed[atk.slot - 1]++;
     const base = { kind: 'attack', who, label: atk.name, target, secret, damage: atk.dice, damageType: atk.type, damageDone: false };
     if (atk.save) return { roll: log(s, { ...base, save: atk.save, saveDc: atk.dc, half: !!atk.half, dice: [], outcome: null, crit: false }).id };
     const r = d20(adv, a.dice), total = r.kept + atk.bonus, crit = r.kept === 20;
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
+  },
+  /** A spell with nothing to roll. Those that hit or heal go through attack and heal. */
+  castSpell(s, a, { srd }) {
+    const h = actingHero(s, a), spell = own(srd.spells, a.spell, 'spell'), slot = R.slotFor(h, srd, spell.level), action = /^Action/.test(spell.time) && onTurn(s, h);
+    if (!h.spells.includes(a.spell)) refuse('That spell is not on the sheet any more.');
+    if (h.hp <= 0) refuse('You are down. A friend has to help you.');
+    if (slot === null) refuse('You have no spell slot left for that.');
+    if (action && s.encounter.did) refuse('You have already done your one thing this turn.');
+    if (slot) h.slotsUsed[slot - 1]++;
+    if (action) s.encounter.did = 'cast';
+    log(s, { kind: 'cast', who: heroWho(h), label: spell.name, spell: a.spell, dice: [], total: null, outcome: null });
   },
   heal(s, a, { srd }) {
     const h = actingHero(s, a), heal = R.heals(h, srd, s.resting).find((x) => x.id === a.heal) ?? refuse('That is not on the sheet any more.');
@@ -378,6 +391,7 @@ const dmOnly = {
     s.music ??= newState().music;
     if ('mood' in a) s.music.mood = a.mood === null ? null : oneOf(a.mood, ['auto', ...Object.keys(R.MOODS)], 'mood');
     if ('volume' in a) s.music.volume = typeof a.volume === 'number' && a.volume >= 0 && a.volume <= 1 ? a.volume : refuse('The volume goes from 0 to 1.');
+    if ('effects' in a) s.music.effects = typeof a.effects === 'number' && a.effects >= 0 && a.effects <= 1 ? a.effects : refuse('The volume goes from 0 to 1.');
   },
   longRest(s, a, { srd }) {
     for (const h of Object.values(s.heroes)) { Object.assign(h, { hp: R.maxHp(h, srd), tempHp: 0, slotsUsed: Array(9).fill(0), used: {} }); delete h.death; }
@@ -727,7 +741,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6 },
+    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

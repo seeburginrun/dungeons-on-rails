@@ -60,10 +60,10 @@ export function createApp(dataDir) {
   }
   // Magic looks the same everywhere, unless a world turned that spell into something else.
   const spellsFor = (world) => Object.fromEntries(Object.entries(spells).filter(([k]) => !WORLDS[world].plain || !WORLDS[world].spells?.[k]));
+  // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
+  const inWorld = (all, world) => ({ ...(WORLDS[world].plain ? {} : all.fantasy), ...all[world] });
   const view = (dm) => {
-    const v = viewFor(state, dm);
-    // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
-    const mine = (all) => ({ ...(WORLDS[v.world].plain ? {} : all.fantasy), ...all[v.world] }), faces = mine(stock);
+    const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock);
     return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
@@ -205,6 +205,8 @@ export function createApp(dataDir) {
       return res.write(`retry: 1500\ndata: ${JSON.stringify(view(client.dm))}\n\n`);
     }
     if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
+    // Every painted hero for this world, by class and species, to pick from.
+    if (path === '/api/faces') return send(res, 200, inWorld(stock, state.world ?? 'fantasy'));
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
     if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
     if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
@@ -230,7 +232,8 @@ export function createApp(dataDir) {
   return server;
 }
 
-const lanAddresses = () => Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address);
+/** This computer's addresses, the likeliest home network first. Virtual networks and failed ones go last. */
+const lanAddresses = () => Object.entries(networkInterfaces()).flatMap(([name, list]) => list.filter((n) => n.family === 'IPv4' && !n.internal).map(({ address: a }) => ({ a, rank: /^169\.254\./.test(a) ? 9 : /vethernet|wsl|virtual|vmware|docker|tailscale|zerotier|vpn|tun/i.test(name) ? 5 : a.startsWith('192.168.') ? 0 : 1 }))).sort((x, y) => x.rank - y.rank).map((x) => x.a);
 
 if (import.meta.main) {
   const dataDir = process.env.DOR_DATA ?? join(HERE, 'data'), port = Number(process.env.PORT ?? 8770);

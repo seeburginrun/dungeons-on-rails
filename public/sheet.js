@@ -29,7 +29,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
   const [p, playButton] = usePlay(h, dm), { game } = useGame();
   const max = R.maxHp(h, srd), [amount, setAmount] = useState(1), cls = srd.classes[h.class], species = srd.species[h.species];
   const traits = [...species.traits, ...(species.kinds[h.kind]?.traits.filter((t) => t.level <= h.level).map((t) => t.id) ?? [])].map((k) => srd.traits[k]).filter(Boolean);
-  const atks = R.attacks(h, srd), heals = R.heals(h, srd, game?.resting);
+  const atks = R.ranked(h, srd), heals = R.heals(h, srd, game?.resting);
   return html`<div class="sheet">
     <header class="sheet-head"><${Face} who=${h} size="face--l" /><div><h1>${h.name}</h1><p>${heroLine(h, srd)}</p>${h.player && html`<p class="muted">Played by ${h.player}</p>`}</div></header>
     <section class="block" data-tour="hp" data-help="HP is your health. At 0 you fall down."><${Hp} hp=${h.hp} max=${max} temp=${h.tempHp} />
@@ -40,7 +40,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
       <dl class="stats"><div data-tip="How hard you are to hit. Baddies need this number or more."><dt>${p.brief ? 'Armour' : 'Armour Class'}</dt><dd>${R.armorClass(h, srd)}</dd></div><div data-tip="How far you can move in one turn. One square on the map is 5 feet."><dt>Speed</dt><dd>${species.speed} ft</dd></div><div data-tip="Added to your d20 when a fight starts. A high roll goes first."><dt>${p.brief ? 'Go first' : 'Initiative'}</dt><dd>${R.signed(R.mod(h.abilities.dex))}</dd></div><div data-tip="What you notice without trying. The Dungeon Master checks it for hidden things."><dt>${p.brief ? 'Spotting' : 'Passive Perception'}</dt><dd>${10 + R.skillBonus(h, srd, 'perception')}</dd></div></dl>
       ${h.conditions.length > 0 && html`<${More} brief=${p.brief} items=${h.conditions.map((c) => ({ ...srd.conditions[c], short: R.CONDITION_HELP[c] }))} />`}</section>
     <section class="block" data-tour="attacks"><h2>Attacks</h2>${atks.length === 0 && html`<p class="muted">No attacks yet. Add a weapon in Bag.</p>`}
-      <div class="attacks">${atks.map((a) => html`<button type="button" class="btn attack" key=${a.id} data-tip=${a.save ? `They try to dodge. If they fail, roll ${a.dice} for damage.` : `Roll a d20 and add ${R.signed(a.bonus)}. If you hit, roll ${a.dice} for damage.`} onClick=${() => startRoll({ attack: a, hero: h })}><strong><${Thing} id=${a.id} spell=${a.spell} />${a.name}</strong><span>${a.save ? `${R.ABILITIES[a.save]} save ${a.dc}` : `${R.signed(a.bonus)} to hit`}</span><span>${a.dice} ${a.type.toLowerCase()}</span></button>`)}</div></section>
+      <div class="attacks">${atks.map((a) => html`<button type="button" class="btn attack" key=${a.id} data-tip=${a.save ? `They try to dodge. If they fail, roll ${a.dice} for damage.` : `Roll a d20 and add ${R.signed(a.bonus)}. If you hit, roll ${a.dice} for damage.`} onClick=${() => startRoll({ attack: a, hero: h })}><strong><${Thing} id=${a.id} spell=${a.spell} />${a.name}</strong>${p.few ? html`<span>${a.slot === null ? 'No magic left. Sleep brings it back.' : a.best ? 'Your best attack' : a.slot ? 'Uses up some magic' : ''}</span><span>${a.far ? 'From far away' : 'Right next to you'}</span>` : html`<span>${a.slot === null ? 'No slots left' : a.save ? `${R.ABILITIES[a.save]} save ${a.dc}` : `${R.signed(a.bonus)} to hit`}</span><span>${a.dice} ${a.type.toLowerCase()}</span>`}</button>`)}</div></section>
     ${heals.length > 0 && html`<section class="block"><h2>Healing</h2><div class="attacks">${heals.map((x) => html`<button type="button" class="btn attack" key=${x.id} data-tip="Pick who, then roll. The HP goes back on by itself." onClick=${() => startRoll({ heal: x, hero: h })}><strong>${x.name}</strong><span>${x.slots?.length === 0 ? 'No slots left' : x.left <= 0 ? 'Used up' : `${R.healDice(h, srd, x, x.slots?.[0])}${x.id === 'hit-die' ? `, ${x.left} left` : ''}`}</span></button>`)}</div></section>`}
     <section class="block"><h2>Abilities</h2><p class="muted">Tap one to roll it.</p>
       <div class="abilities">${Object.entries(R.ABILITIES).map(([k, name]) => html`<button type="button" class="btn ability" key=${k} data-tip=${`${R.ABILITY_HELP[k]}. Roll a d20 and add ${R.signed(R.mod(h.abilities[k]))}.`} onClick=${() => startRoll({ check: `ability:${k}`, label: name, hero: h })}><span>${name}</span><strong>${R.signed(R.mod(h.abilities[k]))}</strong>${!p.few && html`<span class="muted">score ${h.abilities[k]}</span>`}${p.help && html`<span class="muted">${R.ABILITY_HELP[k]}</span>`}</button>`)}</div></section>
@@ -71,19 +71,25 @@ export function SpellPicker({ cls, srd, level, chosen, onToggle, max, brief }) {
 }
 const SpellText = ({ s, brief }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}</p><${Rules} text=${s.text} brief=${brief} />`;
 
-export function HeroMagic({ h, srd, dm }) {
+export function HeroMagic({ h, srd, dm, startRoll }) {
+  // Spells that hit or heal start their roll. The rest are cast at once.
+  const blows = R.attacks(h, srd), cures = R.heals(h, srd), cast = (k) => {
+    const attack = blows.find((a) => a.id === k), heal = cures.find((x) => x.id === k), slot = R.slotFor(h, srd, srd.spells[k].level);
+    if ((attack || heal) && !startRoll) return null;
+    return html`<button type="button" class="btn btn--primary" disabled=${slot === null} onClick=${async () => { if (attack || heal) startRoll({ ...(attack ? { attack } : { heal }), hero: h }); else if (await act('castSpell', { hero: h.id, spell: k })) toast(`${h.name} casts ${srd.spells[k].name}! Tell the Dungeon Master what you want it to do.`); }}>${slot === null ? 'No slots left' : 'Cast it'}</button>`;
+  };
   const [p, playButton] = usePlay(h, dm);
   const cls = srd.classes[h.class], now = cls.levels[h.level - 1], slots = R.slots(h, srd), top = slots.findLastIndex((n) => n > 0) + 1;
   const [adding, setAdding] = useState(null), known = h.spells.filter((k) => srd.spells[k]), at = (l) => known.filter((k) => srd.spells[k].level === l);
   const count = known.filter((k) => srd.spells[k].level > 0).length;
   const levels = [...(now.cantrips ? [0] : []), ...Array.from({ length: top }, (_, i) => i + 1)];
   return html`<div class="sheet"><section class="block" data-tour="magic" data-help="Cantrips are free, so use them as often as you like. Other spells use up a slot."><h1>Magic</h1>
-      <p>${p.brief ? `To beat your spells, baddies need ${R.spellDc(h, srd)} or more on a save. You add ${R.signed(R.spellAttack(h, srd))} to spell attacks.` : `Spell save DC ${R.spellDc(h, srd)}, spell attack ${R.signed(R.spellAttack(h, srd))}.`}</p>
+      ${!p.few && html`<p>${p.brief ? `To beat your spells, baddies need ${R.spellDc(h, srd)} or more on a save. You add ${R.signed(R.spellAttack(h, srd))} to spell attacks.` : `Spell save DC ${R.spellDc(h, srd)}, spell attack ${R.signed(R.spellAttack(h, srd))}.`}</p>`}
       <p class="muted">You can know ${now.cantrips} cantrips (you have ${at(0).length}) and have ${now.prepared} spells ready (you have ${count}).</p></section>
     ${levels.map((l) => html`<section class="block" key=${l}><div class="row row--between"><h2>${l === 0 ? 'Cantrips: use them any time' : `Level ${l} spells`}</h2><button type="button" class="btn" onClick=${() => setAdding(adding === l ? null : l)}>${adding === l ? 'Finished' : 'Choose spells'}</button></div>
-      ${l > 0 && slots[l - 1] > 0 && html`<div class="slots" role="group" aria-label=${`Level ${l} spell slots`}>${Array.from({ length: slots[l - 1] }, (_, i) => { const used = i < h.slotsUsed[l - 1]; return html`<button type="button" class="slot" key=${i} data-tip="Casting a spell of this level uses one slot. Press it to mark it used. A long rest brings them back." aria-pressed=${used} onClick=${() => save(h, { slotsUsed: h.slotsUsed.map((n, j) => (j === l - 1 ? n + (used ? -1 : 1) : n)) })}>${used ? 'Used' : 'Ready'}</button>`; })}</div>`}
+      ${l > 0 && slots[l - 1] > 0 && html`<div class="slots" role="group" aria-label=${`Level ${l} spell slots`}>${Array.from({ length: slots[l - 1] }, (_, i) => { const used = i < h.slotsUsed[l - 1]; return html`<button type="button" class="slot" key=${i} data-tip="Casting a spell uses one slot by itself. Press one to change it by hand. A long rest brings them back." aria-pressed=${used} onClick=${() => save(h, { slotsUsed: h.slotsUsed.map((n, j) => (j === l - 1 ? n + (used ? -1 : 1) : n)) })}>${used ? 'Used' : 'Ready'}</button>`; })}</div>`}
       ${adding === l ? html`<${SpellPicker} cls=${h.class} srd=${srd} brief=${p.brief} level=${l} chosen=${h.spells} onToggle=${(k) => save(h, { spells: toggle(h.spells, k) })} />`
-        : at(l).length ? html`<div class="more">${at(l).map((k) => html`<details key=${k}><summary><${Thing} id=${k} spell />${srd.spells[k].name}</summary><${SpellText} s=${srd.spells[k]} brief=${p.brief} /></details>`)}</div>` : html`<p class="muted">Nothing here yet.</p>`}</section>`)}${playButton}</div>`;
+        : at(l).length ? html`<div class="more">${at(l).map((k) => html`<details key=${k}><summary><${Thing} id=${k} spell />${srd.spells[k].name}</summary><${SpellText} s=${srd.spells[k]} brief=${p.brief} />${cast(k)}</details>`)}</div>` : html`<p class="muted">Nothing here yet.</p>`}</section>`)}${playButton}</div>`;
 }
 
 export function HeroBag({ h, srd }) {

@@ -62,7 +62,7 @@ function nextDoor(game, map) {
  */
 export function nextSteps(game, map, book, srd) {
   const heroes = Object.values(game.heroes), e = game.encounter, name = (t) => game.heroes[t.heroId]?.name ?? t.name, steps = [];
-  if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Open the address in the Party tab on each tablet, and make a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
+  if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Point each tablet’s camera at the code in the Party tab, and pick a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
   if (!map) return [{ learn: 'adventure', title: 'Pick an adventure', text: 'The story, maps and monsters come ready to play.', button: 'Pick an adventure', go: { dialog: 'adventures' } }];
 
   const last = game.rolls.at(-1), waiting = game.requests.map((q) => [q, q.heroIds.filter((h) => !q.results[h])]);
@@ -149,26 +149,14 @@ export function playerNext(game, hero, mine, waiting) {
 }
 
 // The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.
-export const dmTour = (map) => [
-  { title: 'Welcome, Dungeon Master', text: 'You tell the story and play the monsters. This look around takes about a minute, and changes nothing in your game.' },
-  { at: 'guide', tab: 'table', title: 'Always start here', text: 'This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
+export const dmTour = () => [
+  { at: 'guide', tab: 'table', title: 'Welcome, Dungeon Master', text: 'You tell the story and play the monsters. This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
   { at: 'maps', title: 'Pick a story', text: 'Adventures has stories ready to play, with maps and monsters. New map lets you draw your own.' },
-  { at: 'map', title: 'This is the table', text: 'Drag a piece to move it. Press one to hurt it, heal it or make it attack.' },
-  ...(map ? [{ at: 'tools', title: 'Hide the surprises', text: 'Fog covers the map on the players’ screens. It clears as the heroes look around. Pick Clear fog to rub away more yourself.' }] : []),
-  { at: 'join', tab: 'party', title: 'Get the players in', text: 'Open this address on each tablet or phone, on the same Wi-Fi. Each player makes a hero there.' },
-  { at: 'monsters', tab: 'monsters', title: 'Add monsters', text: 'Every monster has a picture and a short description. Add puts it in the middle of your map.' },
-  { at: 'ask', tab: 'table', title: 'Ask for a roll', text: 'Is a hero trying something tricky? This sends the question to their screen. They can roll real dice or use the app.' },
-  { at: 'music', title: 'Set the mood', text: 'Pick background music, or choose Follow the story and let the game change it for you.' },
-  { at: 'help', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. To see this tour again, open Settings.' },
+  { at: 'join', tab: 'party', title: 'Get the players in', text: 'Point each tablet’s camera at this code, on the same Wi-Fi. Each player picks a hero there.' },
+  { at: 'help', tab: 'table', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. The rest is explained when you first need it. To see this again, open Settings.' },
 ];
-export const playerTour = (hero, { magic, next }) => [
-  { title: `Hello, ${hero.name}!`, text: 'Here is a quick look at your screen. It does not change anything.' },
-  ...(next ? [{ at: 'next', tab: 'hero', title: 'What now?', text: 'Look here when you are not sure what to do. In a fight, tips take you through your turn. You can turn them off at the bottom of this page.' }] : []),
-  { at: 'hp', tab: 'hero', title: 'Your health', text: 'Press Ouch when you get hurt, and Heal when you feel better. The number in the middle says how much.' },
-  { at: 'attacks', tab: 'hero', title: 'Fight!', text: 'Press an attack to use it. Roll your own dice and tap the number, or let the app roll for you.' },
-  { at: 'skills', tab: 'hero', title: 'Try something clever', text: 'Sneaking, climbing, spotting: press one to roll it. Bigger numbers are better.' },
-  ...(magic ? [{ at: 'magic', tab: 'magic', title: 'Your magic', text: 'Your spells live here. Press a name to see what it does.' }] : []),
-  { at: 'bag', tab: 'bag', title: 'Your bag', text: 'Your gold, your things and your notes. You can add a picture of your hero here too.' },
-  { at: 'map', tab: 'map', title: 'The map', text: 'Press a square to walk there, or drag your hero. Pinch to zoom in and out. In a fight, the bright squares show how far you can go.' },
-  { at: 'help', tab: 'hero', title: 'What is this?', text: 'Press the question mark, then press anything. It gets explained, and nothing else happens. To see this again, press Show me around at the bottom of your Hero page.' },
+export const playerTour = (hero, { next }) => [
+  { at: next ? 'next' : null, tab: 'hero', title: `Hello, ${hero.name}!`, text: next ? 'This box says what to do now. Look here when you are not sure.' : 'This page is your hero. When it is your turn, your screen says what you can do.' },
+  { at: 'attacks', tab: 'hero', title: 'Press things to use them', text: 'Press an attack, then roll your own dice and tap the number. No dice? The app rolls for you.' },
+  { at: 'help', tab: 'hero', title: 'What is this?', text: 'Press the question mark, then press anything. It gets explained, and nothing else happens. Now, go and play!' },
 ];

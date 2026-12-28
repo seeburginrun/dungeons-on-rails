@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, newState, Refused, viewFor } from '../game.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
+import { SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
+import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
@@ -424,8 +427,9 @@ test('junk input is refused, not stored', () => {
 
 test('every tour stop points at something on the page', () => {
   const page = ['dm', 'player', 'sheet', 'help'].map((f) => readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8')).join('');
-  for (const { at, title } of [...dmTour({}), ...playerTour({ name: 'Pip' }, { magic: true, next: true })]) assert.ok(!at || page.includes(`data-tour="${at}"`), title);
-  assert.ok(!playerTour({ name: 'Pip' }, { magic: false, next: false }).some((s) => s.at === 'magic' || s.at === 'next'));
+  for (const { at, title } of [...dmTour(), ...playerTour({ name: 'Pip' }, { next: true })]) assert.ok(!at || page.includes(`data-tour="${at}"`), title);
+  assert.ok(!playerTour({ name: 'Pip' }, { next: false }).some((s) => s.at === 'next'));
+  assert.ok(dmTour().length <= 4 && playerTour({ name: 'Pip' }, { next: true }).length <= 4, 'the rest is taught when it first comes up');
 });
 
 test('players are told what to do now', () => {
@@ -827,4 +831,70 @@ test('every die is a solid with the right number of sides, and shows the numbers
 test('every spell has a prompt for its picture', () => {
   const ids = [...readFileSync(new URL('../spell-prompts.md', import.meta.url), 'utf8').matchAll(/<!-- ([a-z0-9 -]+) -->/g)].flatMap((m) => m[1].split(' '));
   assert.deepEqual([...ids].sort(), Object.keys(srd.spells).sort());
+});
+
+test('every spell and every kind of damage has a sound', () => {
+  for (const [id, s] of Object.entries(srd.spells)) assert.ok(SOUNDS[spellSound(id, s)], id);
+  for (const s of [...Object.values(srd.spells), ...Object.values(srd.weapons)]) assert.ok(!s.type || SOUNDS[s.type], s.type);
+  assert.equal(spellSound('fire-bolt', srd.spells['fire-bolt']), 'Fire');
+  assert.equal(spellSound('mage-armor', srd.spells['mage-armor']), 'shield');
+});
+
+test('changes in the game are heard once the dice land, and secrets are not heard', () => {
+  const { t, map, goblin } = fight(), h = Object.keys(t.s.heroes)[0], names = (list) => list.map((x) => x.name);
+  const step = (fn, opts) => { const was = structuredClone(t.s); fn(); return soundsFor(was, t.s, { spells: srd.spells, ...opts }); };
+  assert.deepEqual(soundsFor(null, t.s), [], 'opening the page is silent');
+  const throwIt = step(() => t.kid('dice', { hero: h, dice: '2d6' }));
+  assert.deepEqual(throwIt, [{ name: 'dice', at: 0, n: 2 }]);
+  assert.deepEqual(step(() => t.dm('dice', { dice: '1d20', secret: true })), []);
+  const real = step(() => t.kid('attack', { hero: h, attack: R.attacks(t.s.heroes[h], srd)[0].id, target: goblin, dice: [19] }));
+  assert.ok(!names(real).includes('dice') && real[0].at === 0, 'real dice make their own noise');
+  const blow = step(() => t.kid('damage', { hero: h, roll: t.s.rolls.at(-1).id, total: 99 }));
+  assert.ok(names(blow).includes('fall'));
+  assert.deepEqual(names(step(() => t.kid('hp', { hero: h, delta: -1 }))), ['hurt']);
+  assert.deepEqual(step(() => t.kid('hp', { hero: h, delta: -1 }), { mine: 'somebody-else' }), []);
+  // A hidden piece moves in silence, even on the Dungeon Master's screen.
+  const foe = t.s.maps[map].tokens[goblin];
+  Object.assign(foe, { hidden: true });
+  const was = structuredClone(t.s);
+  foe.x += 1;
+  assert.deepEqual(soundsFor(was, t.s), []);
+  foe.hidden = false;
+  t.s.maps[map].fogOn = false;
+  assert.deepEqual(names(soundsFor(was, t.s)), ['steps']);
+});
+
+test('casting a spell uses a slot, and runs out', () => {
+  const t = table(), h = t.kid('createHero', hero({ name: 'Orrin', class: 'wizard', skills: ['history', 'arcana'], spells: ['light', 'mage-armor', 'burning-hands'] })).hero, used = () => t.s.heroes[h].slotsUsed[0];
+  t.kid('castSpell', { hero: h, spell: 'light' });
+  assert.equal(used(), 0, 'cantrips are free');
+  assert.equal(viewFor(t.s, false).rolls.at(-1).spell, 'light');
+  t.kid('castSpell', { hero: h, spell: 'mage-armor' });
+  t.kid('attack', { hero: h, attack: 'burning-hands' });
+  assert.equal(used(), 2);
+  assert.throws(() => t.kid('castSpell', { hero: h, spell: 'mage-armor' }), Refused);
+  assert.throws(() => t.kid('attack', { hero: h, attack: 'burning-hands' }), Refused);
+  assert.throws(() => t.kid('castSpell', { hero: h, spell: 'fly' }), Refused);
+});
+
+test('every class can be picked by picture, with any species', () => {
+  for (const c of Object.keys(srd.classes)) for (const species of Object.keys(srd.species)) {
+    const t = table(), background = R.READY_LOOK[c][1], abilities = Object.fromEntries(Object.keys(R.ABILITIES).map((k, i) => [k, R.READY_SCORES[c][i]]));
+    assert.ok(srd.species[R.READY_LOOK[c][0]]);
+    const h = t.kid('createHero', hero({ class: c, species, kind: R.readyKind(species, srd), background, abilities, skills: R.readySkills(srd.classes[c], srd.backgrounds[background], abilities, srd), spells: R.READY_SPELLS[c] ?? [] })).hero;
+    assert.ok(t.s.heroes[h], `${c} ${species}`);
+  }
+});
+
+test('the best attack comes first, and is free to use', () => {
+  const t = table(), h = t.kid('createHero', hero({ class: 'wizard', skills: ['history', 'arcana'], spells: ['burning-hands', 'ray-of-frost'], abilities: { str: 8, dex: 12, con: 13, int: 15, wis: 14, cha: 10 } })).hero, list = R.ranked(t.s.heroes[h], srd);
+  assert.equal(list[0].id, 'ray-of-frost');
+  assert.deepEqual([list[0].best, list[0].far], [true, true]);
+  assert.equal(list.at(-1).id, 'burning-hands', 'spells that use a slot come last');
+  assert.equal(list.filter((a) => a.best).length, 1);
+});
+
+test('QR codes match one that a separate reader has read', () => {
+  assert.equal(createHash('sha256').update(qr('http://192.168.1.20:8770/table').map((r) => r.join('')).join('\n')).digest('hex').slice(0, 16), '4f00621ba2dddf42');
+  assert.throws(() => qr('x'.repeat(107)));
 });

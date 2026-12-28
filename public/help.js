@@ -81,6 +81,12 @@ export function HelpButton({ class: cls = 'btn', children }) {
   return html`<button type="button" ref=${ref} class=${cls} data-help-button data-tour="help" aria-pressed=${on} aria-label=${children === '?' ? "What's this?" : null} onClick=${() => { if (helping) { setHelping(false); hide(); } else setHelping(true, ref.current); }}>${children}</button>`;
 }
 
+/** A tip shown where something first comes up, until Got it is pressed. Once on each device. */
+export function Once({ id, on = true, children }) {
+  const key = `dor.once.${id}`, [seen, setSeen] = useState(() => !!localStorage.getItem(key));
+  return on && !seen && html`<div class="lesson once"><p>${children}</p><button type="button" class="btn btn--quiet" onClick=${() => { localStorage.setItem(key, 'seen'); setSeen(true); }}>Got it</button></div>`;
+}
+
 /** Opens by itself once on each device. Returns [open, start, finish]. */
 export function useTour(key) {
   const [open, setOpen] = useState(() => !localStorage.getItem(key));

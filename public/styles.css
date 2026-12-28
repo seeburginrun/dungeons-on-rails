@@ -394,3 +394,16 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 [data-theme="dark"] .balloon { --color-ink: var(--color-accent-ink); }
 /* The list of rolls keeps quiet until the dice have stopped. */
 .pane:has(.result--dice .result-words:empty) .rolls li:first-child { visibility: hidden; }
+
+/* Picking a hero by picture: two across on a phone. */
+.heroes--faces { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.heroes--faces .face { width: min(132px, 100%); height: auto; aspect-ratio: 1; }
+
+/* Joining by camera. Codes stay dark on light in every theme, or cameras cannot read them. */
+.join { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-md); align-items: center; }
+.qr { width: 100%; height: auto; fill: var(--qr-ink); border-radius: var(--radius-input); }
+.qr rect { fill: var(--qr-paper); }
+.join .address { font-size: var(--text-lg); }
+.once { box-shadow: inset 0 0 0 1px var(--color-edge); }
+.once .btn { justify-self: start; }
+@media (max-width: 30rem) { .join { grid-template-columns: minmax(0, 1fr); } .qr { max-width: 14rem; } }

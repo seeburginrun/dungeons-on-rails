@@ -27,7 +27,7 @@ function string(ctx, m) {
 }
 
 /** The instruments, all playing into `bus`. */
-function band(ctx, bus) {
+export function band(ctx, bus) {
   const loops = [], { noise, hall } = store(ctx), room = ctx.createConvolver(), wet = ctx.createGain();
   room.buffer = hall;
   wet.gain.value = 0.35;
@@ -62,6 +62,10 @@ function band(ctx, bus) {
     bird(t, v = 0.03) { const f = rnd(2300, 3800), n = 2 + Math.floor(rnd(0, 4)); for (let i = 0; i < n; i++) { const at = t + i * 0.13, g = gain(), o = osc('sine', f, at, at + 0.11, g); o.frequency.exponentialRampToValueAtTime(f * rnd(0.75, 1.35), at + 0.09); hit(g, at, v, 0.1); } },
     thunder(t, v = 0.5) { const g = gain(), f = filter('lowpass', 160); f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(60, t + 4); f.connect(g); shape(g, t, v, 0.12, 0.7, 3.6); hiss(t, 4.6, f); },
     crackle(t, v = 0.1) { const g = gain(), f = filter('bandpass', rnd(1500, 4500), 3); f.connect(g); hit(g, t, v, 0.03); hiss(t, 0.04, f); },
+    /** A rush of air that slides from one pitch to another, for sound effects. */
+    gust(t, from, to, dur, v) { const g = gain(), f = filter('bandpass', from, 0.9); f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); f.connect(g); shape(g, t, v, dur * 0.25, dur * 0.15, dur * 0.6); hiss(t, dur + 0.05, f); },
+    slide(t, type, from, to, dur, v) { const g = gain(), o = osc(type, from, t, t + dur + 0.05, g); o.frequency.exponentialRampToValueAtTime(to, t + dur); shape(g, t, v, 0.008, dur * 0.4, dur * 0.6); },
+    clack(t, v = 0.4) { const g = gain(), f = filter('bandpass', rnd(1800, 3200), 2.5), body = gain(); f.connect(g); hit(g, t, v, 0.045); hiss(t, 0.05, f); hit(body, t, v * 0.4, 0.05); osc('sine', rnd(700, 1100), t, t + 0.06, body); },
     /** Noise that never stops, swelling slowly: wind, rain or a fire's rumble. */
     bed(type, f, v, swell = 0, every = 9) { const s = ctx.createBufferSource(), x = filter(type, f, 0.8), g = gain(v); s.buffer = noise; s.loop = true; s.connect(x).connect(g); s.start(); loops.push(s); if (swell) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = 1 / every; a.gain.value = v * swell; o.connect(a).connect(g.gain); o.start(); loops.push(o); } },
   };
@@ -157,21 +161,37 @@ export function perform(ctx, bus, mood) {
   };
 }
 
-let ctx, out, now = null;
-const wake = () => { if (ctx && ctx.state !== 'running' && now) ctx.resume(); };
+let ctx, out, fx, now = null, effects = false;
+const wake = () => { if (ctx && ctx.state !== 'running' && (now || effects)) ctx.resume(); };
+function open() {
+  if (ctx) return;
+  // Without this, an iPad in silent mode plays nothing.
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  ctx = new AudioContext();
+  out = ctx.createGain();
+  fx = ctx.createGain();
+  const limit = ctx.createDynamicsCompressor();
+  limit.connect(ctx.destination);
+  out.connect(limit);
+  fx.connect(limit);
+  // Browsers stay silent until someone touches the page.
+  for (const type of ['pointerup', 'keydown']) document.addEventListener(type, wake, true);
+  document.addEventListener('visibilitychange', wake);
+}
+/** Turns this device's sound effects on or off. */
+export function setEffects(on, volume) {
+  effects = on;
+  if (on) open();
+  if (ctx) fx.gain.setTargetAtTime(on ? volume : 0, ctx.currentTime, 0.05);
+  wake();
+}
+/** Where effects play, or null while this device is silent. */
+export const effectsBus = () => (effects && ctx?.state === 'running' ? { ctx, bus: fx } : null);
 /** Fades to a mood, or to silence with null. `track` is the address of a sound file to play instead of the song. */
 export function playMood(mood, volume, track) {
   if (!ctx) {
     if (!mood) return;
-    // Without this, an iPad in silent mode plays nothing.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    ctx = new AudioContext();
-    out = ctx.createGain();
-    const limit = ctx.createDynamicsCompressor();
-    out.connect(limit).connect(ctx.destination);
-    // Browsers stay silent until someone touches the page.
-    for (const type of ['pointerup', 'keydown']) document.addEventListener(type, wake, true);
-    document.addEventListener('visibilitychange', wake);
+    open();
   }
   out.gain.setTargetAtTime(volume, ctx.currentTime, 0.2);
   if (now?.mood === mood && now?.track === track) return;
@@ -180,7 +200,7 @@ export function playMood(mood, volume, track) {
     old.bus.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
     clearInterval(old.timer);
     old.gone = true;
-    setTimeout(() => { old.song?.stop(); old.audio?.pause(); if (old.audio) URL.revokeObjectURL(old.audio.src); old.bus.disconnect(); if (!now) ctx.suspend(); }, 3000);
+    setTimeout(() => { old.song?.stop(); old.audio?.pause(); if (old.audio) URL.revokeObjectURL(old.audio.src); old.bus.disconnect(); if (!now && !effects) ctx.suspend(); }, 3000);
   }
   now = null;
   if (!mood) return;

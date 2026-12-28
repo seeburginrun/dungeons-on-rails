@@ -15,6 +15,12 @@ export const READY_SPELLS = {
   wizard: ['light', 'mage-hand', 'ray-of-frost', 'feather-fall', 'mage-armor', 'magic-missile', 'sleep'],
 };
 /** The skills a class is best at with these scores, leaving out any the background already gives. */
+/** A hero to pick by picture: what each class usually looks like, and what they did before. */
+export const READY_LOOK = {
+  barbarian: ['goliath', 'soldier'], bard: ['halfling', 'acolyte'], cleric: ['dwarf', 'acolyte'], druid: ['elf', 'sage'], fighter: ['human', 'soldier'], monk: ['orc', 'criminal'],
+  paladin: ['dragonborn', 'soldier'], ranger: ['human', 'criminal'], rogue: ['halfling', 'criminal'], sorcerer: ['gnome', 'acolyte'], warlock: ['tiefling', 'acolyte'], wizard: ['elf', 'sage'],
+};
+export const readyKind = (species, srd) => (species === 'elf' ? 'elven-lineage-high-elf' : Object.keys(srd.species[species].kinds)[0] ?? null);
 export const readySkills = (cls, background, scores, srd) => cls.skills.from.filter((k) => !background.skills.includes(k))
   .sort((a, b) => scores[srd.skills[b].ability] - scores[srd.skills[a].ability]).slice(0, cls.skills.choose);
 
@@ -99,7 +105,7 @@ export function attacks(h, srd) {
       const [n, sides] = dice.split('d').map(Number);
       dice = `${n * (h.level < 5 ? 1 : h.level < 11 ? 2 : h.level < 17 ? 3 : 4)}d${sides}`;
     }
-    out.push({ id, name: s.name, spell: true, dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
+    out.push({ id, name: s.name, spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
   }
   return out;
 }
@@ -112,6 +118,15 @@ const HEALING = {
   'prayer-of-healing': { n: 2, d: 8, more: 1, many: 5, flat: true, slow: true }, 'mass-cure-wounds': { n: 5, d: 8, more: 1, many: 6, action: true },
 };
 /** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. left: uses, or HP in the pool, before a long rest. resting: a short rest is on, so they can roll hit dice. */
+/** Attacks with the best first. best marks the one to reach for: the most harm on a usual turn, free to use all day. far means it does not need to be next to them. */
+export function ranked(h, srd) {
+  const usual = (a) => { const d = parseDice(a.dice); return d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) * Math.min(0.95, (a.save ? a.dc - 2 : a.bonus + 8) / 20); };
+  const list = attacks(h, srd).map((a) => ({ ...a, far: a.spell ? /^\d+ feet/.test(srd.spells[a.id].range) : !!srd.weapons[a.id]?.ranged, usual: usual(a) })).sort((a, b) => (a.slot !== undefined) - (b.slot !== undefined) || b.usual - a.usual);
+  if (list.length > 1 && list[0].slot === undefined) list[0].best = true;
+  return list;
+}
+/** The smallest free slot for a spell of this level. 0 for a cantrip, null when none is left. */
+export const slotFor = (h, srd, level) => (level ? slots(h, srd).findIndex((n, i) => i + 1 >= level && n > h.slotsUsed[i]) + 1 || null : 0);
 export function heals(h, srd, resting) {
   const free = slots(h, srd).flatMap((n, i) => (n > h.slotsUsed[i] ? [i + 1] : []));
   const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: free.filter((l) => l >= srd.spells[id].level) }));

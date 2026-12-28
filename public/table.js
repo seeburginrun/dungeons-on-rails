@@ -1,6 +1,6 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
 import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, connect, Face, Ideas, knockOn, LevelUp, loadSrd, StoryLine, toast, useGame, useMusic, useSounds } from './ui.js';
+import { act, connect, Face, Ideas, knockOn, LevelUp, loadSrd, Logo, StoryLine, toast, useGame, useMusic, useSounds } from './ui.js';
 import * as R from './rules.js';
 import { Tray } from './turn.js';
 import { MapView } from './map.js';
@@ -27,7 +27,7 @@ function App({ srd }) {
   useMusic(game?.music.mood ?? null, sound);
   useSounds(srd, sound);
   useEffect(() => { stayAwake(); document.addEventListener('visibilitychange', stayAwake); }, []);
-  if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
+  if (!game) return html`<main class="page"><${Logo} size=${72} /><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   const won = !!game.encounter?.won, e = won ? null : game.encounter, map = game.map, now = map?.tokens[e?.turn], nameOf = (t) => game.heroes[t?.heroId]?.name ?? t?.name;
   const order = e?.order.filter((o) => o.ready && map.tokens[o.tokenId]) ?? [];
   // Outside a fight it is still somebody's go to say what they do.

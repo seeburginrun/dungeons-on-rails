@@ -114,7 +114,7 @@ export function Life({ map, dm, poke }) {
       // Dust or splashes where a piece set off from.
       for (const o of pieces) { const before = was[o.id], here = `${o.x},${o.y}`; if (before && before.here !== here && !calm) splash(before.x + 0.5, before.y + 0.75, m.terrain[before.y * cols + before.x]); was[o.id] = { here, x: o.x, y: o.y }; }
       // Indoors it is dim, apart from round the torches and the heroes.
-      const heroes = pieces.filter((o) => o.heroId), flick = (f, n) => 0.86 + 0.14 * Math.sin(t * 9 + n * 2.1) * Math.sin(t * 5.3 + n) + (f.flare ?? 0) * 0.5;
+      const heroes = pieces.filter((o) => o.heroId), flick = (f, n) => 0.92 + 0.08 * Math.sin(t * 1.5 + n * 2.1) * Math.sin(t * 0.9 + n) + (f.flare ?? 0) * 0.5;
       if (s.inside && !m.image) {
         // On a layer of its own, so the light cuts only the dark.
         const d = (paint.dark ??= Object.assign(document.createElement('canvas'), { width: Math.ceil(W / 4), height: Math.ceil(H / 4) })), q = d.getContext('2d');

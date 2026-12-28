@@ -213,3 +213,44 @@ test('there is a prompt for every world, weapon, armour and piece of starting ge
   assert.equal(itemPicture('Potion of Healing', items), 'healing-potion');
   assert.equal(itemPicture('Monkey', items), null);
 });
+
+test('backups: made by hand and by themselves, taken away with pictures, and gone back to', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), app = createApp(dir);
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.address().port}`, saved = () => JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
+  const send = (path, data, cookie = '', method = 'POST') => fetch(base + path, { method, headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(data) });
+  const cookie = (await send('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0];
+  assert.equal((await fetch(`${base}/api/backups`)).status, 403);
+  assert.equal((await send('/api/backups', {})).status, 403);
+
+  const png = Buffer.from('89504e470d0a1a0a', 'hex'), { file: portrait } = await (await fetch(`${base}/api/upload`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: png })).json();
+  const { hero } = await (await send('/api/action', { type: 'createHero', name: 'Mia', class: 'fighter', species: 'human', background: 'soldier', colour: 'red', skills: ['athletics', 'history'], spells: [], abilities: { str: 15, dex: 14, con: 13, int: 8, wis: 10, cha: 12 }, portrait })).json();
+  await send('/api/action', { type: 'settings', name: 'Before' }, cookie);
+  const [mine, auto] = await (await send('/api/backups', {}, cookie)).json();
+  assert.deepEqual([mine.kind, mine.name, mine.heroes, auto.kind], ['mine', 'Before', ['Mia'], 'auto']);
+  assert.ok(!Number.isNaN(Date.parse(mine.at)));
+
+  const pack = await (await fetch(`${base}/api/backups/${mine.file}`, { headers: { cookie } })).json();
+  assert.equal(pack.pictures[portrait], png.toString('base64'));
+  for (const k of ['auth', 'sessions', 'ai']) assert.ok(!(k in pack), k);
+
+  await send('/api/action', { type: 'deleteHero', hero }, cookie);
+  await send('/api/action', { type: 'settings', name: 'After' }, cookie);
+  const after = await (await send('/api/backups/restore', { file: mine.file }, cookie)).json();
+  assert.equal(saved().heroes[hero].name, 'Mia');
+  assert.deepEqual([after[0].kind, after[0].name], ['before', 'After']);
+  assert.equal((await (await fetch(`${base}/api/me`, { headers: { cookie } })).json()).dm, true);
+
+  // On another computer the picture comes from the file. A file cannot bring its own PIN.
+  rmSync(join(dir, 'uploads', portrait));
+  assert.equal((await send('/api/backups', { ...pack, name: 'Carried', auth: null, sessions: [] }, cookie, 'PUT')).status, 200);
+  assert.deepEqual(readFileSync(join(dir, 'uploads', portrait)), png);
+  assert.equal(saved().name, 'Carried');
+  assert.ok(saved().auth.hash && saved().sessions.length);
+
+  for (const bad of [{}, { v: 1, heroes: { a: { class: 'nope' } } }, { v: 1, maps: 'x' }, { ...pack, pictures: { '../../evil.png': 'aa' } }, { ...pack, pictures: { [portrait]: 'aGk=' } }]) assert.equal((await send('/api/backups', bad, cookie, 'PUT')).status, 400);
+  assert.equal(saved().name, 'Carried');
+  assert.equal((await send('/api/backups/restore', { file: '../state.json' }, cookie)).status, 404);
+  assert.equal((await fetch(`${base}/api/backups/..%2f..%2fstate.json`, { headers: { cookie } })).status, 404);
+});

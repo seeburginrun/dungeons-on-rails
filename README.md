@@ -53,6 +53,14 @@ Each scene has a `goal` that the players see, words to `read` when they arrive, 
 
 A scene can also have `props`, which are things on the map with treasure inside, and `letters` to hand to the players. The kinds of thing are `chest`, `barrel`, `table`, `campfire`, `bookshelf`, `bed`, `statue` and `cart`.
 
+## Trying anything
+
+Press **I want to try...** and say your idea. The Dungeon Master gets a card with it and picks: it works, roll for it, or not this time. The card suggests which roll fits, and how hard to make it.
+
+- Monsters can become friends. A friend counts as dealt with, the same as a beaten monster.
+- The Dungeon Master can give a star for playing a hero well. It buys one more go at a bad roll.
+- **New idea** cards teach one piece of D&D at a time, when it first happens to that player.
+
 ## Taking a turn
 
 When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
@@ -205,9 +213,17 @@ An iPad stays silent until somebody touches its screen once.
 
 To use your own track, save it in `data/uploads/music` with a mood as its name, such as `battle.mp3`, then restart. The names are `calm`, `tavern`, `forest`, `cave`, `spooky`, `storm`, `magic`, `battle` and `victory`. MP3, M4A, OGG and WAV work, but Safari may not play OGG.
 
+## Life on the map
+
+Torches glow, water moves, and small creatures run from the heroes. Outside there is weather: leaves in the woods, snow in the north, rain in Neon City. Press the map to make a splash or scare a mouse.
+
+Something twinkles on most maps. A hero who stops there picks up an odd little thing, which goes in their bag. To turn that off, open **Settings** and clear **Small things to find on maps**.
+
+Each screen follows its own device's motion setting. If your maps stand still, animations are off on that device. Choose **Moving** under **Moving pictures on this screen**.
+
 ## Pictures
 
-DoR comes with about 1,230 painted pictures: monsters, heroes, items, spells, ground and furniture, in the styles of the four worlds. They are in [art](art).
+DoR comes with about 1,230 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the four worlds. They are in [art](art).
 
 ### Use your own
 
@@ -231,12 +247,13 @@ Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pic
 | `spells` | The spell | `fire-bolt.jpg` |
 | `ground` | World and part: `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` or `tree` | `fantasy-floor.jpg` |
 | `props` | World and thing, with a see-through background | `fantasy-chest-open.png` |
+| `decor` | World and decoration, with a see-through background | `fantasy-flowers.png` |
 
 For another world's monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `epic-longsword.jpg`. Space and Neon City never borrow fantasy pictures. Where they have none of their own, they show a drawn icon.
 
 ### Paint a new set
 
-The prompt files make nine pictures at a time in an image generator such as ChatGPT: [monsters](portrait-prompts.md), [heroes](hero-prompts.md), [items](item-prompts.md), [spells](spell-prompts.md), [ground](map-prompts.md), [furniture](prop-prompts.md) and [the other worlds](world-prompts.md).
+The prompt files make nine pictures at a time in an image generator such as ChatGPT: [monsters](portrait-prompts.md), [heroes](hero-prompts.md), [items](item-prompts.md), [spells](spell-prompts.md), [ground](map-prompts.md), [furniture](prop-prompts.md), [decorations](decor-prompts.md) and [the other worlds](world-prompts.md).
 
 1. Save each finished sheet in `data/sheets` under the name in the prompt file, such as `sheet-01.png`.
 2. On Windows, run `npm run portraits` to cut the sheets up. The results go in `data/uploads`, so they replace the pictures that came with DoR.
@@ -244,13 +261,25 @@ The prompt files make nine pictures at a time in an image generator such as Chat
 
 If you have Codex signed in with a ChatGPT account, `npm run art item-03` paints one sheet for you. Without a name, `npm run art` paints every sheet that is not in `data/sheets`. On a new copy of DoR that is all of them, at about a minute each, and it uses your ChatGPT allowance.
 
+## Keep your heroes and your game
+
+To keep one hero, press **Save this hero** at the bottom of their page. The file holds the sheet, the bag and their picture. To use it, in this game or a friend's, press **Bring a saved hero** on the player's first screen or in the **Party** tab. They arrive rested, at the level they were.
+
+DoR backs up the whole game every hour while you play. Open **Settings** > **Backups** to:
+
+- make one now
+- go back to an earlier one, which backs up the game you are leaving first
+- download one, with your heroes' pictures inside, or open one you downloaded
+
+The newest 20 stay in `data/backups`, along with every backup you make yourself. A backup never holds your PIN.
+
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
 - With a picture map, kids see fog over it, but the tablet downloads the whole picture. Drawn maps do not have this gap.
 - Heroes start at level 1. To put a level, a score or a condition right by hand, use the hero's sheet on the Dungeon Master screen.
 - When a hero casts with a bigger spell slot, roll the extra real dice and type the total.
-- Everything is saved in `data/`. Copy that folder to back up. `state.json.bak` is the save from the last start.
+- Everything is saved in `data/`. Copy that folder to keep all of it, including adventures you made and pictures you swapped. If `state.json` is ever damaged, DoR stops and tells you which backup to use.
 - Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.
 
 `PORT` and `DOR_DATA` change the port and the save folder. For Unraid, use [deploy/dungeons-on-rails.xml](deploy/dungeons-on-rails.xml).

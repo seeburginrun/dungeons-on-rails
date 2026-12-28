@@ -1396,3 +1396,16 @@ test('the small things on a map stay put and never hide furniture, doors or the 
     for (const c of list) assert.ok(!full.has(c.i) && !'DOwl'.includes(map.terrain[c.i]), `${s.name}: ${c.kind}`);
   }
 });
+
+test('a saved hero comes back rested, with everything they own, and a made-up one is refused', () => {
+  const t = table(), id = t.kid('createHero', hero({ loves: 'Cheese' })).hero;
+  t.dm('updateHero', { hero: id, patch: { level: 3, gold: 77, gear: [{ name: 'Odd spoon', qty: 2 }], expertise: ['athletics'] } });
+  t.kid('hp', { hero: id, delta: -5 });
+  const was = t.s.heroes[id], other = table(), { hero: next } = other.kid('bringHero', { file: { format: 'dor-hero', hero: was } }), back = other.s.heroes[next];
+  assert.deepEqual({ ...back, id, hp: was.hp, styles: 0 }, { ...was, styles: 0 });
+  assert.equal(back.hp, R.maxHp(back, srd));
+  const bad = (patch) => assert.throws(() => other.kid('bringHero', { file: { format: 'dor-hero', hero: { ...was, ...patch } } }), Refused, JSON.stringify(patch));
+  for (const patch of [{ name: '' }, { level: 21 }, { level: undefined }, { class: '__proto__' }, { species: 'robot' }, { spells: ['nope'] }, { abilities: { str: 99 } }, { gear: 'all of it' }, { styles: ['cheating'] }]) bad(patch);
+  assert.throws(() => other.kid('bringHero', { file: was }), /not a DoR hero file/);
+  assert.equal(Object.keys(other.s.heroes).length, 1);
+});

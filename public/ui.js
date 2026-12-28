@@ -78,10 +78,11 @@ export async function uploadPicture(file, max, square, to = '/api/upload', type 
   } catch (e) { toast(e.message); return null; }
 }
 
+// The closed event can come after the next dialog has opened, when this one is gone from the page. It must not close that one too.
 export function Dialog({ title, onClose, wide, children }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
-  return html`<dialog ref=${ref} class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${(e) => { if (e.target.isConnected) onClose(e); }}>
     <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><div class="row"><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></div></header>
     ${children}
   </dialog>`;
@@ -124,6 +125,8 @@ export const StoryLine = ({ story, from, walk }) => story && (story.of > 1 || st
 export const Ideas = ({ list, onPick }) => list.length > 0 && html`<ul class="ideas" aria-label="You could">${!onPick && html`<li class="ideas-lead">You could:</li>`}${list.map((o) => html`<li key=${o.text}>${onPick ? html`<button type="button" class="btn" onClick=${() => onPick(o)}>${o.text}</button>` : o.text}</li>`)}</ul>`;
 
 export const Star = () => html`<span class="star" role="img" aria-label="Has a star">★</span>`;
+/** The DoR badge. It only decorates, so it always sits next to the name. */
+export const Logo = ({ size = 32 }) => html`<img class="logo" src="/logo.svg" alt="" width=${size} height=${size} />`;
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;

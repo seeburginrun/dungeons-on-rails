@@ -2,6 +2,7 @@
 import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import * as G from './grow.js';
+import { saveHero } from './keep.js';
 import { printHero } from './paper.js';
 import { usePower } from './turn.js';
 import { act, Confirm, DeathSaves, Face, Star, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
@@ -52,7 +53,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
     <section class="block" data-tour="skills"><h2>${p.few ? 'What you are good at' : 'Skills'}</h2><ul class="skills">${Object.entries(srd.skills).filter(([k]) => !p.few || h.skills.includes(k) || h.expertise.includes(k)).map(([k, s]) => html`<li key=${k}><button type="button" class=${`skill ${h.skills.includes(k) || h.expertise.includes(k) ? 'is-good' : ''}`} data-tip=${p.help ? null : R.SKILL_HELP[k]} onClick=${() => startRoll({ check: `skill:${k}`, label: s.name, hero: h })}><span>${s.name}${p.few ? '' : h.expertise.includes(k) ? ' (expert)' : h.skills.includes(k) ? ' (trained)' : ''}${p.help && html`<span class="skill-help">${p.brief ? R.SKILL_HELP[k] : s.text}</span>`}</span><strong>${R.signed(R.skillBonus(h, srd, k))}</strong></button></li>`)}</ul></section>
     ${!p.few && html`<section class="block" data-help="Saves are for dodging, resisting and holding on when something happens to you."><h2>Saves</h2>${p.help && html`<p class="muted">For dodging, resisting and holding on when something happens to you.</p>`}<ul class="skills">${Object.entries(R.ABILITIES).map(([k, name]) => html`<li key=${k}><button type="button" class=${`skill ${cls.saves.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `save:${k}`, label: `${name} save`, hero: h })}><span>${name}${cls.saves.includes(k) ? ' (trained)' : ''}</span><strong>${R.signed(R.saveBonus(h, srd, k))}</strong></button></li>`)}</ul></section>`}
     <section class="block"><h2>Special powers</h2><${More} brief=${p.brief} items=${[...cls.features.filter((f) => f.level <= h.level && !/Subclass$/.test(f.name)), ...(h.styles ?? []).map((k) => ({ name: G.STYLES[k][0], short: G.STYLES[k][1], text: srd.feats[k].text })), ...traits, srd.feats[srd.backgrounds[h.background].feat]].filter(Boolean)} /></section>
-    <div class="row">${playButton}<button type="button" class="btn btn--quiet" data-tip="One page with every number, to play with real dice and no screens." onClick=${() => printHero(h, srd)}>Print this hero</button></div>${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
+    <div class="row">${playButton}<button type="button" class="btn btn--quiet" data-tip="One page with every number, to play with real dice and no screens." onClick=${() => printHero(h, srd)}>Print this hero</button><button type="button" class="btn btn--quiet" data-tip="A file with this hero inside, to keep, or to take to another game." onClick=${() => saveHero(h)}>Save this hero</button></div>${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
 }
 
 function DmEdits({ h, srd }) {
@@ -65,7 +66,7 @@ function DmEdits({ h, srd }) {
     <fieldset class="pills"><legend>Conditions</legend>${Object.entries(srd.conditions).map(([k, c]) => html`<button type="button" class="pill" key=${k} data-tip=${R.CONDITION_HELP[k]} aria-pressed=${h.conditions.includes(k)} onClick=${() => save(h, { conditions: toggle(h.conditions, k) })}>${c.name}</button>`)}</fieldset>
     <fieldset class="pills"><legend>Skills: press once for trained, twice for expert</legend>${Object.entries(srd.skills).map(([k, s]) => html`<button type="button" class="pill" key=${k} aria-pressed=${h.skills.includes(k) || h.expertise.includes(k)} onClick=${() => cycle(k)}>${s.name}${h.expertise.includes(k) ? ' ×2' : ''}</button>`)}</fieldset>
     <button type="button" class="btn" onClick=${() => setGone(true)}>Delete ${h.name}</button>
-    ${gone && html`<${Confirm} title=${`Delete ${h.name}?`} text="The sheet, the bag and the notes go for good." action="Delete hero" onClose=${() => setGone(false)} onYes=${() => act('deleteHero', { hero: h.id })} />`}</section>`;
+    ${gone && html`<${Confirm} title=${`Delete ${h.name}?`} text="The sheet, the bag and the notes go for good. Press Save this hero first if you might want them back." action="Delete hero" onClose=${() => setGone(false)} onYes=${() => act('deleteHero', { hero: h.id })} />`}</section>`;
 }
 export const toggle = (list, k) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
 

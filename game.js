@@ -190,6 +190,22 @@ function changeHero(h, next, srd) {
   h.hp = Math.max(0, Math.min(after, h.hp + Math.max(0, after - before)));
   h.slotsUsed = h.slotsUsed.map((n, i) => Math.min(n, R.slots(h, srd)[i]));
 }
+/** How each part of a hero sheet is checked: what anyone can change, then what only the Dungeon Master can. */
+function heroFields(h, srd) {
+  const fields = {
+    name, player: (v) => str(v, 40), colour: (v) => oneOf(v, R.COLOURS, 'colour'), portrait: file, notes: (v) => str(v, 5000, 'note'), ...Object.fromEntries(Object.keys(R.HEART).map((k) => [k, (v) => str(v, 80)])),
+    gear: gearList, gold: (v) => int(v, 0, 999999, 'gold'), tempHp: (v) => int(v, 0, 500),
+    weapons: (v) => ids(v, srd.weapons, 20, 'weapon'), armor: (v) => (v === null ? null : (own(srd.armors, v, 'armour'), v)), shield: (v) => !!v,
+    spells: (v) => ids(v, srd.spells, 60, 'spell'),
+    slotsUsed: (v) => (Array.isArray(v) && v.length === 9 ? v.map((n, i) => int(n, 0, R.slots(h, srd)[i])) : refuse('Those spell slots do not add up.')),
+  };
+  const dmFields = {
+    play: (v) => oneOf(v, Object.keys(R.PLAY), 'play level'), level: (v) => int(v, 1, 20, 'level'), acBonus: (v) => int(v, -10, 20), hpBonus: (v) => int(v, -200, 500),
+    skills: (v) => ids(v, srd.skills, 18, 'skill'), expertise: (v) => ids(v, srd.skills, 18, 'skill'), conditions: (v) => ids(v, srd.conditions, 15, 'condition'),
+    abilities: (v) => Object.fromEntries(Object.keys(R.ABILITIES).map((k) => [k, int(v?.[k], 1, 30, 'score')])),
+  };
+  return [fields, dmFields];
+}
 /** Rage and marks end with the fight. */
 const calm = (s) => { for (const h of Object.values(s.heroes)) { delete h.raging; delete h.mark; } };
 
@@ -215,20 +231,24 @@ const everyone = {
     s.heroes[h.id] = h;
     return { hero: h.id };
   },
+  /** Adds a hero from a file somebody saved. They arrive rested, with everything they own. The picture is sent first, on its own. */
+  bringHero(s, a, { srd }) {
+    const f = a.file?.format === 'dor-hero' && a.file.hero ? a.file.hero : refuse('That is not a DoR hero file.');
+    if (Object.keys(s.heroes).length >= 20) refuse('The table is full.');
+    own(srd.classes, f.class, 'class'); own(srd.backgrounds, f.background, 'background');
+    const kinds = Object.keys(own(srd.species, f.species, 'species').kinds);
+    const h = { id: id(), species: f.species, kind: kinds.length ? oneOf(f.kind, kinds, 'kind') : null, class: f.class, background: f.background, hp: 1, tempHp: 0, hpBonus: 0, acBonus: 0, slotsUsed: Array(9).fill(0), conditions: [], notes: '', player: '', play: 'adult', portrait: file(a.portrait ?? null), styles: ids(f.styles ?? [], G.STYLES, 10, 'fighting style') };
+    const check = Object.assign({}, ...heroFields(h, srd));
+    for (const k of ['name', 'level', 'abilities', 'skills', 'expertise', 'colour', 'gear', 'gold', 'weapons', 'armor', 'shield', 'spells']) h[k] = check[k](f[k]);
+    for (const k of ['player', 'play', 'notes', 'acBonus', 'hpBonus', ...Object.keys(R.HEART)]) if (f[k] != null) h[k] = check[k](f[k]);
+    if (f.star) h.star = true;
+    h.hp = R.maxHp(h, srd);
+    s.heroes[h.id] = h;
+    return { hero: h.id };
+  },
   updateHero(s, a, { srd, dm }) {
     const h = actingHero(s, a), p = a.patch ?? {}, next = {};
-    const fields = {
-      name, player: (v) => str(v, 40), colour: (v) => oneOf(v, R.COLOURS, 'colour'), portrait: file, notes: (v) => str(v, 5000, 'note'), ...Object.fromEntries(Object.keys(R.HEART).map((k) => [k, (v) => str(v, 80)])),
-      gear: gearList, gold: (v) => int(v, 0, 999999, 'gold'), tempHp: (v) => int(v, 0, 500),
-      weapons: (v) => ids(v, srd.weapons, 20, 'weapon'), armor: (v) => (v === null ? null : (own(srd.armors, v, 'armour'), v)), shield: (v) => !!v,
-      spells: (v) => ids(v, srd.spells, 60, 'spell'),
-      slotsUsed: (v) => (Array.isArray(v) && v.length === 9 ? v.map((n, i) => int(n, 0, R.slots(h, srd)[i])) : refuse('Those spell slots do not add up.')),
-    };
-    const dmFields = {
-      play: (v) => oneOf(v, Object.keys(R.PLAY), 'play level'), level: (v) => int(v, 1, 20, 'level'), acBonus: (v) => int(v, -10, 20), hpBonus: (v) => int(v, -200, 500),
-      skills: (v) => ids(v, srd.skills, 18, 'skill'), expertise: (v) => ids(v, srd.skills, 18, 'skill'), conditions: (v) => ids(v, srd.conditions, 15, 'condition'),
-      abilities: (v) => Object.fromEntries(Object.keys(R.ABILITIES).map((k) => [k, int(v?.[k], 1, 30, 'score')])),
-    };
+    const [fields, dmFields] = heroFields(h, srd);
     for (const [k, v] of Object.entries(p)) {
       if (Object.hasOwn(fields, k)) next[k] = fields[k](v);
       else if (dm && Object.hasOwn(dmFields, k)) next[k] = dmFields[k](v);

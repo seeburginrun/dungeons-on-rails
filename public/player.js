@@ -1,5 +1,6 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, connect, DiceTray, Face, Hp, Ideas, knockOn, LevelUp, loadSrd, Motion, RollFlow, RollLine, StoryLine, Pills, Theme, toast, useGame, useSounds } from './ui.js';
+import { BringHero } from './keep.js';
+import { act, connect, DiceTray, Face, Hp, Ideas, knockOn, LevelUp, loadSrd, Logo, Motion, Pills, RollFlow, RollLine, StoryLine, Theme, toast, useGame, useSounds } from './ui.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
@@ -68,13 +69,13 @@ function App({ srd: plain }) {
   const find = game?.find?.hero === heroId ? game.find : null, foundWas = useRef(undefined);
   useEffect(() => { if (game && foundWas.current !== undefined && find && find.id !== foundWas.current) toast(`You found this: ${find.item}. It is in your bag.`); if (game) foundWas.current = find?.id ?? null; }, [game, find?.id]);
 
-  if (!game) return html`<main class="page"><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
+  if (!game) return html`<main class="page"><${Logo} size=${72} /><h1>Dungeons on Rails</h1><p>${online ? 'Opening the table.' : 'Cannot reach the game. Check the Wi-Fi and that DoR is running.'}</p></main>`;
   if (making) return html`<${CreateHero} srd=${srd} onCancel=${() => setMaking(false)} onDone=${(id) => { setMaking(false); pick(id); }} />`;
   if (!h) {
     const heroes = Object.values(game.heroes);
-    return html`${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}<main class="page"><h1>${heroes.length ? 'Who are you today?' : 'Make your first hero'}</h1><p>${game.name}</p>
+    return html`${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}<main class="page"><${Logo} size=${72} /><h1>${heroes.length ? 'Who are you today?' : 'Make your first hero'}</h1><p>${game.name}</p>
       <div class="heroes">${heroes.map((x) => html`<button type="button" class="card hero-card" key=${x.id} onClick=${() => pick(x.id)}><${Face} who=${x} size="face--l" /><strong>${x.name}</strong><span>${heroLine(x, srd)}</span>${x.player && html`<span class="muted">${x.player}</span>`}</button>`)}</div>
-      <button type="button" class="btn btn--primary" onClick=${() => setMaking(true)}>Make a new hero</button></main>`;
+      <button type="button" class="btn btn--primary" onClick=${() => setMaking(true)}>Make a new hero</button> <${BringHero} onDone=${pick} /></main>`;
   }
 
   // Once the fight is won, nobody waits for a turn any more.

@@ -6,6 +6,7 @@ import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
+import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
 import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
@@ -20,6 +21,7 @@ const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWit
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 /** Splits a picture name such as space-giant-rat into its world and the rest. No world means fantasy. */
 const split = (key = '') => { const world = Object.keys(WORLDS).find((w) => key.startsWith(`${w}-`)); return world ? [world, key.slice(world.length + 1)] : [null, key]; };
+const VERSION = readJson(join(HERE, 'package.json')).version;
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
 export function createApp(dataDir) {
@@ -78,17 +80,17 @@ export function createApp(dataDir) {
     return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
-  let state = existsSync(stateFile) ? readJson(stateFile) : newState();
+  let state;
+  try { state = existsSync(stateFile) ? readJson(stateFile) : newState(); } catch { throw new Error(`${stateFile} is damaged. Copy the newest file in ${join(dataDir, 'backups')} over it, then start DoR again. You will choose a new PIN.`); }
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
   // Monsters already on a map get today's portraits.
   const dressTokens = (s) => { for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, s.world)[t.monster])); };
-  dressTokens(state);
-
   // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
-  for (const map of [state, ...Object.values(state.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
+  const catchUp = (s) => { dressTokens(s); for (const map of [s, ...Object.values(s.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
     const same = map.scene?.read && (map.scene.goal === undefined || !map.exit) && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
     if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
-  }
+  } };
+  catchUp(state);
 
   // Adventures made here are plain files, so they can be copied, shared and backed up.
   const shelf = join(dataDir, 'adventures');
@@ -107,7 +109,56 @@ export function createApp(dataDir) {
     writeFileSync(join(shelf, file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
   }
 
+  // Backups are plain files too. They never hold the PIN, who is signed in, or the address of the AI.
+  const backups = join(dataDir, 'backups'), BACKUP = /^dor-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3})-(auto|mine|before)\.json$/, HOUR = 3600e3, KEPT = 20;
+  mkdirSync(backups, { recursive: true });
+  const allBackups = () => readdirSync(backups).filter((f) => BACKUP.test(f)).sort().reverse();
+  let lastAuto = Math.max(0, ...allBackups().filter((f) => f.endsWith('-auto.json')).map((f) => statSync(join(backups, f)).mtimeMs));
+  function backUp(kind) {
+    const { auth, sessions, ai, ...saved } = state, path = join(backups, `dor-${new Date().toISOString().slice(0, -1).replace(/[:.]/g, '-')}-${kind}.json`);
+    writeFileSync(`${path}.tmp`, JSON.stringify(saved));
+    renameSync(`${path}.tmp`, path);
+    // The ones somebody asked for stay. The others make room for newer ones.
+    for (const f of allBackups().filter((x) => !x.endsWith('-mine.json')).slice(KEPT)) rmSync(join(backups, f));
+  }
+  const readBackup = (f) => { if (!BACKUP.test(f) || !existsSync(join(backups, f))) throw httpError(404, 'That backup is not here any more.'); return readJson(join(backups, f)); };
+  const listBackups = () => allBackups().flatMap((file) => {
+    try {
+      const s = readJson(join(backups, file)), [, at, kind] = BACKUP.exec(file);
+      return [{ file, kind, at: at.replace(/T(\d\d)-(\d\d)-(\d\d)-(\d+)/, 'T$1:$2:$3.$4Z'), name: s.name, heroes: Object.values(s.heroes).map((h) => h.name), maps: Object.keys(s.maps).length }];
+    } catch { console.log(`Not used: backups/${file} is damaged.`); return []; }
+  });
+  /** A backup to take away, with the family's own pictures inside it. */
+  function packBackup(f) {
+    const saved = readBackup(f), names = new Set(JSON.stringify(saved).match(/[0-9a-f-]{36}\.(?:png|jpg|webp)/g));
+    return { format: 'dor-backup', ...saved, pictures: Object.fromEntries([...names].filter((n) => existsSync(join(uploads, n))).map((n) => [n, readFileSync(join(uploads, n)).toString('base64')])) };
+  }
+  /** Goes back to a saved game. The game being played is backed up first, so this can be undone. */
+  function goBack({ format, pictures = {}, ...saved }) {
+    const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai }, files = [];
+    try {
+      if (saved.v !== 1) throw new Error();
+      catchUp(next);
+      for (const dm of [true, false]) JSON.stringify(viewFor(next, dm));
+      for (const h of [next, ...Object.values(next.shelf ?? {})].flatMap((c) => Object.values(c.heroes))) if (!Number.isFinite(maxHp(h, srd))) throw new Error();
+      for (const [n, data] of Object.entries(pictures)) {
+        if (!/^[0-9a-f-]{36}\.(png|jpg|webp)$/.test(n)) throw new Error();
+        files.push([n, Buffer.from(data, 'base64')]);
+        if (!pictureKind(files.at(-1)[1])) throw new Error();
+      }
+    } catch { throw httpError(400, 'That is not a DoR backup, or it is damaged. Nothing has changed.'); }
+    backUp('before');
+    for (const [n, data] of files) if (!existsSync(join(uploads, n))) writeFileSync(join(uploads, n), data);
+    save(next);
+    broadcast();
+  }
+
   const save = (next) => {
+    // One backup an hour while the game is changing. A full disk must not stop the game.
+    if (Date.now() - lastAuto > HOUR && (Object.keys(state.heroes).length || Object.keys(state.maps).length)) {
+      lastAuto = Date.now();
+      try { backUp('auto'); } catch (e) { console.error(`No backup was made: ${e.message}`); }
+    }
     writeFileSync(`${stateFile}.tmp`, JSON.stringify(next));
     renameSync(`${stateFile}.tmp`, stateFile);
     state = next;
@@ -140,15 +191,16 @@ export function createApp(dataDir) {
     }
     return Buffer.concat(parts);
   }
-  async function json(req) {
+  async function json(req, limit = 1e6) {
     // Requiring JSON makes browsers block other websites from posting here.
     if (!req.headers['content-type']?.startsWith('application/json')) throw httpError(415, 'Send JSON.');
-    try { return JSON.parse(await body(req, 1e6)); } catch (e) { throw e.status ? e : httpError(400, 'That did not arrive in one piece.'); }
+    try { return JSON.parse(await body(req, limit)); } catch (e) { throw e.status ? e : httpError(400, 'That did not arrive in one piece.'); }
   }
+  const pictureKind = (data) => (data.subarray(0, 4).toString('hex') === '89504e47' ? 'png' : data.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null);
   async function picture(req, limit) {
     if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
     const data = await body(req, limit);
-    const kind = data.subarray(0, 4).toString('hex') === '89504e47' ? 'png' : data.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
+    const kind = pictureKind(data);
     if (!kind) throw httpError(415, 'Use a PNG, JPEG or WebP picture.');
     return { data, kind };
   }
@@ -233,6 +285,15 @@ export function createApp(dataDir) {
       await writeFile(join(uploads, name), data);
       return send(res, 200, { file: name });
     }
+    if (path.startsWith('/api/backups')) {
+      if (!dm) throw httpError(403, 'Only the Dungeon Master can see the backups.');
+      const name = path.slice(13);
+      if (req.method === 'GET' && name) return send(res, 200, packBackup(name), { 'content-disposition': `attachment; filename="${name}"` });
+      if (req.method === 'POST' && name === 'restore') goBack(readBackup((await json(req)).file));
+      else if (req.method === 'PUT') goBack(await json(req, 200e6));
+      else if (req.method === 'POST') { await json(req); backUp('mine'); }
+      return send(res, 200, listBackups());
+    }
     if (path.startsWith('/api/pictures')) {
       if (!dm) throw httpError(403, 'Only the Dungeon Master can change the pictures.');
       if (req.method === 'PUT' || req.method === 'DELETE') await swapPicture(req, path.slice(14));
@@ -246,7 +307,7 @@ export function createApp(dataDir) {
       req.on('close', () => clients.delete(client));
       return res.write(`retry: 1500\ndata: ${JSON.stringify(view(client.dm))}\n\n`);
     }
-    if (path === '/api/me') return send(res, 200, { dm, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
+    if (path === '/api/me') return send(res, 200, { dm, version: VERSION, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     // Every painted hero for this world, by class and species, to pick from.
     if (path === '/api/faces') return send(res, 200, inWorld(stock, state.world ?? 'fantasy'));
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });

@@ -1,5 +1,6 @@
 // Making your own: the story of a map, adventure files, and separate campaigns.
 import { html, useEffect, useState } from './vendor/preact-htm.js';
+import { saveFile } from './keep.js';
 import { act, api, Confirm, Dialog, NumberField, Pills, post, toast } from './ui.js';
 import * as R from './rules.js';
 import { toAdventure, WORLDS } from './worlds.js';
@@ -111,9 +112,7 @@ export function SaveAdventure({ game, map, onClose }) {
   const download = () => {
     const adventure = make();
     if (!adventure) return;
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(adventure, null, 2)], { type: 'application/json' })), download: `${adventure.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    saveFile(adventure.name, adventure);
   };
   return html`<${Dialog} title="Save as an adventure" wide onClose=${onClose}><form class="stack" onSubmit=${keep}>
     <label class="field"><span>Name</span><input name="adventure-name" autocomplete="off" maxlength="60" value=${info.name} onInput=${(e) => setInfo({ ...info, name: e.target.value })} /></label>${again && html`<p role="status" class="muted">You already have one with this name. Saving replaces it.</p>`}

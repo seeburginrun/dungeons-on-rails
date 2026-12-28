@@ -1199,3 +1199,12 @@ test('the map frames what is near the heroes, and leaves out the rest', () => {
   assert.deepEqual(R.frame(map, [{ x: 2, y: 2 }], 3), { x: -1, y: -1, w: 7, h: 8 });
   assert.equal(R.frame(map, [], 3), null);
 });
+
+test('a door lies along its wall, whichever way the wall runs', () => {
+  const up = (rows) => R.doorUpright((i) => rows.join('')[i], 3, 3, 4);
+  assert.equal(up(['f#f', 'fDf', 'f#f']), true);
+  assert.equal(up(['fff', '#D#', 'fff']), false);
+  assert.equal(up(['f#f', 'fOf', 'f#f']), true, 'an open door knows its wall too');
+  assert.equal(up(['f00', 'fD0', 'f00']), true, 'a player who has only seen one side');
+  assert.equal(up(['000', '0D0', '0f0']), false);
+});

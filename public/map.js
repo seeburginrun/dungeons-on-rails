@@ -2,7 +2,7 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face, PropFace, toast } from './ui.js';
 import { propNames } from './worlds.js';
-import { feet, PROPS, walk, wayTo } from './rules.js';
+import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, painted, partOf, usePainted } from './ground.js';
 
@@ -23,14 +23,13 @@ function marks(g, c, i, x, y, colour, paints) {
   g.globalAlpha = 0.4;
   g.lineWidth = 1.4;
   // Painted ground has its own detail. Only a tree still needs its shape drawn.
-  if (c !== 't' && paints(c === '#' ? 'wall' : c === 'D' ? 'door' : partOf(c))) { g.globalAlpha = 1; return; }
+  if (c !== 't' && paints(c === '#' ? 'wall' : partOf(c))) { g.globalAlpha = 1; return; }
   if (c === 'g') for (let k = 1; k < 4; k++) if (r(k) > 0.45) { const a = at(k + 3), b = at(k + 6); line([a - 4, b - 5], [a - 1, b], [a, b - 7], [a + 1, b], [a + 5, b - 4]); }
   if (c === 'd') for (let k = 1; k < 5; k++) if (r(k) > 0.5) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 1.5 + r(k + 12) * 2, 1.3, 0, 0, 7); g.stroke(); }
   if (c === 'f') { const a = 14 + r(1) * 20, b = 14 + r(2) * 20; g.globalAlpha = 0.28; line([0, b], [CELL, b]); line([a, 0], [a, b]); line([CELL - a, b], [CELL - a, CELL]); }
   if (c === 'w') { wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
   if (c === 'l') { g.globalAlpha = 0.85; g.strokeStyle = colour('--map-glow'); g.lineWidth = 2.5; wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
   if (c === '#' && r(1) > 0.4) { const a = at(2), b = 8 + r(3) * 12; line([a - 6, b + 5], [a, b], [a + 7, b + 3]); }
-  if (c === 'D') { g.globalAlpha = 0.8; for (const a of [16, 24, 32]) line([a, CELL * 0.3], [a, CELL * 0.7]); g.strokeRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4); }
   if (c === 't') {
     const puffs = [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.283 + r(1); return [x + CELL / 2 + Math.cos(a) * 11, y + CELL / 2 + Math.sin(a) * 10, 10 + r(k + 2) * 3]; });
     if (paints('tree')) { g.globalAlpha = 0.3; g.beginPath(); g.ellipse(x + CELL / 2 + 4, y + CELL / 2 + 6, 23, 21, 0, 0, 7); g.fill(); }
@@ -50,7 +49,7 @@ function marks(g, c, i, x, y, colour, paints) {
 /** Lays the door picture over a door that has just been filled, with an ink edge. */
 function wood(g, x, y, w, h, colour) {
   const pic = painted('door');
-  if (!pic) return;
+  if (!pic) { g.strokeStyle = colour('--map-ink'); g.lineWidth = 1.4; g.stroke(); return; }
   const { naturalWidth: a, naturalHeight: b } = pic.img, k = Math.min(a / w, b / h);
   g.save();
   g.clip();
@@ -60,9 +59,23 @@ function wood(g, x, y, w, h, colour) {
   g.lineWidth = 1.5;
   g.stroke();
 }
-/** An ink line wherever wall, water or lava meets something else. Squares nobody has seen yet get none. */
+/** A shut door fills the gap in its wall. An open one has swung back against the side, out of the way. Drawn for a wall that runs across, and turned for one that runs up and down. */
+function door(g, x, y, open, upright, colour) {
+  const box = open ? [3, 4, CELL * 0.18, CELL - 8] : [5, CELL * 0.3, CELL - 10, CELL * 0.4];
+  g.save();
+  g.translate(x + CELL / 2, y + CELL / 2);
+  if (upright) g.rotate(Math.PI / 2);
+  g.translate(-CELL / 2, -CELL / 2);
+  g.fillStyle = colour('--map-door');
+  g.beginPath();
+  g.roundRect(...box, 4);
+  g.fill();
+  wood(g, ...box, colour);
+  g.restore();
+}
+/** An ink line wherever wall, water or lava meets something else. An open door is part of the floor, so no line crosses the way through. Squares nobody has seen yet get none. */
 function shores(g, { cols, rows }, at, colour) {
-  const kind = (c) => ('#wl'.includes(c) ? c : 'DO'.includes(c) ? '#' : '.');
+  const kind = (c) => ('#wl'.includes(c) ? c : c === 'D' ? '#' : '.');
   g.strokeStyle = colour('--map-ink');
   g.lineWidth = 3;
   g.beginPath();
@@ -92,9 +105,8 @@ function draw(canvas, map, wet, layer) {
     g.fillStyle = paints(c === '#' ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
     g.fillRect(x, y, CELL, CELL);
     if (c === '#') { g.fillStyle = paints('wall') ?? colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
-    if (c === 'D') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, 5); g.fill(); wood(g, x + 5, y + CELL * 0.3, CELL - 10, CELL * 0.4, colour); }
-    if (c === 'O') { g.fillStyle = colour('--map-door'); g.beginPath(); g.roundRect(x + 3, y + 4, CELL * 0.18, CELL - 8, 4); g.fill(); wood(g, x + 3, y + 4, CELL * 0.18, CELL - 8, colour); }
     marks(g, c, i, x, y, colour, paints);
+    if ('DO'.includes(c)) door(g, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
   }
   shores(g, map, at, colour);
   g.strokeStyle = css('--map-line');

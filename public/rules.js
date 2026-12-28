@@ -264,6 +264,11 @@ export function itemPicture(name, ids) {
 }
 /** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
 export const solidAt = (map, i) => '#D'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
+/** Whether a door sits in a wall that runs up and down the map, so people go through it sideways. at(i) gives the ground of a square. Squares nobody has seen count for neither side. */
+export function doorUpright(at, cols, rows, i) {
+  const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#DO'.includes(c) ? 1 : -1; };
+  return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
+}
 /** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
 export function walk(map, from) {
   const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => solidAt(map, y * cols + x);

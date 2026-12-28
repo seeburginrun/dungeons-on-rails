@@ -135,6 +135,18 @@ To run several campaigns, open **Settings** and press **Other campaigns**. Each 
 
 To start from a ready-made adventure, add it, change it and save it under a new name. If you use a local AI model, the story editor can write a first draft. Your adventures are plain files in `data/adventures`. Maps made from a picture cannot be saved as adventures yet.
 
+## Bring in other people's maps and stories
+
+Open **Map tools** > **Adventures** and press **Bring one in**. DoR shows you what is in the file first, and you untick anything you do not want.
+
+- [One Page Dungeon](https://watabou.github.io/dungeon.html) makes a small dungeon with a story. Export it as JSON.
+- [donjon](https://donjon.bin.sh/5e/dungeon/) makes bigger dungeons with monsters, traps and treasure. DoR shows up to 60 by 60 squares, so pick a small or medium one, and download the JSON.
+- Dungeondraft and other map makers can save a map as Universal VTT (`.dd2vtt`, `.uvtt`). DoR uses the picture and its grid. The walls do not stop anyone yet.
+- For an adventure in words, paste it in or choose a `.md` or `.txt` file. Each chapter becomes a plain room. DoR finds the monsters, rolls and gold, and hides them on the map until you want them.
+- A file somebody saved from DoR.
+
+Choose several files at once to make a campaign. DoR links them in the order of their names. When it does not have a monster, something of the same strength stands in, and your notes say which. Bring in only what you are allowed to use.
+
 ## Whose go is it?
 
 Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.

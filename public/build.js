@@ -130,14 +130,6 @@ export function Adventures({ game, map, path, onClose, onMade, go }) {
   const load = () => api('/api/adventures').then(setList, (e) => toast(e.message));
   useEffect(() => { load(); }, []);
   const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
-  const fromFile = async (e) => {
-    const f = e.target.files[0], dialog = e.target.closest('dialog');
-    e.target.value = '';
-    if (!f) return;
-    let adventure;
-    try { adventure = JSON.parse(await f.text()); } catch { return toast('That is not a DoR adventure file.'); }
-    add(adventure, dialog);
-  };
   const to = (kind) => (e) => { e.target.closest('dialog').close(); setTimeout(() => go(kind)); }, shown = (list ?? []).filter((a) => a.world === world);
   // An adventure is on the table when one of its maps is. The one after it is a good one to play next.
   const have = (a) => a.scenes.some((x) => x.read && Object.values(game.maps).some((m) => m.scene?.read === x.read)), after = shown[shown.findLastIndex(have) + 1], upNext = shown.some(have) && after && !after.own ? after : null;
@@ -147,7 +139,7 @@ export function Adventures({ game, map, path, onClose, onMade, go }) {
     <ul class="party">${shown.map((a) => html`<li key=${a.own ?? a.name}><div><strong>${a.name}</strong>${a === upNext ? html`<p><strong>A good one to play next</strong></p>` : have(a) && html`<p>On your table</p>`}<p class="muted">${a.own ? 'Yours. ' : ''}${a.levels}, ${a.scenes.length === 1 ? '1 map' : `${a.scenes.length} maps`}. ${a.about}</p></div><div class="row">${a.own && html`<button type="button" class="btn btn--quiet" aria-label=${`Delete ${a.name}`} onClick=${() => setGone(a)}>Delete</button>`}<button type="button" class="btn" aria-label=${`Add ${a.name}`} disabled=${busy} onClick=${(e) => add(a, e.target.closest('dialog'))}>Add</button></div></li>`)}</ul>
     <h2>Make your own</h2><ol class="how"><li>Press New map and draw it with Paint.</li><li>Add monsters from the Monsters tab, and drag them into place.</li><li>Add chests and furniture from the Things tab.</li><li>Press Write the story on the Table tab.</li><li>Come back here and press Save as an adventure.</li></ol><p class="muted">You can also add a ready-made one, change it, and save it under a new name.</p>
     <div class="row"><button type="button" class="btn" onClick=${to('map')}>New map</button>${Object.keys(game.maps).length > 0 && html`<button type="button" class="btn" onClick=${to('save')}>Save as an adventure</button>`}
-      <label class=${`btn file ${busy ? 'is-busy' : ''}`}>Import from a file<input type="file" name="adventure" accept=".json,application/json" disabled=${busy} onChange=${fromFile} /></label></div>
+      <button type="button" class="btn" data-tip="A file somebody shared, a map from a free map maker, or a story you paste in." onClick=${to('bring')}>Bring one in</button></div>
     ${gone && html`<${Confirm} title=${`Delete ${gone.name}?`} text="It leaves your list for good. Maps already on your table stay." action="Delete adventure" onClose=${() => setGone(null)} onYes=${async () => { try { await post('/api/adventures', { remove: gone.own }); load(); } catch (e) { toast(e.message); } }} />`}</div></${Dialog}>`;
 }
 

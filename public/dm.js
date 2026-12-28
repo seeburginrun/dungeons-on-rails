@@ -15,6 +15,7 @@ import { HelpButton, Once, Tour, useTour } from './help.js';
 import { Adventures, Brain, Campaigns, SaveAdventure, Ladder, SceneEditor, worldPills } from './build.js';
 import { About } from './about.js';
 import { Backups, BringHero } from './keep.js';
+import { Bring } from './bring.js';
 import { Books } from './library.js';
 import { Rises } from './levelup.js';
 import { special } from './grow.js';
@@ -353,6 +354,7 @@ function App({ srd: plain, me }) {
     ${dialog?.kind === 'save' && html`<${SaveAdventure} game=${game} map=${map} onClose=${close} />`}
     ${dialog?.kind === 'scene' && map && html`<${SceneEditor} key=${map.id} game=${game} map=${map} srd=${srd} centre=${centre} teach=${!lessons.off} onSaved=${climb} onClose=${close} />`}
     ${dialog?.kind === 'campaigns' && html`<${Campaigns} game=${game} onClose=${close} onSwap=${() => { setMapId(null); setPicked(null); }} />`}
+    ${dialog?.kind === 'bring' && book && html`<${Bring} game=${game} book=${book} onClose=${close} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
     ${dialog?.kind === 'books' && html`<${Books} onChange=${loadBook} onClose=${close} />`}
     ${dialog?.kind === 'backups' && html`<${Backups} onClose=${close} onBack=${() => { setMapId(null); setPicked(null); }} />`}
     ${dialog?.kind === 'about' && html`<${About} version=${me.version} onClose=${close} />`}

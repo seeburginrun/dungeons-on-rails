@@ -666,7 +666,7 @@ const dmOnly = {
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {
       const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
-      const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true }), map = s.maps[mapId];
+      const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true, image: scene.image ?? null }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
       Object.assign(map, { terrain: rows.join(''), start, scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
       // The kids can see where they come in.

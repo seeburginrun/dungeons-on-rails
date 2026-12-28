@@ -14,7 +14,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - A campaign is a list of scenes. Each scene holds a map, placed monsters, ready-to-send rolls with their outcomes, treasure, pictures or letters for the players, and notes.
 - Built, ready-made and imported campaigns use one file format, so any of them can be edited, copied and backed up.
 - Several campaigns can exist side by side, each with its own heroes and progress.
-- Still to come: picture maps, and pictures inside letters, in adventure files.
+- Still to come: picture maps, and pictures inside letters, when saving an adventure file. Walls and doors from Universal VTT maps.
 - The format records which world it belongs to from the start (see 3).
 
 ## 3. Other worlds (built)
@@ -66,6 +66,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Players can try any idea, make friends with monsters, earn stars and learn D&D one card at a time.
 - Maps with torchlight, water, weather, small creatures and things to find.
 - Heroes in a file of their own, and backups of the whole game that you can go back to.
+- Maps from One Page Dungeon, donjon and Universal VTT, and stories pasted in as words.
 - Magic items as treasure, and extra books of monsters and items from Open5e.
 - A DoR badge, and an About box with credits.
 

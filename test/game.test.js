@@ -13,6 +13,7 @@ import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
 import { clutter } from '../public/clutter.js';
 import { newIdea } from '../public/concepts.js';
+import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, itemsFrom, monsterFrom } from '../open5e.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
@@ -1436,4 +1437,38 @@ test('Open5e: creatures and items arrive in the shape DoR uses', () => {
   assert.equal(attackFrom({ name: 'Look', desc: 'It looks at you.' }), null);
   const { texts, items } = itemsFrom([{ name: 'B', desc: 'x', rarity: { key: 'rare' } }, { name: 'A', desc: 'x', requires_attunement: true }]);
   assert.deepEqual([texts, items], [['x'], [['A', '', 0, 1, 0], ['B', '', 2, 0, 0]]]);
+});
+
+test('maps from free map makers and pasted stories become scenes DoR can play', () => {
+  const find = finder(monsters), add = (c) => { const t = table(); const { map } = t.dm('importAdventure', { adventure: { format: 'dor-adventure', v: 1, world: 'fantasy', name: c.name, scenes: c.scenes } }); return t.s.maps[map]; };
+  // Two rooms joined by a door, with one square of border round it all.
+  const bit = { nothing: 0, room: 2, corridor: 4, perimeter: 16, door: 131072, locked: 262144, trapped: 524288, secret: 1048576, portcullis: 2097152, arch: 65536, aperture: 32 }, cells = Array.from({ length: 7 }, () => Array(13).fill(0));
+  for (let y = 2; y < 5; y++) for (const x of [2, 3, 4, 6, 7, 8]) cells[y][x] = 2;
+  cells[3][5] = bit.trapped;
+  const room = (id, west, east, detail) => ({ id, north: 1, south: 3, west, east, contents: { detail }, doors: { east: [{ trap: 'Falling Net: DC 12 to find, DC 10 to disable' }] } });
+  const don = convert(JSON.stringify({ cell_bit: bit, cells, settings: { name: 'The Test Tomb', bleed: 1 }, rooms: [null, room(1, 1, 3, {}), room(2, 5, 7, { monster: ['2 x Goblin (cr 1/4, mm 166) and 1 x Blorp (cr 1/2, xx 1); easy, 50 xp', '--', 'Treasure: 20 sp, 3 gp, a silver cup (25 gp), 2 x Potion of Speed (very rare, dmg 1)'] })], stairs: [{ row: 1, col: 1, key: 'up' }, { row: 3, col: 7, key: 'down' }] }), 'x.json', find), tomb = add(don);
+  assert.deepEqual([tomb.name, tomb.start, tomb.exit], ['The Test Tomb', { x: 1, y: 1 }, { x: 7, y: 3 }]);
+  assert.equal(tomb.terrain[2 * tomb.cols + 4], 'D');
+  assert.deepEqual(Object.values(tomb.tokens).map((x) => x.base), ['Goblin', 'Goblin', 'Blorp']);
+  assert.ok(Object.values(tomb.tokens).every((x) => x.x >= 5 && x.attacks.length));
+  assert.match(tomb.scene.notes, /Blorp uses the numbers of/);
+  assert.deepEqual([tomb.scene.rolls[0].key, tomb.scene.rolls[0].dc], ['skill:perception', 12]);
+  const [chest] = Object.values(tomb.props);
+  assert.deepEqual([chest.gold, chest.items], [5, [{ name: 'A silver cup', qty: 1 }, { name: 'Potion of Speed', qty: 2 }]]);
+
+  const den = add(convert(JSON.stringify({ title: 'Snake Den', story: 'Hiss.', rects: [{ x: 0, y: 0, w: 3, h: 3 }, { x: 3, y: 1, w: 1, h: 1 }, { x: 4, y: 0, w: 5, h: 5, rotunda: true, ending: true }], doors: [{ x: 3, y: 1, type: 1 }, { x: 0, y: 1, type: 3 }], notes: [{ ref: '1', text: 'A dying cultist by a chest with a key.', pos: { x: 6, y: 2 } }] }), 'x.json', find));
+  assert.deepEqual([den.start, den.terrain[2 * den.cols + 4], den.terrain[1 * den.cols + 5]], [{ x: 1, y: 2 }, 'D', '#']);
+  assert.deepEqual([Object.values(den.tokens)[0].base, Object.values(den.props)[0].items[0].name], ['Cultist', 'Key']);
+
+  const story = convert('# The Pie\nFor level 1.\n## Chapter 1: Kitchen\n> It is *cold*.\n\nTwo goblins and **a giant rat** hide. The guard sleeps. A DC 13 Wisdom (Perception) check, then a DC 12 Dexterity saving throw. 1,015 gp.\n## Chapter 2: Hill\nAn owlbear and three wolves sleep here.', 'pie.md', find);
+  assert.deepEqual([story.name, story.scenes.map((s) => s.name), story.scenes[0].read], ['The Pie', ['Chapter 1: Kitchen', 'Chapter 2: Hill'], 'It is cold.']);
+  assert.deepEqual(story.scenes.map((s) => s.monsters.map((m) => m.name).sort().join()), ['Giant Rat,Goblin,Goblin', 'Owlbear,Wolf,Wolf,Wolf']);
+  assert.deepEqual([story.scenes[0].rolls.map((q) => q.key + q.dc), story.scenes[0].props[0].gold], [['skill:perception13', 'save:dex12'], 1015]);
+  assert.ok(add(story).next);
+
+  const vtt = convert(JSON.stringify({ resolution: { map_size: { x: 20, y: 12 } }, image: 'iVBORw0KGgo=' }), 'My_Inn.dd2vtt', find);
+  assert.deepEqual([vtt.name, vtt.picture.type, vtt.scenes[0].map.length], ['My Inn', 'image/png', 12]);
+  const file = '00000000-0000-4000-8000-000000000000.jpg';
+  assert.equal(add({ ...vtt, scenes: [{ ...vtt.scenes[0], image: file }] }).image, file);
+  for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":90,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
 });

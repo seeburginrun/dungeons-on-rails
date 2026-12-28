@@ -639,7 +639,10 @@ const dmOnly = {
       map.tokens[t.id] = t;
       n++;
     }
-    if (!n) refuse('Every hero is already on this map.');
+    // Where the heroes go, every screen goes too, unless a fight still holds them on another map.
+    const moves = map.id !== s.activeMap && !(s.encounter && s.encounter.mapId !== map.id);
+    if (!n && !moves) refuse('Every hero is already on this map.');
+    if (moves) s.activeMap = map.id;
     lookAround(map, heroSpots(map));
   },
   addMonster(s, a, { monsters }) {
@@ -782,6 +785,7 @@ const dmOnly = {
     s.requests = s.requests.filter((r) => r.key !== 'initiative');
     s.resting = false;
     s.encounter = { mapId: map.id, order: [], turn: null, round: 1 };
+    s.activeMap = map.id;
     addTurns(s, tokens, srd);
   },
   joinEncounter(s, a, { srd }) {

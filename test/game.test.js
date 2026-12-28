@@ -1241,6 +1241,24 @@ test('players know their goal, when they reach it and where to go next', () => {
   assert.throws(() => t.dm('travel', { map: first }), /fight/);
 });
 
+test('the table follows the heroes to a new map', () => {
+  const t = table(), at = () => viewFor(t.s, false).map.id;
+  t.kid('createHero', hero());
+  const { map: old } = t.dm('addMap', { name: 'Old', cols: 10, rows: 10 }), { map } = t.dm('addMap', { name: 'New', cols: 10, rows: 10 });
+  t.dm('addHeroes', { map: old });
+  assert.equal(at(), old);
+  t.dm('addHeroes', { map });
+  assert.equal(at(), map);
+  t.dm('addHeroes', { map: old });
+  assert.equal(at(), old, 'heroes who are there already still bring the table back');
+  assert.throws(() => t.dm('addHeroes', { map: old }), /already on this map/);
+  t.dm('startEncounter', { map });
+  assert.equal(at(), map, 'a fight is shown where it happens');
+  t.dm('addMap', { name: 'Third', cols: 10, rows: 10 });
+  t.dm('addHeroes', { map: Object.values(t.s.maps).at(-1).id });
+  assert.equal(at(), map, 'a fight keeps the table');
+});
+
 test('the table acts out what happens', () => {
   const { t, h, map, heroToken, goblin } = fight(), see = () => viewFor(t.s, false), acts = (fn) => { const was = see(); fn(); return playsFor(was, see()); }, kinds = (list) => list.map((p) => p.kind);
   t.dm('updateMap', { map, fogAll: true });

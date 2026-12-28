@@ -2,8 +2,17 @@
 import { html } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import * as G from './grow.js';
-import { act, DeathSaves, Dialog, toast } from './ui.js';
+import { act, DeathSaves, Dialog, Ideas, toast } from './ui.js';
+import { options } from './options.js';
 import { useState } from './vendor/preact-htm.js';
+
+/** Does one of the ideas. One that is only words is for saying out loud. */
+export async function tryIdea(o, h, startRoll, choose) {
+  if (o.roll) startRoll({ ...o.roll, hero: h });
+  else if (o.what) choose(o.what);
+  else if (!o.act) toast('Good idea! Say it out loud to the Dungeon Master.');
+  else if ((await act(...o.act)) && o.act[0] === 'knock') toast(`${h.name} asks to open the door.`);
+}
 
 /** What to show when a turn starts, or when the hero has just done something. */
 export const firstStep = (did) => (did === 'dash' ? 'move' : 'ask');
@@ -54,7 +63,7 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   else if (step === 'cast') body = html`<p>${knows('cast') ? 'Pick a spell and press Cast it.' : 'Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.'}</p>
       <div class="row">${at !== 'magic' && btn('Show my magic', () => go('magic'), main)}${back}</div>`;
   else if (step === 'more') body = html`<ul class="coach-list">${magic && html`<li>${btn('Cast a spell', () => { setStep('cast'); go('magic'); })}<span>Pick one from your Magic page.</span></li>`}${heals.length > 0 && html`<li>${btn('Heal', () => setStep('heal'))}<span>Give somebody HP back.</span></li>`}${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
-  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}
+  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}<${Ideas} list=${options(game, game.map, piece, srd)} onPick=${(o) => tryIdea(o, h, startRoll, choose)} />
       <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${heals.length > 0 && (did || hurt) && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
 
   const title = h.hp <= 0 ? 'Hold on!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);

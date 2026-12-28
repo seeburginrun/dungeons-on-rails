@@ -8,7 +8,7 @@ export const STYLES = {
   helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You or a tablet plays this one.'],
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
+export const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
 /** Feet between two pieces, which may be more than one square wide. A plain square counts as one wide. */
 export const gap = (c, t, wide = 1) => 5 * Math.max(t.x - (c.x + wide - 1), c.x - (t.x + t.size - 1), t.y - (c.y + wide - 1), c.y - (t.y + t.size - 1), 0);
 const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id !== me.id).flatMap((t) => Array.from({ length: t.size * t.size }, (_, i) => (t.y + Math.floor(i / t.size)) * map.cols + t.x + (i % t.size))));
@@ -19,7 +19,7 @@ export function standing(map, me, reach, from) {
   return total.flatMap((d, i) => (d <= reach && (now[i] === 0 || fits(i)) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
 }
 /** What this hero can keep doing all day: weapons and cantrips, each with its range in feet and its usual damage. */
-const blows = (h, srd) => R.attacks(h, srd).flatMap((a) => {
+export const blows = (h, srd) => R.attacks(h, srd).flatMap((a) => {
   const spell = srd.spells[a.id], d = R.parseDice(a.dice), range = a.spell ? (/touch/i.test(spell.range) ? 5 : Number(/^(\d+) feet/.exec(spell.range)?.[1] ?? 0)) : srd.weapons[a.id]?.ranged ? 80 : 5;
   return (a.spell && spell.level > 0) || !range ? [] : [{ ...a, range, harm: d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) }];
 }).sort((a, b) => b.harm - a.harm);
@@ -142,13 +142,13 @@ export function places(game, map, me, chat) {
   const near = (i, n = 1) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - n); y <= Math.min(rows - 1, c.y + n); y++) for (let x = Math.max(0, c.x - n); x <= Math.min(cols - 1, c.x + n); x++) out.push(y * cols + x); return out; };
   const busy = taken(map, me), open = (i) => clear(i) && far[i] < Infinity && !busy.has(i), first = (cells) => cells.filter(open).sort((a, b) => far[a] - far[b])[0];
   const look = 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.', list = [];
-  const add = (went, name, spot, says, how, answer, d = far[spot]) => { if (spot != null && !been.has(went)) list.push({ went, name, spot, says, how, answer, d }); };
+  const add = (went, name, spot, says, how, answer, d = far[spot]) => { if (spot != null && !been.has(went)) list.push({ went, name, spot, says, how, answer, d, at: far[spot] }); };
   for (const t of Object.values(map.tokens)) if (!t.heroId && t.hp > 0 && seen(map, t)) add(`who:${t.id}`, t.name, first(near(cell(t), 3).filter((i) => gap(at(i), t) >= 10)), `I walk up to ${t.name}, slowly.`, 'Say what it does when it sees them. They have not attacked, so it does not have to either.', `${t.name} stops, and looks straight at you.`, -1);
   const names = propNames(R.PROPS, game.world);
   for (const p of Object.values(map.props ?? {})) if (!p.open && !p.hidden && clear(cell(p))) add(`thing:${p.id}`, `the ${names[p.kind].toLowerCase()}`, first(near(cell(p))), `Let us look at the ${names[p.kind].toLowerCase()}.`, `Press it on the map to see what is inside. ${look}`, `You are right next to the ${names[p.kind].toLowerCase()}. Something about it looks odd.`);
   terrain.split('').forEach((c, i) => { if (c === 'D' && clear(i)) add(`door:${i}`, 'the shut door', first(near(i).filter((j) => R.inReach(map, at(j), at(i)))), 'Can I open this door?', 'Press Open the door under What next, and then say this. If it is stuck, ask for a roll instead.', 'The door opens with a long creak. Cold air comes through, and it smells of something new.'); });
   const dark = first(far.flatMap((d, i) => (d > 0 && near(i).some((j) => !clear(j)) ? [i] : [])));
-  add(`dark:${dark}`, 'further on', dark, STYLES_WALK[game.practice.styles[h.id]] ?? 'Come on, let us see what is further on.', look);
+  add(`dark:${dark}`, 'further on', dark, STYLES_WALK[game.practice?.styles?.[h.id]] ?? 'Come on, let us see what is further on.', look);
   if (!list.length && map.exit && clear(cell(map.exit))) add('flag', 'the gold flag', first(near(cell(map.exit))), 'Let us go to the gold flag!', 'They are at the goal. If they have done what they came for, press They reached the goal.', 'You made it to the flag.');
   return list.sort((a, b) => a.d - b.d);
 }

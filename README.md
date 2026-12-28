@@ -121,6 +121,12 @@ To run several campaigns, open **Settings** and press **Other campaigns**. Each 
 
 To start from a ready-made adventure, add it, change it and save it under a new name. If you use a local AI model, the story editor can write a first draft. Your adventures are plain files in `data/adventures`. Maps made from a picture cannot be saved as adventures yet.
 
+## Whose go is it?
+
+Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player’s own screen the ideas are buttons. A player’s own idea is always better.
+
+The ideas follow the tips setting for each age, and **Teach me as I go** on the Dungeon Master screen.
+
 ## Practise on your own
 
 To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.

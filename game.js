@@ -621,6 +621,8 @@ const dmOnly = {
     for (const c of a.cells) cells[int(c, 0, cells.length - 1)] = ch;
     map[layer] = cells.join('');
   },
+  /** Whose go it is outside a fight. Anybody may still join in. */
+  spotlight(s, a) { s.spot = own(s.heroes, a.hero, 'hero').id; },
   /** On to the next part: the map they leave is finished, and every hero arrives on the new one. */
   travel(s, a) {
     const map = own(s.maps, a.map, 'map'), from = s.maps[s.activeMap];
@@ -887,7 +889,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

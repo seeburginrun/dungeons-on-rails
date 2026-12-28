@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, Theme, toast, uploadPicture, useGame, useMusic, useSounds } from './ui.js';
+import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, Ideas, loadSrd, More, NumberField, Pills, post, Rich, RollFlow, RollLine, Theme, toast, uploadPicture, useGame, useMusic, useSounds } from './ui.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import { LESSONS } from './lessons.js';
@@ -7,6 +7,7 @@ import { heard, nextMove, outing, owed, playerIdea, reply, STYLES, suggest } fro
 import * as R from './rules.js';
 import { playSounds } from './sfx.js';
 import { dmTour, ideasFor, nextSteps } from './guide.js';
+import { goNext, goNow, options } from './options.js';
 import { Tray } from './turn.js';
 import { QrCode } from './qr.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
@@ -69,7 +70,7 @@ function Practice({ game, map, says, setSays, paused, setPaused, teach }) {
   // The box starts with words to say. said is null until the Dungeon Master changes them.
   const [typed, setSaid] = useState(null), [last, setLast] = useState(null), [chat, setChat] = useState([]), ready = teach && map ? suggest(game, map, last, chat) : '', said = typed ?? ready, roll = owed(game, map, last), [busy, setBusy] = useState(false), model = game.ai?.model;
   const askNow = async () => { const { who, open, ...ask } = roll; if (await act('askRoll', ask)) { setIdea(null); setSaid(null); } };
-  const show = async (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...heard(words, next)].slice(-40)); for (const a of next.acts ?? []) if (!(await act(...a))) break; };
+  const show = async (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...heard(words, next)].slice(-40)); const who = Object.values(game.heroes).find((h) => next.says.startsWith(`${h.name}:`)); if (who && who.id !== game.spot) act('spotlight', { hero: who.id }); for (const a of next.acts ?? []) if (!(await act(...a))) break; };
   // The AI does the talking. Walking about stays with the built-in rules, and so does everything when the AI does not answer.
   const speak = async (words) => {
     const own = words ? reply(game, map, words, words === ready, chat) : playerIdea(game, map, chat);
@@ -115,10 +116,12 @@ function Trail({ game, map }) {
 }
 /** What the one whose turn it is has left. */
 function TurnTray({ game, book, srd, teach }) {
-  const e = game.encounter, map = game.maps[e?.mapId], t = map?.tokens[e?.turn], h = game.heroes[t?.heroId];
+  const e = game.encounter, map = game.maps[e?.mapId ?? game.activeMap], t = e ? map?.tokens[e.turn] : goNow(game, map), h = game.heroes[t?.heroId], next = goNext(game, map);
+  const ideas = h && t && teach && html`<p>If they are not sure, offer two of these. Their own idea is always better.</p><${Ideas} list=${options(game, map, t, srd)} />`;
+  if (!e) return h && !R.progress(game, map).done && html`<div class="turn-tray"><p class="whose"><${Face} who=${h} /><strong>${h.name}'s go</strong></p>${ideas}${next && html`<button type="button" class="btn" data-tip="Go round the table, so that everybody gets to play. Every screen shows whose go it is. The others can still join in." onClick=${() => act('spotlight', { hero: next.heroId })}>Ask ${game.heroes[next.heroId].name} next</button>`}</div>`;
   if (!t || (h ?? t).hp <= 0) return null;
   const facts = book?.[t.monster], move = teach && h && special(h, srd, { ...game, map }, t);
-  return html`<div class="turn-tray"><strong>${h?.name ?? t.name}</strong><${Tray} t=${R.turnLeft(e, map, t, h ? R.reachNow(h, srd, e) : R.monsterSpeed(t, facts), h ? R.heroHits(h, srd) : R.monsterHits(facts))} />${move && html`<p>Remind them: <strong>${move.name}.</strong> ${move.text}</p>`}</div>`;
+  return html`<div class="turn-tray"><p class="whose"><${Face} who=${h ?? t} /><strong>${h?.name ?? t.name}'s turn</strong></p><${Tray} t=${R.turnLeft(e, map, t, h ? R.reachNow(h, srd, e) : R.monsterSpeed(t, facts), h ? R.heroHits(h, srd) : R.monsterHits(facts))} />${move && html`<p>Remind them: <strong>${move.name}.</strong> ${move.text}</p>`}${ideas}</div>`;
 }
 
 function Guide({ game, map, book, srd, go, lessons, setLessons }) {

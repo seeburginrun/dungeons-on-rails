@@ -539,7 +539,18 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
 .my-turn header > div { display: grid; gap: var(--space-xs); width: 100%; }
 .my-turn .coach { width: 100%; border-radius: var(--radius-stock); }
 .my-turn .coach .btn:not(.btn--quiet) { min-height: 56px; font-size: var(--text-lg); }
-.face--turn { width: 208px; height: 208px; font-size: 5em; }
+.face--turn { width: 128px; height: 128px; font-size: 3.2em; }
 @media (min-width: 56rem) { .player .sheet-head .face--l { width: 132px; height: 132px; font-size: 3em; } }
 .table-map { position: relative; }
 .table-roll { position: absolute; z-index: var(--z-toast); right: var(--space-md); top: 50%; transform: translateY(-50%); display: grid; gap: var(--space-xs); width: min(20rem, 40vw); padding: var(--space-md); color: var(--color-ink); background: var(--color-paper); border: 3px solid var(--gilt); border-radius: var(--radius-stock); pointer-events: none; }
+.ideas { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.ideas .btn { text-align: start; }
+.turns .ideas { flex: 1 1 100%; order: 1; font-weight: 700; }
+.turns .ideas li, [data-theme="dark"] .turns .ideas li { white-space: normal; padding: 0; background: none; color: inherit; font-size: var(--text-lg); }
+.turns .ideas { gap: var(--space-2xs) var(--space-lg); }
+.whose { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); margin: 0; }
+.table-map .whose strong { font-size: var(--text-xl); }
+.turn-tray .ideas li { padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-stock); background: var(--color-card); font-size: var(--text-sm); }
+.turn-tray .ideas .ideas-lead { padding-inline: 0; background: none; }
+.turn-tray .whose { font-size: var(--text-lg); }
+.coach .ideas .btn { padding-block: var(--space-2xs); }

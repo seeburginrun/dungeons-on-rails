@@ -6,6 +6,7 @@ import { monsters } from '../monsters.js';
 
 import { answer, question } from '../ai.js';
 import { ANSWERS, coach, LESSONS, LINES, RESULTS, TOPICS } from '../public/lessons.js';
+import { goNext, goNow, options } from '../public/options.js';
 import { heard, nextMove, owed, parrots, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -198,4 +199,32 @@ test('the Dungeon Master always has something ready to say', () => {
     assert.match(suggest(t.s, m, last), words);
     last.since = t.s.rolls.at(-1).id;
   }
+});
+
+test('every hero always has something they could do, and it works when they press it', () => {
+  let tried = 0;
+  for (const f of readdirSync(new URL('../adventures/', import.meta.url))) {
+    const t = table(), kid = (type, a) => { const out = act(t.s, { type, ...a }, { dm: false, srd, monsters }); return out.state; };
+    t.do('startPractice', { party: 'ready' });
+    t.do('importAdventure', { adventure: load(`../adventures/${f}`) });
+    const id = Object.keys(t.s.maps).at(-1), start = t.s.maps[id].start;
+    t.do('showMap', { map: id });
+    t.do('addHeroes', { map: id, ...start });
+    const check = () => {
+      const view = viewFor(t.s, false), me = view.encounter ? view.map.tokens[view.encounter.turn] : goNow(view, view.map);
+      if (!me?.heroId || t.s.heroes[me.heroId].hp <= 0) return;
+      const list = options(view, view.map, me, srd);
+      assert.ok(list.length > 0 && list.length <= 3 && new Set(list.map((o) => o.text)).size === list.length, JSON.stringify(list));
+      const hidden = Object.values(t.s.maps[id].tokens).filter((x) => !x.heroId && !view.map.tokens[x.id]).map((x) => x.name);
+      for (const o of list) { assert.ok(!hidden.some((n) => o.text.includes(n)), 'no secrets'); if (o.act) { kid(...o.act); tried++; } if (o.roll) assert.ok(o.roll.attack || o.roll.heal); }
+    };
+    for (const x of Object.values(t.s.maps[id].tokens)) if (x.heroId) { t.do('spotlight', { hero: x.heroId }); assert.equal(goNow(viewFor(t.s, true), t.s.maps[id]).id, x.id); check(); }
+    const now = goNow(t.s, t.s.maps[id]);
+    assert.notEqual(goNext(t.s, t.s.maps[id]).id, now.id);
+    t.do('updateMap', { map: id, fogAll: true });
+    for (const x of Object.values(t.s.maps[id].tokens)) if (x.hidden) t.do('updateToken', { token: x.id, hidden: false });
+    t.do('startEncounter', { map: id });
+    for (let i = 0; i < 60 && t.s.encounter; i++) { check(); const last = t.s.rolls.at(-1), step = nextMove(viewFor(t.s, true), srd); if (step) t.do(...step.act); else if (last?.kind === 'damage' && last.save && !last.applied.length) t.do('applyDamage', { roll: last.id, target: last.target.tokenId }); else t.do('endTurn'); }
+  }
+  assert.ok(tried > 20, `tried ${tried}`);
 });

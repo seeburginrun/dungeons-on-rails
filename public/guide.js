@@ -1,6 +1,7 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
 import { ABILITIES, ACTIONS, deathDone, feet, heals, maxHp, JOBS, monsterHits, monsterSpeed, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
+import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
 
 const IDEAS = {
@@ -159,12 +160,16 @@ export function playerNext(game, hero, mine, waiting) {
   if (e) {
     // Every player gets a different job, and a new one each turn.
     const at = e.order.findIndex((o) => o.tokenId === e.turn), me = e.order.findIndex((o) => o.tokenId === mine), who = game.heroes[now?.heroId]?.name ?? now?.name;
+    const next = upNext(e, game.map, (t) => (t.heroId ? game.heroes[t.heroId].hp <= 0 : t.status === 'Down'));
+    if (next && next.id === mine) return { title: 'You are next!', text: `${who} is playing. Look at the map, and pick what you want to do.` };
     return { title: who ? `${who} is playing` : 'Something is happening', text: who ? JOBS[(e.round + at + Math.max(0, me)) % JOBS.length].replace('NAME', who) : 'Plan your next move while you wait.' };
   }
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
   if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero on the map. Until then, look around your hero page.' };
   if (game.story?.done) return { title: 'This place is finished!', text: storyWords(game.story, game.map.tokens[mine], game.kidsMove) };
-  return { title: 'What do you want to do?', text: 'Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
+  const go = goNow(game, game.map), first = game.heroes[go?.heroId]?.name;
+  if (go && go.id !== mine) return { title: `It is ${first}'s go`, text: `Listen to ${first}, and join in if you can help. You can walk about too.` };
+  return { title: 'What do you want to do?', text: 'It is your go. Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 
 // The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.

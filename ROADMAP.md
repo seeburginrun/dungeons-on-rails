@@ -49,6 +49,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 
 - Done: dark mode, dice that roll as real shapes, and pictures for spells.
 - Done: a table map that acts out walks, hits, spells and heals, with a full screen button.
+- Done: whose go it is on every screen, in and out of fights, with ideas for what they could do.
 - Done: press a square to walk there, with a numbered line and a count of the steps left.
 - Done: sound effects for dice, walking, doors, fights and spells, and a **Cast it** button that uses the slot.
 - Done: pick a hero by picture, join with a QR code, shorter tours, and plain-word attacks at 8+.

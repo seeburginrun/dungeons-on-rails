@@ -33,7 +33,13 @@
         "gtgg#####gggggggggggggggtg",
         "gggggggggggggggggggggggggg"
       ],
+      "goal": "Find out who is keeping everybody at the carnival, and why.",
       "read": "Lights flash. Music tinkles, a bit too fast. You can smell burnt sugar. A sign says: WELCOME. FUN IS NOT OPTIONAL. The whole village is here, going round and round on the rides. They are smiling, but they look very, very tired. Behind you, the gate goes clunk.",
+      "out": "A sign flashes at the end of the path: THIS WAY FOR MORE FUN. Behind it stands a door made of glass. In the glass you see yourselves, waving. But nobody here is waving.",
+      "exit": {
+        "x": 25,
+        "y": 9
+      },
       "notes": "The carnival was built by a lonely inventor called Tilda Spring. She told it to make sure that everybody has fun. Then she went to bed, and it never stopped.\nThe metal ticket men attack anyone who is NOT having fun. Heroes who play a game, laugh or dance are left alone.\nThe villagers can get off if someone pulls the big lever behind the north-east stall.\nReward: 20 gold in dropped coins, and a toy bird that sings when there is danger.",
       "rolls": [
         {
@@ -168,7 +174,13 @@
         "#####ffffffffffff#######",
         "########################"
       ],
+      "goal": "Find whoever is crying in the mirrors, and learn how to stop the carnival.",
       "read": "Mirrors, everywhere. One makes you tall and thin. One makes you wide and wobbly. In the next one, you are not there at all. Your steps echo, but there is one step too many. Somewhere ahead, somebody is crying quietly.",
+      "out": "The last mirror swings open like a door. Now you know the word: BEDTIME. Outside stands a huge striped tent. The drums begin, and a voice booms: \"TAKE YOUR SEATS!\"",
+      "exit": {
+        "x": 20,
+        "y": 14
+      },
       "notes": "The one crying is a mirror copy of Tilda, stuck in the glass. She will tell them the word that stops the carnival: BEDTIME.\nOne of the chairs is a mimic. It has only ever eaten hats.\nIf the heroes get lost, let their reflections point the way. One of them points the wrong way, for a joke.\nReward: a hand mirror that shows what is behind you.",
       "rolls": [
         {
@@ -294,7 +306,10 @@
         "###########ddd###########",
         "#########################"
       ],
+      "goal": "Stop the show, so that everybody can go home to bed.",
       "read": "Drums roll. A spotlight finds you. High above, a huge brass Ringmaster unfolds from the roof, all top hat and cogs. \"LADIES AND GENTLEMEN,\" it booms. \"OUR FINAL ACT. IT NEVER ENDS.\" Rows of empty seats begin to clap by themselves.",
+      "out": "The music slows down, and stops. For the first time in days, it is quiet. All over the fairground, people climb off the rides and yawn. \"Thank you,\" says Tilda. \"I only wanted them to be happy.\"",
+      "teaser": "The toy bird begins to sing, all by itself. It only does that when there is danger. What has it seen?",
       "notes": "Saying BEDTIME loudly makes the Ringmaster stop for one round. Three different heroes saying it, on three turns, turns it off for good.\nIt is not evil. It is doing what it was told, and it is worn out too.\nThe flying swords are the knife act. They stop at once if someone takes a bow.\nReward: Tilda wakes up. She gives them 60 gold, free rides for life and the Ringmaster’s hat.",
       "rolls": [
         {

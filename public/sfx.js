@@ -1,6 +1,6 @@
 // Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change, and `momentsFor` finds the big moments the same way.
 import { band, effectsBus } from './music.js';
-import { fightWon } from './rules.js';
+import { fightWon, storyWords } from './rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), times = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 /** How long the dice tumble on screen, in seconds. What a roll did must not be heard before the dice land. */
@@ -140,7 +140,9 @@ export function momentsFor(before, after) {
     const blow = rolls.findLast((r) => r.kind === 'damage' && after.heroes[r.who.heroId]);
     out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
   }
-  if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: after.story.at < after.story.of ? 'Where to next?' : 'That was the last one.', wait: 0 });
+  if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ story: true, party: true, title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: storyWords(after.story, null, after.kidsMove), wait: 0 });
+  // Like the title page of a chapter.
+  if (after.map && before.map?.id !== after.map.id && after.story?.name && !after.story.done) out.push({ story: true, title: after.story.name, text: `${after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of}. ` : ''}${storyWords(after.story)}`, wait: 0 });
   if (before.map && after.map && before.map.id === after.map.id) {
     const fresh = Object.values(after.map.tokens).filter((t) => !t.heroId && t.status !== 'Down' && !before.map.tokens[t.id]), names = [...new Set(fresh.map((t) => plain(t.name)))];
     if (names.length) out.push({ title: names.length > 2 ? `${fresh.length} monsters!` : `${names.map((n) => { const many = fresh.filter((t) => plain(t.name) === n).length; return many > 1 ? `${n} x ${many}` : n; }).join(' and ')}!`, text: 'What do you do?', who: fresh[0], wait: 0 });

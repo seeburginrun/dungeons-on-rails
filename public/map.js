@@ -134,10 +134,11 @@ function seen(map) {
  * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
  * walker: the piece this screen may walk by pressing a square. A line shows the way, with a number for each step.
  * onPick: gets the piece that was pressed or null, and the square.
+ * exit: the way to the next part of the story, as { x, y, name }, with off when it is not time to go yet.
  * focus: the part to keep in view, as { x, y, w, h } in squares. The map follows it when it moves.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
@@ -316,6 +317,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
       ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}
+      ${exit && html`<div class=${`way-out ${exit.off ? 'is-off' : ''} ${exit.x > map.cols - 4 ? 'at-right' : exit.x < 3 ? 'at-left' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${exit.x * CELL}px, ${exit.y * CELL}px)` }}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path d="M17 38V10l18 7-18 8" /></svg><span class="token-name">To ${exit.name}</span></div>`}
       ${Object.values(map.props ?? {}).map((p) => {
         const at = drag?.id === p.id ? drag : p, name = propNames(PROPS, document.documentElement.dataset.world)[p.kind];
         return html`<button type="button" key=${p.id} data-token=${p.id} class=${`token prop ${drag?.id === p.id && drag.live ? 'is-held' : ''} ${picked === p.id ? 'is-picked' : ''} ${p.hidden ? 'is-hidden' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}

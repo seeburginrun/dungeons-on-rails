@@ -107,9 +107,9 @@ export const terrainNames = (names, world) => ({ ...names, ...WORLDS[world]?.ter
 /** Turns maps into an adventure file, in the order given. Heroes, fog that has been cleared and lost HP are left behind. */
 export function toAdventure(maps, { name, about, levels, world }) {
   return { format: 'dor-adventure', v: 1, world, name, about, levels, scenes: maps.map((m) => {
-    const { mood = null, read = '', notes = '', rolls = [], ideas = [], letters = [] } = m.scene ?? {};
+    const { mood = null, goal = '', read = '', out = '', teaser = '', notes = '', rolls = [], ideas = [], letters = [] } = m.scene ?? {};
     return {
-      name: m.name, mood, start: m.start ?? { x: 1, y: 1 }, fog: m.fogOn, map: Array.from({ length: m.rows }, (_, y) => m.terrain.slice(y * m.cols, (y + 1) * m.cols)), read, notes, rolls, ideas, letters,
+      name: m.name, mood, start: m.start ?? { x: 1, y: 1 }, fog: m.fogOn, map: Array.from({ length: m.rows }, (_, y) => m.terrain.slice(y * m.cols, (y + 1) * m.cols)), goal, read, out, ...(teaser && { teaser }), ...(m.exit && { exit: m.exit }), notes, rolls, ideas, letters,
       props: Object.values(m.props ?? {}).map((p) => ({ kind: p.kind, x: p.x, y: p.y, ...p.full, ...(p.hidden && { hidden: true }) })),
       monsters: [...Object.values(m.tokens), ...(m.spare ?? [])].filter((t) => !t.heroId).map((t) => ({ ...(t.monster && { monster: t.monster }), name: t.base ?? t.name, ac: t.ac, hp: t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
     };

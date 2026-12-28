@@ -9,7 +9,7 @@ import { firstStep, Target, Tray, TurnCoach } from './turn.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine } from './sheet.js';
 import { CreateHero } from './create.js';
 import { MapView } from './map.js';
-import { Ending } from './moments.js';
+import { Ending, Moments } from './moments.js';
 import { Eye } from './eye.js';
 import { forHero, Letters, NewLetter, OpenThing } from './things.js';
 import { dress } from './worlds.js';
@@ -89,8 +89,8 @@ function App({ srd: plain }) {
     ${e && html`<div class=${`turns ${myTurn ? 'is-mine' : ''}`}><p role="status"><strong>${!e.started ? 'A fight is starting!' : myTurn ? 'Your turn!' : e.turn ? `${nameOf(e.turn)}'s turn` : 'Something is happening'}</strong></p>
       <ol>${e.order.filter((o) => o.ready).map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(o.tokenId)}</li>`)}</ol>
       ${cheer}${myTurn && !tips && html`<button type="button" class="btn" data-tip="Ends your turn, so the next one can play." onClick=${() => act('endTurn', { hero: h.id })}>I am done</button>`}</div>`}
-    ${tray && html`<${Tray} t=${tray} plain=${(R.PLAY[h.play] ?? R.PLAY.adult).brief} />`}${!e && html`<${StoryLine} story=${game.story} />`}
-    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} walker=${free ? mine : null} guide=${guide} picked=${aim} focus=${mine && (wide ? R.frame(map, [mine], 6) : { x: mine.x - 4, y: mine.y - 4, w: 9, h: 9 })} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (t && !t.heroId) { if (e?.started && !myTurn) toast('Wait for your turn, then press it to attack.'); else if (h.hp > 0 && t.status !== 'Down') setAim(t.id); } else if (!t && map.terrain[cell] === 'D') knockOn(h, cell); }} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
+    ${tray && html`<${Tray} t=${tray} plain=${(R.PLAY[h.play] ?? R.PLAY.adult).brief} />`}${!e && html`<${StoryLine} story=${game.story} from=${mine} walk=${free} />`}
+    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} exit=${game.story?.exit && { ...game.story.exit, name: game.story.next }} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} walker=${free ? mine : null} guide=${guide} picked=${aim} focus=${mine && (wide ? R.frame(map, [mine, ...(game.story?.exit ? [game.story.exit] : [])], 6) : { x: mine.x - 4, y: mine.y - 4, w: 9, h: 9 })} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (t && !t.heroId) { if (e?.started && !myTurn) toast('Wait for your turn, then press it to attack.'); else if (h.hp > 0 && t.status !== 'Down') setAim(t.id); } else if (!t && map.terrain[cell] === 'D') knockOn(h, cell); }} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
 
   const canRise = h.rise && !e, rising = canRise && laterLevel !== h.level && !flow && !seen && !touring && (!game.ending || localStorage.getItem('dor.ending') === game.ending.id);
   return html`<div class=${`player tab-${at}`}>
@@ -112,7 +112,7 @@ function App({ srd: plain }) {
     ${foe && !flow && html`<${Target} key=${foe.id} h=${h} srd=${srd} t=${foe} mine=${mine} used=${tray && !tray.hits} onPick=${(attack) => { setAim(null); startRoll({ attack, hero: h, aim: foe.id }); }} onClose=${() => setAim(null)} />`}
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring || !!rising} />${rising && html`<${LevelChoice} key=${`${h.id}-${h.level}`} h=${h} srd=${srd} onClose=${() => setLaterLevel(h.level)} />`}
-    <${LevelUp} game=${game} mine=${h.id} />${!flow && !touring && html`<${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}
+    <${LevelUp} game=${game} mine=${h.id} /><${Moments} game=${game} story />${!flow && !touring && html`<${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}
     ${touring && !flow && html`<${Tour} steps=${playerTour(h, { next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
 }
 

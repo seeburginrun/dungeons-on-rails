@@ -31,7 +31,13 @@
         "gggggtggggggggwwgtgggggg",
         "ggggggggggggggwwgggggggg"
       ],
+      "goal": "Follow the small muddy footprints, and find out who took the Moon Bell.",
       "read": "Every night the Moon Bell rings over Little Hollow, and every night the bad dreams stay away. Last night it did not ring. Small muddy footprints lead into the wood. The trees seem to whisper as you walk by.",
+      "out": "On the far side of the stream, the muddy footprints start again. They lead to a round hole in a hill, with a doormat outside. Warm air comes out. It smells of toast.",
+      "exit": {
+        "x": 23,
+        "y": 5
+      },
       "notes": "The goblins guard the bridge. The wolf is their pet, called Biscuit, and it is hidden in the trees until the fight starts.\nThe goblins can be tricked, bribed with food or frightened away.\nOne of them drops a map that shows the burrow.",
       "rolls": [
         {
@@ -158,7 +164,13 @@
         "#########dddwwd###ddddd#",
         "########################"
       ],
+      "goal": "Get through the goblins’ home, and find where they keep the bell.",
       "read": "The burrow smells of old socks and burnt toast. Wobbly drawings of the bell cover the walls. Somewhere ahead, a goblin is singing, badly.",
+      "out": "Behind the last door, steps go down and down. The singing has stopped. From below comes one deep, silver sound: bong. You have found the Moon Bell.",
+      "exit": {
+        "x": 22,
+        "y": 13
+      },
       "notes": "The middle room is the goblin kitchen. The north cupboard holds 12 gold and a healing potion.\nThe south room is a muddy bath. Anyone who falls in is slippery for the rest of the day.\nThe far door leads down to the bell.",
       "rolls": [
         {
@@ -304,7 +316,10 @@
         "########ffff########",
         "########ffff########"
       ],
+      "goal": "Bring the Moon Bell home to Little Hollow.",
       "read": "Moonlight falls through a hole in the roof onto the great silver bell. On top of it sits a goblin in a paper crown. \"It is OUR bell now!\" shouts King Snagtooth. \"Finders keepers!\"",
+      "out": "The Moon Bell rings out over the wood, louder than ever before. In Little Hollow, every window lights up. Tonight, nobody will have a bad dream. Not even the goblins.",
+      "teaser": "A shadow passes over the village. It is a dragon, as big as a barn, and she is crying. What has she lost?",
       "notes": "King Snagtooth stops fighting when he is badly hurt.\nThe real reason: goblins get bad dreams too. If the heroes offer to share the bell, or to ring it louder, he gives it back.\nReward: 50 gold from the village, and a tiny silver bell that glows when danger is near.",
       "rolls": [
         {

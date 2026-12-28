@@ -33,7 +33,13 @@
         "gggggggggggggggggggggggggg",
         "gggggggggggggggggggggggggg"
       ],
+      "goal": "Keep the ember safe from the wolves, and get it out of the village.",
       "read": "Snow covers the houses, right up to the windows. It is the middle of June. In the great hall, the oldest woman in the village opens her hands. In them sits one small coal, glowing like a sunset. \"This is the last ember of spring,\" she says. \"Winter knows that it is here.\" Outside, all at once, the wolves begin to sing.",
+      "out": "The wolves shake the frost from their fur, and trot away. The road out of the village climbs up, into the clouds. The wind is singing up there: one long, low note.",
+      "exit": {
+        "x": 25,
+        "y": 9
+      },
       "notes": "Winter is a person: a giant queen called Hrimra. She stole spring because it always leaves, and she was tired of being left.\nThe wolves are under her spell. The ember’s light breaks it. Holding it up counts as the one thing a hero does that turn.\nWhoever carries the ember is never cold. They also cannot tell a lie. Do not say so. Let them find out.\nReward: a warm cloak each, and the old woman’s blessing: one roll they may take again.",
       "rolls": [
         {
@@ -179,7 +185,13 @@
         "0000000000000000000000000000",
         "0000000000000000000000000000"
       ],
+      "goal": "Get the ember across the bridge of ice.",
       "read": "A bridge of ice, thin as a ribbon, over a gap with no bottom. The wind blows through it, and it sings: one long, low note. In the middle sits a young giant with his feet hanging over the edge. He is only as tall as a house. \"Nobody crosses,\" he says. \"Mum said so.\" He sniffs.",
+      "out": "On the far side, steps are cut into the mountain. Each one is as high as your knee. At the top stand two doors of blue ice, and they are open. Somebody is waiting for you.",
+      "exit": {
+        "x": 27,
+        "y": 8
+      },
       "notes": "The giant is Bolli, Hrimra’s son. He is bored and lonely, and he has a cold. He would love somebody to play with.\nIf they win a game, tell him a story or make him laugh, he carries them across.\nThe bridge joins in with music. A hero who sings makes it wider for one round.\nA hero who falls lands on a ledge, takes 2d6 damage and has to climb.\nReward: Bolli’s lucky pebble. It is as big as a shield, and works as one.",
       "rolls": [
         {
@@ -312,7 +324,10 @@
         "############fff############",
         "###########################"
       ],
+      "goal": "Set Spring free with the last ember.",
       "read": "The hall is made of blue ice, and it goes up until it turns into sky. On a throne as tall as a tower sits Hrimra, Queen of Winter. In a cage beside her is a small green bird. It is not singing. \"You have carried that such a long way,\" she says. Her breath turns to snow. \"Give it to me. Then nothing will ever have to end.\"",
+      "out": "The small green bird begins to sing. A drop of water falls from the roof, and then another. Far below, the snow slides off the houses, and a child runs out with no shoes on. It is June again.",
+      "teaser": "A year goes by. One warm evening, the green bird taps at your window. It has something in its beak: a letter, sealed with ice.",
       "notes": "Hrimra herself does not fight. She sends the Barrow King, a frozen warrior and a hound, and watches. She is much too strong to beat, so this is not about winning a fight with her.\nThe green bird is Spring. The ember opens the cage. So does Hrimra, if someone makes her understand that spring always comes back.\nWhat reaches her: the truth. Remember who has been carrying the ember.\nThe Barrow King only wants his crown. It is under the ice of the pool.\nReward: Spring gives each hero a feather that brings one person back from 0 HP, once. And it is June again.",
       "rolls": [
         {

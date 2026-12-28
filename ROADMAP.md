@@ -55,6 +55,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Done: a story trail that shows when a map is finished, and a count of the steps and attacks left in a turn.
 - Done: players choose what they get at a new level, prompts for each class's special moves, the rule behind each roll, help that fades with practice, a path for new Dungeon Masters, and a hero sheet on paper.
 - Done: screens laid out for play: the table moves in on the action, the phone map follows the hero, an iPad turn page with three choices, and a one-press monster attack.
+- Done: a goal for every map, a gold flag that shows the way on, words that link one map to the next, and a hint of the next story at the end.
 - Still to come at a new level: feats instead of ability points, and the epic boons at level 19.
 - Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Search Open5e monsters.

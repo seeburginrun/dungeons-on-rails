@@ -33,7 +33,13 @@
         "##########################",
         "##########################"
       ],
+      "goal": "Find out who took Granny Wu’s recipe, and where it is now.",
       "read": "Rain drums on a hundred umbrellas. Pink and green signs buzz over your heads, and you can smell ginger and hot oil. But the longest queue in the city is not moving. Granny Wu is sitting on an upside-down bucket outside her noodle stall. \"They took it,\" she says. \"Sixty years of soup. Gone!\"",
+      "out": "It was OmniSnack. Their tower stands over the city, all glass and white light, with guards at every door. But nobody is guarding the roof. Behind the last stall, a ladder goes up into the rain.",
+      "exit": {
+        "x": 25,
+        "y": 9
+      },
       "notes": "The recipe chip was taken by OmniSnack, who want to put her soup in tubes. They paid a gang to do it.\nThe gang are hanging round the scooter park. They talk big, but they love Granny’s noodles, and feel bad about it.\nA hero who offers them noodles can learn everything without a fight.\nReward: free noodles for life, and a scooter with one wobbly wheel.",
       "rolls": [
         {
@@ -172,7 +178,13 @@
         "000000000ffffffff00ffffff0",
         "00000000000000000000000000"
       ],
+      "goal": "Cross the rooftops to the OmniSnack tower.",
       "read": "The city glows far below, like spilled jewels. Wind tugs at your coats. The rooftops go on like stepping stones, all the way to the OmniSnack tower. Something buzzes past your ear. Then it turns round, and comes back. It has a little red light, and a very sharp propeller.",
+      "out": "One last jump, and you land on the tower. A window is open, just a little. Cold air comes out, and a silly tune. Down there is the vault, and in the vault is the recipe.",
+      "exit": {
+        "x": 24,
+        "y": 13
+      },
       "notes": "The drones used to slice sushi. They were thrown away, and OmniSnack found them. They like having a job to do.\nFalling should be scary but not the end. A hero who falls lands in an awning, takes 1d6 damage and climbs back up next turn.\nThe roof garden belongs to a retired spy called Mr Finch. He feeds the birds, and will open a shortcut for good manners.\nReward: a grappling hook, and Mr Finch’s spare tower pass.",
       "rolls": [
         {
@@ -300,7 +312,10 @@
         "#ffffff#ffffffff#ffflll#",
         "########################"
       ],
+      "goal": "Get Granny’s recipe back, and get out with it.",
       "read": "It is cold, and very clean. Thousands of silver tubes stand in rows, and they all hum the same tune. In the far room, on a velvet cushion, sits one greasy little chip with a noodle stuck to it. The door behind you says: \"Thank you for visiting. You may not leave.\"",
+      "out": "The sun comes up as you turn the corner into the market. Granny Wu drops the chip into her old pot, and the smell fills the whole street. The queue begins to move. The first bowls are for you.",
+      "teaser": "At the bottom of your bowl lies a tiny silver chip. It is not a recipe. Who put it there?",
       "notes": "The recipe is in the north-east room. The live wires in the south-east room do 1d10 lightning damage. Tell the players that they are sparking.\nThe guard robot has to obey anyone who gives it an order in rhyme. The staff find this very annoying.\nMr Smile, the boss, is only a hologram. Behind the curtain is a tired cook, who would much rather work for Granny.\nReward: the recipe, 40 gold, and the best soup anyone has ever had. Everyone gets their HP back.",
       "rolls": [
         {

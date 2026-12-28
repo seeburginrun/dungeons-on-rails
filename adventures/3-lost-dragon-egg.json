@@ -30,7 +30,13 @@
         "gtggggggggwwwwgggggggggg",
         "ggggggggggwwwwgggggggggg"
       ],
+      "goal": "Get across the bridge, and find out who took the dragon’s egg.",
       "read": "A copper dragon as big as a barn blocks the road, looking worried. \"Someone has taken my egg,\" she says. \"They went over the bridge, to the fire caves. I am too big to follow. Please hurry. It hatches tonight.\"",
+      "out": "Across the bridge, the cart tracks are easy to see. They lead up a black hill, where the grass is burnt and the stones are warm. At the top, a cave glows orange.",
+      "exit": {
+        "x": 23,
+        "y": 7
+      },
       "notes": "Dunk the ogre charges one shiny thing each to cross. He is bored and lonely more than mean.\nHe saw the thieves: hobgoblins with a covered cart.\nHe can be paid, beaten in an arm wrestle, out-riddled or fought.",
       "rolls": [
         {
@@ -146,7 +152,13 @@
         "dddddd######ddddddddddddd#",
         "##########################"
       ],
+      "goal": "Follow the cart tracks through the lava caves, to the egg.",
       "read": "Hot wind rolls out of the cave. Rivers of lava light the walls orange. Cart tracks run along the edge, and far away something small goes \"peep\".",
+      "out": "The tracks end at a crack in the rock. Orange light pours out of it. You hear boots, shouting and one very small \"peep\". The egg is just ahead. Get your breath back first.",
+      "exit": {
+        "x": 24,
+        "y": 14
+      },
       "notes": "Touching lava does 2d10 fire damage. Tell the players that before they walk near it.\nThe azer is a fire smith. It attacks only if someone touches its forge, or it can be won over with a good joke.\nThe mephits love pushing things into lava.",
       "rolls": [
         {
@@ -274,7 +286,10 @@
         "########################",
         "########################"
       ],
+      "goal": "Save the dragon’s egg before it hatches for Captain Vask.",
       "read": "In the middle of a lake of lava, on a tiny stone island, the egg glows like a sunset. A crack runs down its side. \"Stop them!\" shouts a hobgoblin in black armour. \"That dragon will be MINE!\"",
+      "out": "The shell falls open, and a tiny copper dragon sneezes a spark. A great shadow lands beside you. \"My little one,\" says the mother. She bows her head to you, all the way down to the ground.",
+      "teaser": "From the dragon’s back, you see the sea at night. The great lighthouse is dark. Why has the light gone out?",
       "notes": "This fight is hard on purpose. Let the players rest first.\nAfter round 3, the egg hatches. The baby copies the first hero it sees.\nIf the heroes are losing, the mother breaks through the roof.\nReward: 200 gold each, and a dragon scale that protects against fire once.",
       "rolls": [
         {

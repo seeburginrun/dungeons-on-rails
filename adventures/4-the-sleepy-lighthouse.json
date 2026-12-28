@@ -31,7 +31,13 @@
         "gggtgggggggggggggtgggggg",
         "ggggggggggggtggggggggggg"
       ],
+      "goal": "Cross the beach, and get to the lighthouse before the boats come in.",
       "read": "Rain blows sideways. The great lighthouse on the rocks is dark for the first time in a hundred years. Far out at sea, small lights bob up and down. The fishing boats are coming home, and they cannot see the rocks. Something on the beach goes click, click, click.",
+      "out": "The lighthouse door is not locked. Inside, stairs go round and round, up into the dark. The boats are closer now. From the very top comes a sound: somebody is snoring.",
+      "exit": {
+        "x": 23,
+        "y": 8
+      },
       "notes": "The crabs came up because it is dark. They hate bright light, and run from a torch.\nThe boats arrive at midnight. That gives the heroes a reason to hurry.\nA way past without a fight: throw them the fish from the broken barrel.\nReward: a pearl the size of a pea, worth 15 gold, in the biggest shell.",
       "rolls": [
         {
@@ -153,7 +159,10 @@
         "#######fffffff#ffff#",
         "####################"
       ],
+      "goal": "Light the great lamp again, before the boats reach the rocks.",
       "read": "The stairs go round and round. At the top, the big lamp is cold. Someone is snoring. It is Old Wick, the lighthouse keeper, fast asleep in the middle of the floor with his boots on. Purple dust sparkles on his beard. Up in the roof, something giggles.",
+      "out": "The lamp roars, and a road of gold light rolls out over the sea. One by one, the boats turn away from the rocks. Horns toot. Down on the beach, people are cheering for you.",
+      "teaser": "In the light of the lamp, you see a big wheel, turning in a field that was empty yesterday. You can hear music. It is a bit too fast.",
       "notes": "A sprite put Old Wick to sleep because the light kept her awake. The imps of smoke are only following her.\nShe will help if someone promises her a dark, quiet place to sleep. The cupboard to the south is perfect.\nThe lamp needs oil from the north room. Three heroes working together can light it without a roll.\nReward: Old Wick gives them 25 gold, and a whistle that every ship knows.",
       "rolls": [
         {

@@ -564,7 +564,7 @@ const dmOnly = {
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
-      Object.assign(map, { terrain: rows.join(''), start, scene: story(scene, ctx.srd) });
+      Object.assign(map, { terrain: rows.join(''), start, scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
@@ -580,6 +580,7 @@ const dmOnly = {
     map.scene = story(a.scene, srd);
     if ('next' in a) map.next = a.next === null ? null : a.next === map.id ? refuse('A map cannot lead to itself.') : own(s.maps, a.next, 'map').id;
     if ('start' in a) map.start = { x: int(a.start?.x, 0, map.cols - 1, 'start'), y: int(a.start?.y, 0, map.rows - 1, 'start') };
+    if ('exit' in a) map.exit = { x: int(a.exit?.x, 0, map.cols - 1, 'way out'), y: int(a.exit?.y, 0, map.rows - 1, 'way out') };
   },
   /** Each campaign has its own heroes, maps and notes. The ones not being played wait on the shelf. */
   newCampaign(s, a) {
@@ -599,6 +600,8 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map');
     if ('name' in a) map.name = name(a.name);
     if ('told' in a) map.told = !!a.told;
+    // For when the heroes reach their goal without beating every monster.
+    if ('finished' in a) map.finished = !!a.finished;
     // Steps the Dungeon Master did not want. The guide leaves them out from now on.
     if ('skip' in a) map.skipped = [...new Set([...(map.skipped ?? []), str(a.skip, 120)])].slice(-100);
     if ('fogOn' in a) { map.fogOn = !!a.fogOn; lookAround(map, heroSpots(map)); }
@@ -617,6 +620,15 @@ const dmOnly = {
     if (!Array.isArray(a.cells) || a.cells.length > cells.length) refuse('That is too much paint.');
     for (const c of a.cells) cells[int(c, 0, cells.length - 1)] = ch;
     map[layer] = cells.join('');
+  },
+  /** On to the next part: the map they leave is finished, and every hero arrives on the new one. */
+  travel(s, a) {
+    const map = own(s.maps, a.map, 'map'), from = s.maps[s.activeMap];
+    if (s.encounter) refuse('Finish the fight first.');
+    if (from && from !== map && from.next === map.id) from.finished = true;
+    dmOnly.showMap(s, { map: map.id });
+    const here = heroSpots(map).map((t) => t.heroId);
+    if (Object.keys(s.heroes).some((h) => !here.includes(h))) dmOnly.addHeroes(s, { map: map.id, ...map.start });
   },
   addHeroes(s, a) {
     const map = own(s.maps, a.map, 'map'), here = new Set(Object.values(map.tokens).map((t) => t.heroId));
@@ -817,7 +829,7 @@ function story(scene, srd) {
   const rolls = list(scene?.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, srd), key: (keyLabel(q.key, srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500), ...(q.when != null && { when: oneOf(q.when, Object.keys(R.WHEN), 'time for that roll') }) }));
   const ideas = list(scene?.ideas ?? [], 20, 'ideas').map((x) => str(x, 300)).filter(Boolean);
   const letters = list(scene?.letters ?? [], 10, 'letters').map((x) => ({ title: str(x?.title ?? '', 80, 'title') || 'A letter', text: str(x?.text ?? '', 2000, 'letter') })).filter((x) => x.text);
-  return { letters, mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, read: str(scene?.read ?? '', 2000), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
+  return { letters, mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, goal: str(scene?.goal ?? '', 160, 'goal'), read: str(scene?.read ?? '', 2000), out: str(scene?.out ?? '', 1000), teaser: str(scene?.teaser ?? '', 300), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
 }
 
 /** The nearest spot to x, y where a piece `size` squares wide fits, clear of walls, doors and other pieces. */
@@ -871,7 +883,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? (({ at, of, done }) => ({ at, of, done }))(R.progress(s, map)) : null, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

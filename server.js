@@ -72,6 +72,12 @@ export function createApp(dataDir) {
   // Monsters already on a map get today's portraits.
   for (const map of Object.values(state.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, state.world)[t.monster]));
 
+  // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
+  for (const map of [state, ...Object.values(state.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
+    const same = map.scene?.read && map.scene.goal === undefined && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
+    if (same) { Object.assign(map.scene, { goal: same.goal, out: same.out, teaser: same.teaser ?? '' }); if (same.exit) map.exit ??= same.exit; }
+  }
+
   // Adventures made here are plain files, so they can be copied, shared and backed up.
   const shelf = join(dataDir, 'adventures');
   mkdirSync(shelf, { recursive: true });

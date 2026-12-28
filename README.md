@@ -49,6 +49,8 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
+Each scene has a `goal` that the players see, words to `read` when they arrive, and words for `out`, when they leave. `exit` is the square with the gold flag. The last scene has a `teaser` for the next story instead.
+
 A scene can also have `props`, which are things on the map with treasure inside, and `letters` to hand to the players. The kinds of thing are `chest`, `barrel`, `table`, `campfire`, `bookshelf`, `bed`, `statue` and `cart`.
 
 ## Taking a turn
@@ -114,7 +116,7 @@ To run several campaigns, open **Settings** and press **Other campaigns**. Each 
 
 1. Press **New map**, and draw it with **Paint**.
 2. Add monsters from the **Monsters** tab, and drag them into place.
-3. On the **Table** tab, press **Write the story**. Fill in what to read out, your notes, rolls, music and where the heroes go next. Lessons explain what makes each part work.
+3. On the **Table** tab, press **Write the story**. Fill in the goal, what to read out, your notes, rolls, music, where the heroes go next and where the way out is. Lessons explain what makes each part work.
 4. Press **Adventures**, then **Save as an adventure**. It joins your list, or downloads as a file to share.
 
 To start from a ready-made adventure, add it, change it and save it under a new name. If you use a local AI model, the story editor can write a first draft. Your adventures are plain files in `data/adventures`. Maps made from a picture cannot be saved as adventures yet.
@@ -175,7 +177,9 @@ In Safari, use **Share** > **Add to Home Screen** to open it without the browser
 ## Telling the story
 
 - **You say it first.** When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
-- **Where you are.** The top of the **Table** tab shows which part of the story this is, what is left to do on the map, and a button to move on when it is finished. Players see "Part 1 of 3".
+- **The goal.** Each map has one, such as "Get Granny's recipe back". The players see it above their map, and you see it at the top of the **Table** tab with what is left to do.
+- **Finishing a map.** It is finished when the monsters are beaten. If the heroes got there with a trick, kind words or sneaking, press **They reached the goal**. Every screen then says so, and a gold flag on the map shows the way to the next place.
+- **Moving on.** Your gold button takes all the heroes to the next map, with words to read out that lead there. Each screen shows the name of the new place and its goal. After the last map, the button finishes the story, with a hint of the next one.
 - **What is left in a turn.** Steps and attacks are counted on the player's screen, the table and yours. A monster's count comes from its Multiattack.
 - **Big moments** fill the table screen: meeting monsters, a natural 20, winning a fight and finishing a map.
 - **While they wait,** players get a small job that changes every turn, and can cheer for a friend or boo a monster.

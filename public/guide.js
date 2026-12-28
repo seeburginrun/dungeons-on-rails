@@ -1,5 +1,5 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ABILITIES, ACTIONS, deathDone, heals, maxHp, JOBS, monsterHits, monsterSpeed, parseDice, partyOn, PROPS, sees, tooMany, walk, wave } from './rules.js';
+import { ABILITIES, ACTIONS, deathDone, feet, heals, maxHp, JOBS, monsterHits, monsterSpeed, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
 import { gap, standing } from './practice.js';
 
@@ -106,7 +106,7 @@ export function nextSteps(game, map, book, srd) {
   if (map.id !== game.activeMap) return [...steps, { learn: 'map', title: `The players cannot see ${map.name} yet`, button: 'Show it to them', do: ['showMap', { map: map.id }] }];
   const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId), skipped = new Set(map.skipped ?? []);
   // Hidden monsters the Dungeon Master chose to leave out no longer count.
-  const alive = foes.filter((t) => t.hp > 0 && !(t.hidden && skipped.has('hiding'))), hidden = alive.filter((t) => t.hidden), open = alive.filter((t) => !t.hidden), met = open.some((t) => isClear(map, t.x, t.y));
+  const alive = map.finished ? [] : foes.filter((t) => t.hp > 0 && !(t.hidden && skipped.has('hiding'))), hidden = alive.filter((t) => t.hidden), open = alive.filter((t) => !t.hidden), met = open.some((t) => isClear(map, t.x, t.y));
   if (!tokens.some((t) => t.heroId)) return [...steps, { learn: 'place', title: 'Put the heroes on the map', button: 'Add heroes', do: ['addHeroes', { map: map.id, ...map.start }] }];
   const fallen = heroes.filter((h) => h.hp <= 0 && tokens.some((t) => t.heroId === h.id));
   if (fallen.length && fallen.length === tokens.filter((t) => t.heroId).length) steps.push({ learn: 'all_down', title: 'The heroes are out cold', text: 'Move them somewhere safe on the map first, if you like. They wake up rested, with all their HP.', say: 'You wake up somewhere warm. Somebody has put a blanket over you. What do you remember?', button: 'They wake up', do: ['longRest', {}] });
@@ -136,8 +136,14 @@ export function nextSteps(game, map, book, srd) {
   const tired = srd && !skipped.has('rest') && !game.resting && foes.length > 0 && !alive.length && heroes.some((h) => h.hp > 0 && h.hp <= maxHp(h, srd) / 2 && heals(h, srd, true)[0].left > 0) && { learn: 'short_rest', title: 'Somebody needs a breather', text: 'A short rest is an hour. Hurt heroes roll dice to get HP back.', button: 'Take a short rest', do: ['shortRest', {}], skip: 'rest' };
   if (tired) steps.push(tired);
   // A scene that began with monsters is over when they are gone. One without them is over once the story is told.
-  if (!alive.length && !roll && (map.told || !map.scene?.read)) steps.push(next ? { learn: 'travel', title: `${map.name} is finished. On to ${next.name}`, say: 'You catch your breath, pack your bags and set off.', button: `Go to ${next.name}`, do: ['showMap', { map: next.id }], go: { map: next.id } } : game.ending ? { learn: 'after', title: 'The story is over', text: 'Every screen shows the ending. When you are ready, pick what to play next.', button: 'Pick an adventure', go: { dialog: 'adventures' } } : { learn: 'end', title: 'You made it to the end', text: `${map.scene ? 'The reward is in Only for you. ' : ''}Ask everyone for their favourite moment, then show the ending on every screen.`, button: 'Finish the story', go: { dialog: 'ending' } });
-  else if (next && alive.length) steps.push({ title: 'Did they get past without a fight?', button: `Go to ${next.name}`, do: ['showMap', { map: next.id }], go: { map: next.id } });
+  // It goes first, so that nobody has to guess. What is left to find becomes the other choices.
+  const chest = shut && !skipped.has(`prop:${shut.id}`), leftover = chest ? `Nobody has opened the ${what(shut)} yet, if they want to look. ` : '';
+  const atExit = map.exit && tokens.some((t) => t.heroId && feet(t, map.exit) <= 5), urgent = steps.filter((x) => ['short_rest', 'all_down', 'hero_down', 'lost'].includes(x.learn)).length, finish = (step) => steps.splice(urgent, 0, step);
+  if (!alive.length && (map.told || !map.scene?.read)) finish(next ? { learn: 'travel', title: `${map.name} is finished. On to ${next.name}`, text: `${leftover}${map.exit ? `${atExit ? 'They are at the gold flag, ready to go' : 'The players see a gold flag that shows the way out'}. ` : ''}Read this out, then press the button. All the heroes go together.`, say: map.scene?.out || 'You catch your breath, pack your bags and set off.', button: `Go to ${next.name}`, do: ['travel', { map: next.id }], go: { map: next.id } } : game.ending ? { learn: 'after', title: 'The story is over', text: 'Every screen shows the ending. When you are ready, pick what to play next.', button: 'Pick an adventure', go: { dialog: 'adventures' } } : { learn: 'end', title: 'You made it to the end', say: map.scene?.out || undefined, text: `${leftover}${map.scene ? 'The reward is in Only for you. ' : ''}Ask everyone for their favourite moment, then show the ending on every screen.`, button: 'Finish the story', go: { dialog: 'ending' } });
+  else if (next && alive.length) {
+    const past = { title: atExit ? 'They have reached the way out' : 'Did they get past without a fight?', text: 'Sneaking or talking past monsters counts as winning. Read this out if they want to go on.', say: map.scene?.out || undefined, button: `Go to ${next.name}`, do: ['travel', { map: next.id }], go: { map: next.id } };
+    if (atExit && map.told) steps.unshift(past); else steps.push(past);
+  }
   // Things nobody wants must not hold up the story, so they come last.
   if (loot && !found.gold) steps.push(loot);
   return steps;
@@ -157,6 +163,7 @@ export function playerNext(game, hero, mine, waiting) {
   }
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
   if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero on the map. Until then, look around your hero page.' };
+  if (game.story?.done) return { title: 'This place is finished!', text: storyWords(game.story, game.map.tokens[mine], game.kidsMove) };
   return { title: 'What do you want to do?', text: 'Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 

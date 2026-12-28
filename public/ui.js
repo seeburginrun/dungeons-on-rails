@@ -118,7 +118,7 @@ export function useSounds(srd, on, mine) {
 }
 
 /** Which part of the story this is, for the players. */
-export const StoryLine = ({ story }) => story && (story.of > 1 || story.done) && html`<div class=${`story-line ${story.done ? 'is-done' : ''}`} role="status">${story.of > 1 && html`<strong>Part ${story.at} of ${story.of}</strong><span class="steps-marks" aria-hidden="true">${Array.from({ length: story.of }, (_, i) => html`<i key=${i} class=${i + 1 < story.at || (i + 1 === story.at && story.done) ? '' : 'is-used'}></i>`)}</span>`}${story.done && html`<span>You have finished this place. ${story.at < story.of ? 'Look around, or move on.' : 'That was the last one!'}</span>`}</div>`;
+export const StoryLine = ({ story, from, walk }) => story && (story.of > 1 || story.done || story.goal) && html`<div class=${`story-line ${story.done ? 'is-done' : ''}`} role="status">${story.of > 1 && html`<strong>Part ${story.at} of ${story.of}</strong><span class="steps-marks" aria-hidden="true">${Array.from({ length: story.of }, (_, i) => html`<i key=${i} class=${i + 1 < story.at || (i + 1 === story.at && story.done) ? '' : 'is-used'}></i>`)}</span>`}<span>${R.storyWords(story, from, walk)}</span></div>`;
 
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">

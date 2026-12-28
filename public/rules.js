@@ -145,7 +145,20 @@ export function chain(maps, map) {
 export function progress({ maps, encounter }, map) {
   const foes = Object.values(map.tokens).filter((t) => !t.heroId && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter((t) => t.hp <= 0).length, told = !!map.told || !map.scene?.read;
   const list = chain(maps, map);
-  return { at: list.indexOf(map) + 1, of: list.length, list, told, foes: foes.length, beaten, loot: loot.length, opened: loot.filter((p) => p.open).length, done: told && beaten === foes.length && (foes.length > 0 || !!map.scene) && encounter?.mapId !== map.id };
+  return { at: list.indexOf(map) + 1, of: list.length, list, told, foes: foes.length, beaten, loot: loot.length, opened: loot.filter((p) => p.open).length, done: (!!map.finished || (told && beaten === foes.length && foes.length > 0)) && encounter?.mapId !== map.id };
+}
+/** What the players may know about where they are in the story. The next place, and the way there, stay secret until this one is finished. */
+export function storyFor(s, map) {
+  const { at, of, done, list } = progress(s, map), next = done && list[at];
+  return { at, of, done, name: map.scene ? map.name : null, goal: map.scene?.goal || null, next: next ? next.name : null, exit: (next && map.exit) || null };
+}
+/** One or two sentences on what to do now. from is the player's own piece, when there is one. walk is whether players move themselves. */
+export function storyWords(story, from, walk) {
+  if (!story.done) return story.goal ? `Your goal: ${story.goal}` : '';
+  if (!story.next) return 'You did it! That was the last part of this story.';
+  if (!story.exit || !walk) return `You did it! Next: ${story.next}. Tell the Dungeon Master when you are ready to go.`;
+  const x = from ? story.exit.x - from.x : 0, y = from ? story.exit.y - from.y : 0, side = [Math.abs(y) > 1 && (y > 0 ? 'down' : 'up'), Math.abs(x) > 1 && (x > 0 ? 'to the right' : 'to the left')].filter(Boolean).join(' and ');
+  return `You did it! Next: ${story.next}. ${from && !side ? 'You are at the gold flag, so tell the Dungeon Master you are ready.' : `Walk to the gold flag${side ? `, ${side}` : ''}.`}`;
 }
 export const NO_DEED = 'Was there from start to finish';
 /** True when nothing in this fight is left standing against the heroes. */

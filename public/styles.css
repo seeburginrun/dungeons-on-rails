@@ -227,6 +227,18 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .token.is-hidden .face { opacity: 0.6; outline: 2px dashed var(--color-paper); }
 .token:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 0; border-radius: 50%; }
 .token-name { position: absolute; z-index: var(--z-base); inset: calc(100% - 6px) auto auto 50%; transform: translateX(-50%) scale(min(var(--unzoom, 1), 2.4)); transform-origin: 50% 0; padding: 0 var(--space-2xs); border-radius: var(--space-2xs); background: var(--color-ink); color: var(--color-paper); font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+/* The way to the next part of the story. It shines through the fog, so it can be seen from anywhere. */
+.way-out { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.way-out svg { width: 100%; height: 100%; overflow: visible; animation: beckon-flag 1.4s ease-in-out infinite; }
+.way-out circle { fill: var(--gilt); stroke: var(--map-ink); stroke-width: 3; }
+.way-out path { fill: var(--color-accent-2); stroke: var(--map-ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+/* Near the side of the map, the name grows inwards. */
+.way-out.at-right .token-name { inset: calc(100% + 4px) 0 auto auto; transform: scale(min(var(--unzoom, 1), 2.4)); transform-origin: 100% 0; }
+.way-out.at-left .token-name { inset: calc(100% + 4px) auto auto 0; transform: scale(min(var(--unzoom, 1), 2.4)); transform-origin: 0 0; }
+.way-out.is-off { opacity: .55; }
+.way-out.is-off svg { animation: none; }
+@keyframes beckon-flag { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .way-out svg { animation: none; } }
 .map-tools { position: absolute; z-index: var(--z-dropdown); right: var(--space-sm); bottom: var(--space-md); display: flex; gap: var(--space-xs); }
 
 /* Things on the map, and letters */

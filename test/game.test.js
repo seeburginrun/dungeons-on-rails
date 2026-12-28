@@ -226,6 +226,13 @@ test('ready-made adventures import cleanly and can be played through', () => {
     });
     assert.ok(maps.some((m) => Object.values(m.props).some((p) => p.items.some((g) => g.name === WORLDS[t.s.world].potion))), `${adventure.name}: something to heal with`);
     assert.ok(maps.some((m) => m.scene.letters.length), `${adventure.name}: a letter`);
+    maps.forEach((m, i) => {
+      const where = `${adventure.name}: ${m.name}`, last = i === maps.length - 1;
+      assert.ok(m.scene.goal && m.scene.out, `${where} has a goal, and words for when it is done`);
+      assert.equal(!!m.exit, !last, `${where} shows the way to the next map`);
+      assert.equal(!!m.scene.teaser, last, `${where} hints at another story only at the end`);
+      if (m.exit) assert.ok(R.walk({ ...m, terrain: m.terrain.replaceAll('D', 'O') }, m.start)[m.exit.y * m.cols + m.exit.x] < Infinity, `${where}: the heroes can walk to the way out`);
+    });
     assert.ok(!('scene' in viewFor(t.s, false).map) && !JSON.stringify(viewFor(t.s, false)).includes(adventure.scenes[0].notes.slice(0, 20)));
   }
 });
@@ -986,7 +993,7 @@ test('everyone can see how far along the map and the story are', () => {
   const was = viewFor(t.s, false);
   t.dm('updateToken', { token: Object.keys(t.s.maps[a].tokens)[0], delta: -99 });
   assert.ok(now().done);
-  assert.deepEqual(viewFor(t.s, false).story, { at: 1, of: 2, done: true });
+  assert.deepEqual(viewFor(t.s, false).story, { at: 1, of: 2, done: true, name: null, goal: null, next: 'Two', exit: null });
   assert.ok(momentsFor(was, viewFor(t.s, false)).some((m) => /Part 1 of 2 is finished/.test(m.title)));
   t.s.maps[b].next = a;
   assert.equal(R.chain(t.s.maps, t.s.maps[a]).length, 2, 'a story that goes in a ring still ends');
@@ -1207,4 +1214,28 @@ test('a door lies along its wall, whichever way the wall runs', () => {
   assert.equal(up(['f#f', 'fOf', 'f#f']), true, 'an open door knows its wall too');
   assert.equal(up(['f00', 'fD0', 'f00']), true, 'a player who has only seen one side');
   assert.equal(up(['000', '0D0', '0f0']), false);
+});
+
+test('players know their goal, when they reach it and where to go next', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, adventure = adventures.find((a) => a.scenes.length > 1), kid = () => viewFor(t.s, false), dm = () => viewFor(t.s, true), steps = () => { const g = dm(); return nextSteps(g, g.maps[g.activeMap], monsters, srd); };
+  const first = t.dm('importAdventure', { adventure }).map;
+  t.dm('travel', { map: first });
+  assert.ok(Object.values(t.s.maps[first].tokens).some((x) => x.heroId === h), 'heroes arrive with the map');
+  assert.equal(kid().story.goal, adventure.scenes[0].goal);
+  assert.ok(!JSON.stringify(kid()).includes(adventure.scenes[1].name), 'the next place is a secret');
+  assert.throws(() => t.kid('travel', { map: first }), /Only the Dungeon Master/);
+  t.dm('updateMap', { map: first, told: true });
+  const was = kid();
+  t.dm('updateMap', { map: first, finished: true });
+  assert.ok(kid().story.done, 'without beating every monster');
+  assert.deepEqual([kid().story.next, kid().story.exit], [adventure.scenes[1].name, adventure.scenes[0].exit]);
+  assert.match(momentsFor(was, kid())[0].text, /Walk to the gold flag/);
+  assert.match(playerNext(kid(), t.s.heroes[h], Object.keys(kid().map.tokens)[0], []).text, /to the right/);
+  assert.deepEqual([steps()[0].learn, steps()[0].say], ['travel', adventure.scenes[0].out]);
+  const before = kid();
+  t.dm(...steps()[0].do);
+  assert.equal(momentsFor(before, kid())[0].title, adventure.scenes[1].name);
+  assert.ok(Object.values(kid().map.tokens).some((x) => x.heroId === h));
+  t.dm('startEncounter', { map: t.s.activeMap });
+  assert.throws(() => t.dm('travel', { map: first }), /fight/);
 });

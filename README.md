@@ -261,7 +261,7 @@ Each screen follows its own device's motion setting. If your maps stand still, a
 
 ## Pictures
 
-DoR comes with about 1,230 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the four worlds. They are in [art](art).
+DoR comes with about 1,450 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the four worlds. They are in [art](art).
 
 ### Use your own
 

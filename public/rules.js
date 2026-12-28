@@ -305,9 +305,12 @@ export function magicFor(level, magic, chance = Math.random) {
   return groups.size ? pick(pick([...groups.values()])) : null;
 }
 
+// Things that look alike share a picture. Words here have no s at the end.
+const LIKE = [['amulet', ['periapt', 'talisman', 'medallion', 'necklace', 'scarab', 'brooch', 'pendant', 'locket']], ['glove', ['gauntlet', 'bracer']], ['boot', ['slipper', 'shoe', 'sandal']], ['cloak', ['cape', 'mantle']], ['book', ['manual', 'tome', 'grimoire']], ['arrow', ['ammunition']], ['crown', ['circlet', 'headband', 'diadem', 'tiara']], ['bottle', ['flask', 'decanter', 'jug']], ['potion', ['philter', 'elixir']], ['bag', ['haversack', 'satchel']], ['goggle', ['eye', 'spectacle', 'lense']], ['helm', ['helmet']], ['figurine', ['statuette', 'idol']], ['stone', ['luckstone', 'rock']], ['wing', ['winged']]];
 /** The picture that fits what someone typed: "2 silver keys" finds key. Every word of the id must be there, and the longest id wins. */
 export function itemPicture(name, ids) {
   const words = (s) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map((w) => w.replace(/s$/, '')), said = new Set(words(name));
+  for (const [like, others] of LIKE) if (others.some((o) => said.has(o))) said.add(like);
   return ids.filter((id) => words(id).every((w) => said.has(w))).sort((a, b) => words(b).length - words(a).length || b.length - a.length)[0] ?? null;
 }
 /** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */

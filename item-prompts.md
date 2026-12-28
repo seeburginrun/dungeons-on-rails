@@ -302,3 +302,53 @@ The nine, left to right, top row first:
 8. Tower pass: a clip-on visitor badge with a skyscraper symbol.
 9. Soup recipe: a stained old card with a drawing of a noodle bowl.
 ```
+
+## Item 30
+
+<!-- potion wand staff rod amulet boots gloves belt bag -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family fantasy tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
+
+Style, the same in all nine: hand-painted storybook fantasy, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Magic potion: a small round glass bottle of swirling purple liquid, with a cork.
+2. Magic wand: a thin, twisted wooden wand with a glowing blue tip.
+3. Wizard’s staff: a tall wooden staff with a glowing green crystal held in its curled top.
+4. Magic rod: a short, thick golden rod with a red gem at each end.
+5. Amulet: a round gold amulet with a blue stone, on a chain.
+6. Magic boots: a pair of soft green leather boots with curled toes.
+7. Magic gloves: a pair of brown leather gloves with silver stitching.
+8. Magic belt: a wide leather belt with a big bronze buckle, coiled up.
+9. Magic bag: a brown cloth bag tied with cord, with starlight shining out of the top.
+```
+
+## Item 31
+
+<!-- bottle horn helm carpet broom figurine goggles stone wings -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family fantasy tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
+
+Style, the same in all nine: hand-painted storybook fantasy, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Magic bottle: a brass bottle with a stopper and a curl of blue smoke.
+2. Horn: a curved horn for blowing, with silver bands.
+3. Helm: a shiny steel helmet with small golden wings.
+4. Flying carpet: a rolled red and gold carpet with tassels, one end curling up.
+5. Flying broom: a wooden broom with neat straw bristles and a ribbon.
+6. Figurine: a tiny carved stone owl on a round base.
+7. Goggles: round brass goggles with dark green glass and a leather strap.
+8. Magic stone: a smooth grey stone with a glowing golden swirl on it.
+9. Magic wings: a pair of folded white feather wings joined by a silver clasp.
+```

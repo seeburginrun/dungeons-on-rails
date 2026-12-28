@@ -1519,3 +1519,9 @@ test('badges: players and the Dungeon Master earn them, practice does not count,
   assert.deepEqual(Object.keys(TEACH).sort(), CONCEPTS.map(([k]) => k).sort());
   assert.equal(teachNext([{ name: 'A', learned: ['roleplay'] }, { name: 'B' }])[0].who.join(), 'B');
 });
+
+test('every spell has a picture, and magic items share the ones that look alike', () => {
+  const ids = (d) => readdirSync(new URL(`../art/${d}`, import.meta.url)).map((f) => f.replace(/\.\w+$/, '')), items = ids('items').filter((k) => !/^(space|cyber|epic)-/.test(k)), pic = (name) => R.itemPicture(name, items);
+  assert.deepEqual(Object.keys(srd.spells).filter((k) => !ids('spells').includes(k)), []);
+  assert.deepEqual(['Periapt of Health', 'Slippers of Spider Climbing', 'Wand of Fear', 'Healing Potion', 'Quarterstaff', 'Rope'].map(pic), ['amulet', 'boots', 'wand', 'healing-potion', 'quarterstaff', 'rope']);
+});

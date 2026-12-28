@@ -51,6 +51,8 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Done: press a square to walk there, with a numbered line and a count of the steps left.
 - Done: sound effects for dice, walking, doors, fights and spells, and a **Cast it** button that uses the slot.
 - Done: pick a hero by picture, join with a QR code, shorter tours, and plain-word attacks at 8+.
+- Done: the Dungeon Master tells results first, big moments on the table, jobs and cheering for waiting players, and an ending on every screen.
+- Done: a story trail that shows when a map is finished, and a count of the steps and attacks left in a turn.
 - Printable maps and character sheets, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Search Open5e monsters.
 

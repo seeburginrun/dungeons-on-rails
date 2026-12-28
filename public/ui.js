@@ -116,6 +116,9 @@ export function useSounds(srd, on, mine) {
   useEffect(() => { const was = last.current; last.current = game; if (playing && game && was !== game) playSounds(soundsFor(was, game, { mine, spells: srd.spells })); }, [game]);
 }
 
+/** Which part of the story this is, for the players. */
+export const StoryLine = ({ story }) => story && (story.of > 1 || story.done) && html`<div class=${`story-line ${story.done ? 'is-done' : ''}`} role="status">${story.of > 1 && html`<strong>Part ${story.at} of ${story.of}</strong><span class="steps-marks" aria-hidden="true">${Array.from({ length: story.of }, (_, i) => html`<i key=${i} class=${i + 1 < story.at || (i + 1 === story.at && story.done) ? '' : 'is-used'}></i>`)}</span>`}${story.done && html`<span>You have finished this place. ${story.at < story.of ? 'Look around, or move on.' : 'That was the last one!'}</span>`}</div>`;
+
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
@@ -147,10 +150,10 @@ export const ADV = [['normal', 'Normal', 'Roll one d20.'], ['advantage', 'Advant
 const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the higher'], ['disadvantage', 'Two dice, keep the lower']];
 
 export const outcomeText = (r) => {
-  if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? 'Miss' : 'Tell the Dungeon Master your number';
+  if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? `Miss. ${r.who.heroId ? R.missText(r) : ''}`.trim() : 'Tell the Dungeon Master your number';
   if (['damage', 'dice', 'heal', 'cast'].includes(r.kind)) return '';
   const twenty = r.kept === 20 ? 'Natural 20! ' : r.kept === 1 ? 'Natural 1. ' : '';
-  return twenty + (r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? 'Not this time' : '');
+  return twenty + (r.held ? 'Look at your Dungeon Master!' : r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? `Not this time. ${R.missText(r)}`.trim() : '');
 };
 export const sums = (r) => {
   const bonus = r.mod ?? r.bonus ?? 0, plus = bonus ? ` ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}` : '';
@@ -222,11 +225,12 @@ function RollSteps({ flow, onClose }) {
   if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
-    const line = outcomeText(roll), dying = roll.save && roll.kind === 'attack', more = roll.kind === 'attack' && roll.outcome !== 'miss';
-    body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${roll.outcome ?? 'plain'}`} after=${html`
+    // The Dungeon Master may tell them the result while this is open.
+    const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', more = roll.kind === 'attack' && roll.outcome !== 'miss';
+    body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
-        ${line && html`<p class="outcome">${line}</p>`}${roll.text && html`<p class="story">${roll.text}</p>`}
+        ${line && html`<p class="outcome">${line}</p>`}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
   } else {
     body = html`${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
@@ -254,7 +258,7 @@ export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.ou
   <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` ${r.kind === 'heal' ? 'for' : 'on'} ${r.target.name}` : ''}
     <div class="muted">${r.kind === 'cast' ? 'Cast a spell' : r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
-  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
+  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.held ? ' (only you can see this yet)' : ''}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
 
 /** A player asks to open a shut door. The Dungeon Master answers. */
 export const knockOn = async (h, cell) => { if (await act('knock', { hero: h.id, cell })) toast(`${h.name} asks to open the door.`); };
@@ -264,6 +268,9 @@ export const DeathSaves = ({ h }) => html`<dl class="saves">${[['good', 'Good'],
 
 // The same party every time, so nothing jumps about when the screen draws again.
 const PAPER = Array.from({ length: 60 }, (_, i) => { const a = (i * 137.5 * Math.PI) / 180; return { x: Math.cos(a) * (12 + (i * 7) % 34), y: Math.sin(a) * (10 + (i * 11) % 26) - 14, turn: (i * 97) % 720, wait: (i % 5) * 40, colour: R.COLOURS[i % R.COLOURS.length], side: i % 2 }; });
+/** Paper and balloons, for the best moments. */
+export const Party = () => html`<div class="party-air" aria-hidden="true">${[0, 1].map((side) => html`<div class=${`popper popper--${side}`} key=${side}>${PAPER.filter((p) => p.side === side).map((p, i) => html`<i key=${i} style=${{ '--x': `${p.x}vmin`, '--y': `${p.y}vmin`, '--turn': `${p.turn}deg`, '--wait': `${p.wait}ms`, background: `var(--hero-${p.colour})` }}></i>`)}</div>`)}
+    ${R.COLOURS.map((c, i) => html`<span class="balloon" key=${c} style=${{ '--at': `${4 + i * 12.5}%`, '--wait': `${(i * 370) % 1500}ms`, '--balloon': `var(--hero-${c})` }}></span>`)}</div>`;
 /** Party poppers and balloons when a hero goes up a level. mine: only celebrate this hero. No mine means everyone, for the table. */
 export function LevelUp({ game, mine }) {
   const before = useRef(null), [who, setWho] = useState([]), heroes = Object.values(game.heroes).filter((h) => !mine || h.id === mine), now = heroes.map((h) => `${h.id}:${h.level}`).join();
@@ -274,8 +281,7 @@ export function LevelUp({ game, mine }) {
   }, [now]);
   const shown = who.map((id) => game.heroes[id]).filter(Boolean);
   if (!shown.length) return null;
-  return html`<div class="party-time"><div aria-hidden="true">${[0, 1].map((side) => html`<div class=${`popper popper--${side}`} key=${side}>${PAPER.filter((p) => p.side === side).map((p, i) => html`<i key=${i} style=${{ '--x': `${p.x}vmin`, '--y': `${p.y}vmin`, '--turn': `${p.turn}deg`, '--wait': `${p.wait}ms`, background: `var(--hero-${p.colour})` }}></i>`)}</div>`)}
-    ${R.COLOURS.map((c, i) => html`<span class="balloon" key=${c} style=${{ '--at': `${4 + i * 12.5}%`, '--wait': `${(i * 370) % 1500}ms`, '--balloon': `var(--hero-${c})` }}></span>`)}</div>
+  return html`<div class="party-time"><${Party} />
     <div class="party-card" role="status"><h2>${shown.length === 1 ? `${shown[0].name} is level ${shown[0].level}!` : 'Level up!'}</h2>${shown.length > 1 && html`<ul>${shown.map((h) => html`<li key=${h.id}>${h.name} is level ${h.level}</li>`)}</ul>`}<p>${mine ? 'You are stronger now. Look at your Hero page to see what is new.' : 'Well played, everyone.'}</p><button type="button" class="btn btn--primary" onClick=${() => setWho([])}>Hooray!</button></div></div>`;
 }
 

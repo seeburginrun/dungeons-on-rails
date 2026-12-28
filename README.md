@@ -158,6 +158,15 @@ To lay a tablet on the table as a shared map, choose **The map on the table** in
 
 In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
 
+## Telling the story
+
+- **You say it first.** When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
+- **Where you are.** The top of the **Table** tab shows which part of the story this is, what is left to do on the map, and a button to move on when it is finished. Players see "Part 1 of 3".
+- **What is left in a turn.** Steps and attacks are counted on the player's screen, the table and yours. A monster's count comes from its Multiattack.
+- **Big moments** fill the table screen: meeting monsters, a natural 20, winning a fight and finishing a map.
+- **While they wait,** players get a small job that changes every turn, and can cheer for a friend or boo a monster.
+- **The end.** **Finish the story**, or **Rest** > **Finish for today**, shows each hero's best moment, the treasure and your "Next time…" on every screen.
+
 ## Music and sounds
 
 Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.

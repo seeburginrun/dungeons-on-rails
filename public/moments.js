@@ -1,0 +1,28 @@
+// The big moments. The table screen fills up for them, and every screen shows how the story ends.
+import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import { Face, Party } from './ui.js';
+import { momentsFor } from './sfx.js';
+
+/** Shows the moments one after another. Each goes by itself, or when somebody presses it. */
+export function Moments({ game }) {
+  const last = useRef(null), [queue, setQueue] = useState([]), now = queue[0], next = () => setQueue((q) => q.slice(1));
+  useEffect(() => {
+    const was = last.current;
+    last.current = game;
+    for (const m of was && was !== game ? momentsFor(was, game) : []) setTimeout(() => setQueue((q) => [...q, m]), m.wait * 1000);
+  }, [game]);
+  useEffect(() => { if (!now) return; const timer = setTimeout(next, 4500); return () => clearTimeout(timer); }, [now]);
+  return html`<div role="status">${now && html`<button type="button" class="moment" key=${now.title + now.text} onClick=${next}>${now.who && html`<${Face} who=${now.who} size="face--moment" />`}<strong>${now.title}</strong><span>${now.text}</span></button>`}</div>`;
+}
+
+/** The end of the story, or of today's part of it, on every screen. mine: this player's hero, who comes first. */
+export function Ending({ game, mine }) {
+  const e = game.ending, [closed, setClosed] = useState(() => localStorage.getItem('dor.ending'));
+  if (!e || closed === e.id) return null;
+  const heroes = [...e.heroes].sort((a, b) => (b.id === mine) - (a.id === mine)), loot = [...(e.gold ? [`${e.gold} gold`] : []), ...e.items];
+  return html`<section class="ending" aria-labelledby="ending-title">${e.done && html`<${Party} />`}<div class="ending-page"><h1 id="ending-title" tabindex="-1">${e.done ? 'You did it!' : 'That is all for today'}</h1><p>${game.name}</p>
+    <ul class="ending-heroes">${heroes.map((h) => html`<li key=${h.id} class=${h.id === mine ? 'is-mine' : ''}><${Face} who=${game.heroes[h.id] ?? h} size="face--xl" /><strong>${h.name}</strong><span>${h.text}</span></li>`)}</ul>
+    ${loot.length > 0 && html`<div><h2>What you found</h2><p>${loot.join(', ')}</p></div>`}
+    ${e.next && html`<div><h2>Next time…</h2><p class="ending-next">${e.next}</p></div>`}
+    <button type="button" class="btn btn--primary" onClick=${() => { localStorage.setItem('dor.ending', e.id); setClosed(e.id); }}>Close</button></div></section>`;
+}

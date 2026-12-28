@@ -1,9 +1,10 @@
-// Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change.
+// Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change, and `momentsFor` finds the big moments the same way.
 import { band, effectsBus } from './music.js';
+import { fightWon } from './rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), times = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 /** How long the dice tumble on screen, in seconds. What a roll did must not be heard before the dice land. */
-const TUMBLE = 1.15;
+export const TUMBLE = 1.15;
 
 // Each one plays from time t. k is the band from music.js. Notes are MIDI numbers.
 const ELEMENTS = {
@@ -55,6 +56,7 @@ export const SOUNDS = {
   chest(k, t) { times(5, (i) => k.slide(t + i * 0.06, 'sawtooth', 260 + i * 22, 230 + i * 22, 0.05, 0.07)); [84, 88, 91, 96].forEach((m, i) => k.bell(t + 0.35 + i * 0.07, m, 0.08)); },
   coins(k, t) { times(6, (i) => k.bell(t + i * 0.06 + rnd(0, 0.03), rnd(95, 104), 0.07)); },
   horn(k, t) { k.brass(t, 0.25, 50, 0.2); k.brass(t + 0.3, 0.9, 57, 0.2); k.drum(t, 0.8, 70); k.drum(t + 0.3, 0.9, 70); },
+  cheer(k, t) { times(5, (i) => k.clack(t + i * 0.09 + rnd(0, 0.03), 0.5)); [79, 83, 86].forEach((m, i) => k.pluck(t + i * 0.07, m, 0.3)); },
   turn(k, t) { k.bell(t, 76, 0.16); k.bell(t + 0.16, 83, 0.18); },
   levelup(k, t) { [60, 64, 67, 72].forEach((m, i) => k.brass(t + i * 0.13, i < 3 ? 0.13 : 0.9, m, 0.13)); [84, 88, 91, 96].forEach((m, i) => k.bell(t + 0.55 + i * 0.09, m, 0.1)); },
 };
@@ -85,8 +87,11 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
     if (r.kind === 'damage') add(Object.hasOwn(SOUNDS, r.type) ? r.type : 'Bludgeoning', at);
     if (r.kind === 'heal') add('heal', at);
     if (r.kind === 'cast') add(spellSound(r.spell, spells[r.spell]));
-    if (r.kind === 'check') { if (r.kept === 20) add('crit', at); else if (r.outcome) add(r.outcome === 'success' ? 'good' : 'bad', at); }
+    if (r.kind === 'check') { if (r.kept === 20) add('crit', at); else if (r.outcome && !r.held) add(r.outcome === 'success' ? 'good' : 'bad', at); }
   }
+  // The Dungeon Master has just told them how it went.
+  const waiting = new Set(before.rolls.filter((r) => r.held).map((r) => r.id)), told = after.rolls.find((r) => waiting.has(r.id) && !r.held && r.outcome && (!mine || r.who.heroId === mine));
+  if (told) add(told.outcome === 'success' ? 'good' : 'bad');
   let rested = false;
   for (const h of Object.values(after.heroes)) {
     const was = before.heroes[h.id];
@@ -97,10 +102,12 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
     else if (h.hp > was.hp && !healed && h.level === was.level) rested = true;
     if (h.gold > was.gold) add('coins');
   }
-  if (rested) add('heal');
+  if (after.ending && !before.ending) add('levelup');
+  else if (rested) add('heal');
   if (here) {
     // The Dungeon Master's screen knows about hidden pieces. The room must not hear them.
     const heard = (t) => t.heroId || (!t.hidden && isClear(b, t.x, t.y));
+    if (Object.values(b.tokens).some((t) => !t.heroId && !isDown(t) && heard(t) && !(a.tokens[t.id] && !a.tokens[t.id].hidden && isClear(a, a.tokens[t.id].x, a.tokens[t.id].y)))) add('growl');
     for (const t of Object.values(b.tokens)) {
       const was = a.tokens[t.id];
       if (!was || !heard(t)) continue;
@@ -112,8 +119,32 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
     if ((b.knocks?.length ?? 0) > (a.knocks?.length ?? 0)) add('knock');
     if (Object.values(b.props ?? {}).some((p) => p.open && !p.hidden && a.props?.[p.id] && !a.props[p.id].open)) add('chest');
   }
+  const wonNow = (g) => (g.maps ? fightWon(g) : g.encounter?.won);
+  if (wonNow(after) && !wonNow(before)) add('levelup', hit + 0.5);
+  if ((after.encounter?.cheers?.length ?? 0) > (before.encounter?.cheers?.length ?? 0)) add('cheer');
   if (after.encounter && !before.encounter) add('horn');
   if (myPiece && after.encounter?.turn === myPiece && before.encounter?.turn !== myPiece) add('turn', hit && hit + 0.6);
+  return out;
+}
+
+const plain = (name) => name.replace(/ \d+$/, '');
+/** What just happened that everyone should look up for: [{ title, text, who, wait (seconds) }]. Both games are what the players may see. */
+export function momentsFor(before, after) {
+  if (!before || before.name !== after.name || before.world !== after.world || !!before.practice !== !!after.practice) return [];
+  const known = new Set(before.rolls.map((r) => r.id)), rolls = after.rolls.filter((r) => !known.has(r.id)), out = [];
+  // A screen that was asleep does not replay old news.
+  if (rolls.length > 3) return [];
+  const wait = (r) => (r && !r.manual && r.dice?.length ? TUMBLE : 0), hero = (r) => ({ ...after.heroes[r.who.heroId], ...r.who }), won = after.encounter?.won && !before.encounter?.won;
+  for (const r of rolls) if (r.kept === 20 && after.heroes[r.who.heroId]) out.push({ title: 'Natural 20!', text: `${r.who.name}: ${r.label}`, who: hero(r), wait: wait(r) });
+  if (won) {
+    const blow = rolls.findLast((r) => r.kind === 'damage' && after.heroes[r.who.heroId]);
+    out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
+  }
+  if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: after.story.at < after.story.of ? 'Where to next?' : 'That was the last one.', wait: 0 });
+  if (before.map && after.map && before.map.id === after.map.id) {
+    const fresh = Object.values(after.map.tokens).filter((t) => !t.heroId && t.status !== 'Down' && !before.map.tokens[t.id]), names = [...new Set(fresh.map((t) => plain(t.name)))];
+    if (names.length) out.push({ title: names.length > 2 ? `${fresh.length} monsters!` : `${names.map((n) => { const many = fresh.filter((t) => plain(t.name) === n).length; return many > 1 ? `${n} x ${many}` : n; }).join(' and ')}!`, text: 'What do you do?', who: fresh[0], wait: 0 });
+  }
   return out;
 }
 

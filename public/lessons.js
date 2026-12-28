@@ -31,6 +31,8 @@ export const LESSONS = {
   treasure: ['Treasure', 'Describe it before you say what it is worth: something glints under the straw. Then let the players decide who gets what. That talk is part of the game, so do not rush it.'],
   letter: ['Letters and clues', 'A letter lets the players find things out by themselves. Give them time to read it, and ask what they think it means. If they guess something better than your plan, use their idea.'],
   short_rest: ['Short rest', 'This is an hour’s break: food, bandages and a chat. Each hero has one hit die for each level, and rolls it to get HP back. Spent dice come back after a long rest, which is a night’s sleep. Ask what the heroes talk about while they eat.'],
+  tell: ['You say it first', 'The players see their number, but not if it worked. That moment of looking at you is the best part of the game, so make them wait a second. Then say what happens in your own words. A miss should change something too: a noise, a clue, a new problem.'],
+  after: ['Before next time', 'Write down one thing the players loved and one question they still have. That is most of your next story.'],
   end: ['Finishing well', 'Ask each player for their favourite moment. Their answers tell you what to put in next time.'],
 };
 

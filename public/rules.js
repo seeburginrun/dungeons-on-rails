@@ -118,6 +118,47 @@ const HEALING = {
   'prayer-of-healing': { n: 2, d: 8, more: 1, many: 5, flat: true, slow: true }, 'mass-cure-wounds': { n: 5, d: 8, more: 1, many: 6, action: true },
 };
 /** Every way this hero can heal. slots: the spell slots they could use now. self: only themselves. slow: too long for a fight. left: uses, or HP in the pool, before a long rest. resting: a short rest is on, so they can roll hit dice. */
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+/** How many times this hero may attack in one turn. */
+export const heroHits = (h, srd) => Math.max(1, ...srd.classes[h.class].features.filter((f) => f.level <= h.level).map((f) => ({ 'Extra Attack': 2, 'Two Extra Attacks': 3, 'Three Extra Attacks': 4 })[f.name] ?? 1));
+/** The same for a monster: "one Bite attack and two Claw attacks" is three. facts is its page in the monster list. */
+export const monsterHits = (facts) => {
+  const [first] = (facts?.notes?.find((n) => n.name === 'Multiattack')?.text ?? '').split(/\.|,? or it makes/);
+  return [...first.matchAll(/\b(one|two|three|four|five|six)\b(?= [\w ]*?attacks?\b)/g)].reduce((n, m) => n + WORDS[m[1]], 0) || 1;
+};
+export const monsterSpeed = (t, facts) => (t.hp <= 0 || t.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : Math.max(...[...(facts?.speed ?? '30').matchAll(/(?:^|fly )(\d+)/g)].map((m) => Number(m[1]))));
+/** What is left of this turn, in squares and attacks. did is what they used their one thing on, if it was not an attack. */
+export function turnLeft(e, map, piece, reach, most) {
+  const gone = walk(map, walkStart(map, piece, e.from))[piece.y * map.cols + piece.x], other = e.did && e.did !== 'attack' ? e.did : null;
+  return { steps: Math.max(0, Math.floor((reach - gone) / 5)), mostSteps: reach / 5, hits: other ? 0 : Math.max(0, most - (e.did ? e.hits ?? 1 : 0)), mostHits: most, did: other };
+}
+/** The maps of one story in order, from the first to the last. */
+export function chain(maps, map) {
+  const list = [map], before = (m) => Object.values(maps).find((x) => x.next === m.id && !list.includes(x));
+  for (let m = before(map); m; m = before(m)) list.unshift(m);
+  for (let m = maps[map.next]; m && !list.includes(m); m = maps[m.next]) list.push(m);
+  return list;
+}
+/** How far along one map is. Treasure is extra: a map is finished without it. */
+export function progress({ maps, encounter }, map) {
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter((t) => t.hp <= 0).length, told = !!map.told || !map.scene?.read;
+  const list = chain(maps, map);
+  return { at: list.indexOf(map) + 1, of: list.length, list, told, foes: foes.length, beaten, loot: loot.length, opened: loot.filter((p) => p.open).length, done: told && beaten === foes.length && (foes.length > 0 || !!map.scene) && encounter?.mapId !== map.id };
+}
+export const NO_DEED = 'Was there from start to finish';
+/** True when nothing in this fight is left standing against the heroes. */
+export const fightWon = ({ encounter: e, maps }) => { const foes = e ? e.order.map((o) => maps[e.mapId].tokens[o.tokenId]).filter((t) => t && !t.heroId) : []; return foes.length > 0 && foes.every((t) => t.hp <= 0); };
+/** Something real to do while somebody else is playing. NAME is who. It changes every turn. */
+export const JOBS = ['Plan your turn: where will you stand, and what will you do?', 'You are the lookout. Which monster looks the most hurt? Tell the others.', 'You are the storyteller. When NAME is done, say what it looked like.', 'You are the scout. What on the map could help? A door, a table, some water?', 'You are the healer’s friend. Ask everyone how many HP they have left. Who needs help?'];
+const MISSES = ['It ducks just in time.', 'It jumps back.', 'So much noise, but no harm done.', 'It hits the ground beside it.'];
+/** Why a roll did not work, so that a miss is a story too. Empty when the number needed is secret. */
+export function missText(r) {
+  const need = r.kind === 'attack' ? r.need ?? r.ac : r.dc;
+  if (r.kind === 'attack' && r.kept === 1) return 'A 1 always misses. It happens to every hero.';
+  if (need == null || r.total == null) return '';
+  const close = need - r.total <= 2;
+  return `You needed ${need}. ${close ? 'So close!' : r.kind === 'attack' ? MISSES[r.kept % MISSES.length] : 'It was a hard one.'}`;
+}
 /** Attacks with the best first. best marks the one to reach for: the most harm on a usual turn, free to use all day. far means it does not need to be next to them. */
 export function ranked(h, srd) {
   const usual = (a) => { const d = parseDice(a.dice); return d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) * Math.min(0.95, (a.save ? a.dc - 2 : a.bonus + 8) / 20); };

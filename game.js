@@ -69,6 +69,8 @@ function log(s, entry) {
   s.rolls.splice(0, s.rolls.length - 100);
   return full;
 }
+/** Remembers the best thing each hero did, for the end of the story. */
+const deed = (s, heroId, score, text) => { const h = s.heroes[heroId]; if (h && score > (h.best?.score ?? 0)) h.best = { score, text }; };
 const heroWho = (h) => ({ heroId: h.id, name: h.name, colour: h.colour });
 
 function checkBonus(h, srd, key) {
@@ -130,7 +132,7 @@ function nextTurn(s) {
     const { token } = findToken(s, e.order[i].tokenId);
     const h = s.heroes[token.heroId];
     if (h ? R.deathDone(h) : token.hp <= 0) continue;
-    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null });
+    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [] });
     if (h?.hp <= 0) askDeath(s, [h.id]);
     return;
   }
@@ -217,12 +219,12 @@ const everyone = {
       who = { name: token.name, tokenId: token.id, ...look(token) };
       atk = token.attacks?.[a.attack];
       secret = !visible(map, token);
-      if (atk && s.encounter?.turn === token.id) s.encounter.did = 'attack';
+      if (atk && s.encounter?.turn === token.id) Object.assign(s.encounter, { did: 'attack', hits: (s.encounter.hits ?? 0) + 1 });
     } else {
       const h = actingHero(s, a);
       who = heroWho(h);
       atk = R.attacks(h, srd).find((x) => x.id === a.attack);
-      if (atk && onTurn(s, h)) s.encounter.did ??= 'attack';
+      if (atk && onTurn(s, h)) { s.encounter.did ??= 'attack'; s.encounter.hits = (s.encounter.hits ?? 0) + 1; }
     }
     if (!atk) refuse('That attack is not on the sheet any more.');
     if (atk.slot === null) refuse('You have no spell slot left for that.');
@@ -238,6 +240,7 @@ const everyone = {
     if (atk.save) return { roll: log(s, { ...base, save: atk.save, saveDc: atk.dc, half: !!atk.half, dice: [], outcome: null, crit: false }).id };
     const r = d20(adv, a.dice), total = r.kept + atk.bonus, crit = r.kept === 20;
     const outcome = crit ? 'hit' : r.kept === 1 ? 'miss' : ac == null ? null : total >= ac ? 'hit' : 'miss';
+    if (crit && who.heroId) deed(s, who.heroId, 40, `Rolled a natural 20 with ${atk.name}`);
     return { roll: log(s, { ...base, adv, ...r, mod: atk.bonus, total, outcome, crit, ac }).id };
   },
   /** A spell with nothing to roll. Those that hit or heal go through attack and heal. */
@@ -262,7 +265,10 @@ const everyone = {
     // Even a bad rest gives 1 HP back.
     if (heal.id === 'hit-die') r.total = Math.max(1, r.total);
     if (heal.left) h.used = { ...h.used, [heal.id]: (h.used?.[heal.id] ?? 0) + (heal.pool ? r.total : 1) };
+    const woke = who.filter((k) => s.heroes[k].hp <= 0).map((k) => s.heroes[k].name);
     for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
+    if (woke.length) deed(s, h.id, 60, `Saved ${woke.join(' and ')}`);
+    else if (who.some((k) => k !== h.id)) deed(s, h.id, 12 + r.total, `Healed ${who.map((k) => s.heroes[k].name).join(' and ')} for ${r.total} HP`);
     if (heal.slots) h.slotsUsed[a.slot - 1]++;
     if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
     if (heal.action && onTurn(s, h)) s.encounter.did ??= 'cast';
@@ -284,6 +290,7 @@ const everyone = {
     if (!h) refuse('Pick a hero first.');
     if (!item) refuse('Somebody already took that.');
     h.gear = gearList([...h.gear, { name: item.name, qty: 1 }]);
+    (s.found ??= { gold: 0, items: [] }).items.push(item.name);
     prop.items = prop.items.map((g) => (g === item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
   },
   /** Splits the gold in an open chest between the heroes on that map. */
@@ -292,7 +299,15 @@ const everyone = {
     if (!prop.open || !prop.gold) refuse('The gold is already shared.');
     if (!heroes.length) refuse('Put the heroes on the map first.');
     heroes.forEach((h, i) => { h.gold = Math.min(999999, h.gold + Math.floor(prop.gold / heroes.length) + (i < prop.gold % heroes.length ? 1 : 0)); });
+    (s.found ??= { gold: 0, items: [] }).gold += prop.gold;
     prop.gold = 0;
+  },
+  /** Anyone waiting can cheer the one who is playing, once each turn. */
+  cheer(s, a) {
+    const h = actingHero(s, a), e = s.encounter;
+    if (!e?.turn) refuse('There is no fight right now.');
+    if (onTurn(s, h)) refuse('It is your turn!');
+    if (!(e.cheers ??= []).includes(h.id)) e.cheers.push(h.id);
   },
   /** What a hero does with their turn, when it is not an attack. */
   turnAction(s, a) {
@@ -321,9 +336,12 @@ const everyone = {
     const { label, mod } = checkBonus(h, srd, q.key), r = d20(q.adv, a.dice), total = r.kept + mod;
     const outcome = q.dc == null ? null : total >= q.dc ? 'success' : 'fail';
     const entry = log(s, { kind: 'check', who: heroWho(h), label: q.label || label, adv: q.adv, ...r, mod, total, outcome, dc: q.dc, showDc: q.showDc, text: outcome ? q[outcome] : '' });
+    // The Dungeon Master tells the story first. Then the screens say it too.
+    if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.door && { door: q.door }) });
+    if (outcome === 'success' && q.key !== 'death') deed(s, h.id, r.kept === 20 ? 38 : q.dc + 5, `Rolled ${total} for ${entry.label}`);
     q.results[h.id] = entry.id;
     if (q.key === 'death') entry.text = [deathSave(h, r.kept), entry.text].filter(Boolean).join(' ');
-    if (outcome === 'success' && q.door && s.maps[q.door.map]?.terrain[q.door.cell] === 'D') dmOnly.door(s, q.door);
+    if (outcome === 'success' && !entry.held && q.door && s.maps[q.door.map]?.terrain[q.door.cell] === 'D') dmOnly.door(s, q.door);
     if (q.key === 'initiative' && s.encounter) {
       for (const o of s.encounter.order) if (findToken(s, o.tokenId).token.heroId === h.id) o.init = total;
       sortTurns(s.encounter);
@@ -384,9 +402,29 @@ const dmOnly = {
     if ('world' in a) s.world = oneOf(a.world, Object.keys(WORLDS), 'world');
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
     if ('gentle' in a) s.gentle = !!a.gentle;
+    if ('reveal' in a) { s.reveal = !!a.reveal; if (!s.reveal) dmOnly.tell(s); }
     if ('tips' in a) s.tips = oneOf(a.tips, ['off', ...Object.keys(R.PLAY)], 'choice of tips');
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
   },
+  /** Shows the players how their rolls went, after the Dungeon Master has said it out loud. */
+  tell(s) {
+    for (const r of s.rolls) if (r.held) {
+      if (r.outcome === 'success' && r.door && s.maps[r.door.map]?.terrain[r.door.cell] === 'D') dmOnly.door(s, r.door);
+      delete r.held;
+      delete r.door;
+    }
+  },
+  /** Ends the story, or today's part of it: everyone sees each hero's best moment, what they found and what comes next. */
+  endStory(s, a, { srd }) {
+    if (s.encounter) refuse('Finish the fight first.');
+    const heroes = Object.values(s.heroes);
+    if (!heroes.length) refuse('There are no heroes yet.');
+    s.ending = { id: id(), done: !!a.done, next: str(a.next ?? '', 300), ...(s.found ?? { gold: 0, items: [] }), heroes: heroes.map((h) => ({ id: h.id, name: h.name, text: str(a.best?.[h.id] ?? '', 160) || h.best?.text || R.NO_DEED })) };
+    delete s.found;
+    for (const h of heroes) delete h.best;
+    dmOnly.longRest(s, {}, { srd });
+  },
+  closeStory(s) { delete s.ending; },
   music(s, a) {
     s.music ??= newState().music;
     if ('mood' in a) s.music.mood = a.mood === null ? null : oneOf(a.mood, ['auto', ...Object.keys(R.MOODS)], 'mood');
@@ -446,6 +484,7 @@ const dmOnly = {
     const adv = a.adventure, list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That adventure has a problem with its ${what}.`));
     if (adv?.format !== 'dor-adventure' || adv.v !== 1) refuse('That is not a DoR adventure file.');
     s.world = oneOf(adv.world, Object.keys(WORLDS), 'world');
+    delete s.ending;
     ctx = { ...ctx, srd: dress(ctx.srd, s.world), monsters: dressMonsters(ctx.book, s.world) };
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {
       const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;
@@ -624,7 +663,12 @@ const dmOnly = {
       // Being hit while down counts as a bad death save, and a critical hit as two.
       if (!up && amount > 0) h.death = { good: 0, bad: Math.min(3, (h.death?.bad ?? 0) + (r.crit ? 2 : 1)) };
     }
-    else hurt(token, token.maxHp, -amount);
+    else {
+      const up = token.hp > 0;
+      hurt(token, token.maxHp, -amount);
+      if (up && token.hp <= 0) deed(s, r.who.heroId, R.fightWon(s) ? 55 : 42, `${R.fightWon(s) ? 'Won the fight against' : 'Beat'} ${token.name} with ${r.label}`);
+      else deed(s, r.who.heroId, r.total, `Hit ${token.name} for ${amount} with ${r.label}`);
+    }
     r.applied.push(token.id);
   },
   askRoll(s, a, { srd }) {
@@ -741,7 +785,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? (({ at, of, done }) => ({ at, of, done }))(R.progress(s, map)) : null, letters: s.letters ?? [], music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
@@ -750,7 +794,9 @@ export function viewFor(s, dm) {
       tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp) }])),
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),
-    rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, ...r }) => ({ ...r, dc: showDc ? dc : null })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),
+      // A hero who misses may know by how much.
+      ...(r.kind === 'attack' && r.outcome === 'miss' && s.heroes[r.who.heroId] && { need: ac }) })),
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0 }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

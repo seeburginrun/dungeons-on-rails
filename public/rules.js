@@ -238,6 +238,17 @@ export const speedNow = (h, srd) => (h.hp <= 0 || h.conditions.some((c) => NO_MO
 export const reachNow = (h, srd, e) => speedNow(h, srd) * (1 + (e?.did === 'dash') + !!e?.dash);
 /** Things that can stand on a map. Any of them can have treasure inside. */
 export const PROPS = { chest: 'Treasure chest', barrel: 'Barrel', table: 'Table', campfire: 'Campfire', bookshelf: 'Bookshelf', bed: 'Bed', statue: 'Statue', cart: 'Cart' };
+/** The part of a map to show: every square the players can see within room of these points, with one square of space. Null when there are no points. */
+export function frame(map, points, room) {
+  if (!points.length) return null;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  for (let i = 0; i < map.cols * map.rows; i++) {
+    const c = { x: i % map.cols, y: Math.floor(i / map.cols) };
+    if ((!map.fogOn || map.fog[i] === '1') && points.some((p) => feet(p, c) <= room * 5)) { xs.push(c.x); ys.push(c.y); }
+  }
+  const x = Math.min(...xs) - 1, y = Math.min(...ys) - 1;
+  return { x, y, w: Math.max(...xs) + 2 - x, h: Math.max(...ys) + 2 - y };
+}
 /** Whether someone at a can put a hand on b: the next square, with no wall between. */
 export const inReach = (map, a, b) => feet(a, b) <= 5 && sees(map, a, b);
 /** Treasure for one chest: some gold for each hero, one odd thing, and now and then something that heals. chance gives a number from 0 to 1. */

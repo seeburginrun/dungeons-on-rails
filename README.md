@@ -56,8 +56,11 @@ A scene can also have `props`, which are things on the map with treasure inside,
 When it is a player's turn in a fight, their screen asks **What do you want to do?** They can pick these in any order:
 
 - **Move:** press a bright square, or drag the hero there. Squares out of reach go dim, a row of marks counts the steps left, and a numbered line shows the way. Going back is free until they press **I am done**. Out of a fight there is no limit.
-- **Attack**, **Cast a spell** or **Something else**, such as dodging, hiding or helping a friend. They get one of these.
+- **Attack:** or press a monster on the map to aim at it, then pick what to use.
+- **Something else:** cast a spell, dodge, hide or help a friend. They get one main thing: this or an attack. **Heal** joins the first choices when somebody they can heal is at half HP or less.
 - **I am done:** ends the turn.
+
+On an iPad, their turn fills the hero page with a big portrait and only these choices. **Show my whole page** brings the rest back. On a phone, the map follows the hero. **See it all** shows everything they have seen, and pressing it again goes back.
 
 Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
@@ -159,11 +162,13 @@ Heroes clear the fog as they move. They see up to 40 feet, but not through walls
 
 Fog drifts, thins out when you clear it and rolls back when you cover it. It stays still on a device set to show less motion. On Windows, that setting is **Settings > Accessibility > Visual effects > Animation effects**.
 
-On a monster's turn, the gold button on the **Table** tab says what it can do: move towards a hero, attack, roll the damage, then **Next turn**. It picks the nearest hero and the hardest hit that reaches. You can do something else instead. If a hero attacks before a fight has begun, it suggests starting one.
+On a monster's turn, the gold button on the **Table** tab says what it can do: move towards a hero, attack, then **Next turn**. One press rolls the attack, the damage and any dodge, and takes the HP off. To roll real dice, choose **Roll it with my own dice**. It picks the nearest hero and the hardest hit that reaches. You can do something else instead. If a hero attacks before a fight has begun, it suggests starting one.
+
+In a fight, the turn order runs along the top of the map. Press a name to see that piece. When there are several of the same monster, each gets a number, on the map and in the turn order. The fog, paint and other map buttons stay out of the way until you press **Map tools**.
 
 ## A map for the whole table
 
-To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. In a fight, only the hero whose turn it is can move.
+To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move.
 
 In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
 

@@ -2,7 +2,7 @@
 import { html } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import * as G from './grow.js';
-import { act, DeathSaves, toast } from './ui.js';
+import { act, DeathSaves, Dialog, toast } from './ui.js';
 import { useState } from './vendor/preact-htm.js';
 
 /** What to show when a turn starts, or when the hero has just done something. */
@@ -20,6 +20,13 @@ export async function usePower(h, srd, p, startRoll) {
   else toast(p.applied ? `${p.name}! ${p.say}` : `${p.name}! Tell the Dungeon Master.`);
 }
 
+/** A player pressed a monster on the map: pick what to hit it with. */
+export function Target({ h, srd, t, mine, used, onPick, onClose }) {
+  const away = mine && R.feet(mine, t), list = R.ranked(h, srd).filter((a) => a.slot !== null), near = (a) => a.far || away == null || away <= 5;
+  return html`<${Dialog} title=${t.name} onClose=${onClose}><div class="stack"><p>${t.status}${away == null ? '' : away <= 5 ? ', right next to you' : `, ${away / 5} squares away`}. What do you use?${used ? ' You have already used your attacks this turn, so ask the Dungeon Master first.' : ''}</p>
+    <div class="attacks">${[...list].sort((a, b) => near(b) - near(a)).map((a) => html`<button type="button" class="btn attack" key=${a.id} onClick=${() => onPick(a)}><strong>${a.name}</strong><span>${near(a) ? (a.best ? 'Your best attack' : '') : 'Too far away. Move closer first'}</span><span>${a.dice} ${a.type.toLowerCase()}</span></button>`)}</div></div></${Dialog}>`;
+}
+
 /** step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
 export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
   // Help gets shorter once they have done a thing a few times. They can ask for it back.
@@ -34,6 +41,8 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
 
   const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(did && x.action));
 
+  // Three things to pick from is plenty. Healing joins them only when somebody needs it.
+  const others = heals.some((x) => !x.self), hurt = Object.values(game.heroes).some((x) => (others || x.id === h.id) && x.hp <= R.maxHp(x, srd) / 2);
   const move = G.special(h, srd, game, piece);
   let body;
   if (h.hp <= 0) body = html`<p>You are down. Roll your death save when it pops up: 10 or more is good. Three good ones and you are safe. A friend can heal you.</p><${DeathSaves} h=${h} />${done}`;
@@ -44,9 +53,9 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   else if (step === 'heal' && heals.length) body = html`<p>Pick one. The HP goes back on by itself.</p><div class="row">${heals.map((x) => btn(x.name, () => { setStep('ask'); startRoll({ heal: x, hero: h }); }))}${back}</div>`;
   else if (step === 'cast') body = html`<p>${knows('cast') ? 'Pick a spell and press Cast it.' : 'Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.'}</p>
       <div class="row">${at !== 'magic' && btn('Show my magic', () => go('magic'), main)}${back}</div>`;
-  else if (step === 'more') body = html`<ul class="coach-list">${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
+  else if (step === 'more') body = html`<ul class="coach-list">${magic && html`<li>${btn('Cast a spell', () => { setStep('cast'); go('magic'); })}<span>Pick one from your Magic page.</span></li>`}${heals.length > 0 && html`<li>${btn('Heal', () => setStep('heal'))}<span>Give somebody HP back.</span></li>`}${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
   else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}
-      <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${!did && magic && btn('Cast a spell', () => { setStep('cast'); go('magic'); })}${heals.length > 0 && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
+      <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${heals.length > 0 && (did || hurt) && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
 
   const title = h.hp <= 0 ? 'Hold on!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);
   return html`<section class="coach" aria-label="Your turn"><div class="row row--between"><h2>${title}</h2><div class="row">${faded && btn('Explain more', () => setLong(true), 'btn btn--quiet')}${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div></div>${!wide && at !== 'map' && html`<${Tray} t=${tray} plain=${brief} />`}${body}</section>`;

@@ -634,11 +634,13 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map'), m = a.monster ? own(monsters, a.monster, 'monster') : null, count = int(a.count ?? 1, 1, 12, 'count');
     if (Object.keys(map.tokens).length + count > 150) refuse('That map is full.');
     const base = a.name ? name(a.name) : m?.name ?? refuse('A name is needed.');
-    const same = Object.values(map.tokens).filter((t) => t.base === base).length;
+    // The first one gets its number when a second one turns up.
+    const same = Object.values(map.tokens).filter((t) => t.base === base), top = Math.max(0, ...same.map((t) => Number(/ (\d+)$/.exec(t.name)?.[1] ?? 1)));
+    if (same.length === 1 && same[0].name === base) same[0].name = `${base} 1`;
     for (let i = 0; i < count; i++) {
       const hp = int(a.hp ?? m?.hp ?? 10, 1, 2000, 'HP');
       const t = {
-        id: id(), base, name: count > 1 || same ? `${base} ${same + i + 1}` : base, monster: a.monster ?? null, ...look(m), size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
+        id: id(), base, name: count > 1 || same.length ? `${base} ${top + i + 1}` : base, monster: a.monster ?? null, ...look(m), size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
         hp, maxHp: hp, dex: m?.dex ?? 0, attacks: m?.attacks ?? [], conditions: [], hidden: !!a.hidden, ...freeCell(map, int(a.x ?? Math.floor(map.cols / 2), 0, map.cols - 1), int(a.y ?? Math.floor(map.rows / 2), 0, map.rows - 1), m?.size ?? 1),
       };
       map.tokens[t.id] = t;
@@ -728,6 +730,7 @@ const dmOnly = {
       s.rolls.push(s.rolls.splice(s.rolls.indexOf(r), 1)[0]);
     }
     const raging = s.heroes[token.heroId]?.raging && /^(bludgeoning|piercing|slashing)$/i.test(r.type), some = cut === 'none' ? 0 : cut === 'half' ? Math.floor(r.total / 2) : r.total, amount = raging ? Math.floor(some / 2) : some;
+    r.took = amount;
     if (raging && some) r.raged = s.heroes[token.heroId].name;
     if (token.heroId) {
       const h = s.heroes[token.heroId], up = h.hp > 0;
@@ -784,6 +787,14 @@ const dmOnly = {
       for (const q of s.requests) if (q.key === 'initiative') q.heroIds = q.heroIds.filter((x) => x !== token.heroId);
       s.requests = s.requests.filter((q) => q.heroIds.some((x) => !q.results[x]));
     }
+  },
+  /** A monster's whole attack in one press: the roll to hit, the damage and any dodge. The Dungeon Master can still roll each part by hand. */
+  strike(s, a, ctx) {
+    const { roll } = everyone.attack(s, { token: a.token, attack: a.attack, target: a.target }, ctx), hit = s.rolls.find((r) => r.id === roll);
+    if (hit.outcome === 'miss') return { roll };
+    const { roll: damage } = everyone.damage(s, { roll }, ctx);
+    if (hit.save) dmOnly.applyDamage(s, { roll: damage, target: a.target, dodge: true }, ctx);
+    return { roll: damage };
   },
   endEncounter(s) {
     s.encounter = null;

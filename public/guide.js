@@ -26,11 +26,13 @@ function monsterTurn(game, map, me, facts) {
   if (e.did === 'attack' && last?.kind === 'attack' && last.who.tokenId === me.id && last.outcome !== 'miss' && !last.damageDone) return [{ learn: 'damage', title: `${me.name} hit${last.target ? ` ${last.target.name}` : ''}!`, button: 'Roll the damage', go: { damage: last } }, { title: 'Leave it', ...next }];
   const heroes = Object.values(map.tokens).filter((t) => t.heroId && game.heroes[t.heroId].hp > 0).sort((a, b) => gap(me, a, me.size) - gap(me, b, me.size));
   const can = (b, c, t) => gap(c, t, me.size) <= b.range && (b.range <= 5 || sees(map, c, t));
-  const find = (c) => { for (const t of heroes) for (const b of blows) if (can(b, c, t)) return { b, t }; }, now = find(me), hit = now && { learn: 'attack', title: `${me.name} can attack ${name(now.t)}`, button: `${now.b.a.name}: attack ${name(now.t)}`, go: { attack: { token: me, index: now.b.index, aim: now.t.id } } };
+  const find = (c) => { for (const t of heroes) for (const b of blows) if (can(b, c, t)) return { b, t }; }, now = find(me), hit = now && { learn: 'attack', title: `${me.name} can attack ${name(now.t)}`, button: `${now.b.a.name}: attack ${name(now.t)}`, do: ['strike', { token: me.id, attack: now.b.index, target: now.t.id }] }, own = hit && { title: 'Roll it yourself', button: 'Roll it with my own dice', go: { attack: { token: me, index: now.b.index, aim: now.t.id } } };
+  // What the attack they just pressed did.
+  const did = last?.who.tokenId === me.id && (last.kind === 'damage' && last.applied.length ? `${me.name} hit ${last.target?.name ?? 'somebody'} for ${last.took ?? last.total}` : last.kind === 'attack' && last.outcome === 'miss' ? `${me.name} missed ${last.target?.name ?? ''}`.trim() : null), after = (words) => (did ? `${did}. ${words}` : words);
   const left = monsterHits(facts) - (e.hits ?? 1);
-  if (e.did === 'attack' && left > 0 && hit && !last?.spared) return [{ ...hit, title: `${me.name} has ${left} more ${left === 1 ? 'attack' : 'attacks'}`, text: note('Multiattack') }, { title: 'Leave it', ...next }];
-  if (e.did === 'attack') { const more = left > 0 && note('Multiattack'); return [{ learn: last?.spared ? 'gentle' : 'end_monster', title: last?.spared ? `${last.spared} is on their last 1 HP` : `${me.name} has attacked`, ...(last?.spared ? { text: 'The gentle start stopped them falling in round one.' } : more && { text: more }), ...next }, ...(more && hit ? [{ ...hit, button: `Attack again: ${now.b.a.name}` }] : [])]; }
-  if (hit) return [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, { title: 'Leave it', ...next }];
+  if (e.did === 'attack' && left > 0 && hit && !last?.spared) return [{ ...hit, title: after(`${did ? 'It' : me.name} has ${left} more ${left === 1 ? 'attack' : 'attacks'}`), text: note('Multiattack') }, own, { title: 'Leave it', ...next }];
+  if (e.did === 'attack') { const more = left > 0 && note('Multiattack'); return [{ learn: last?.spared ? 'gentle' : 'end_monster', title: last?.spared ? `${last.spared} is on their last 1 HP` : did || `${me.name} has attacked`, ...(last?.spared ? { text: 'The gentle start stopped them falling in round one.' } : more && { text: more }), ...next }, ...(more && hit ? [{ ...hit, button: `Attack again: ${now.b.a.name}` }] : [])]; }
+  if (hit) return [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, own, { title: 'Leave it', ...next }];
   if (!blows.length) return [{ learn: 'cannot', title: `${me.name} is up`, text: 'It has no plain attack. Select it to read what it can do, then press Next turn.', button: `Select ${me.name}`, go: { pick: me.id } }, { title: 'Finished', ...next }];
   const speed = monsterSpeed(me, facts), spots = standing(map, me, speed, e.from), go = (c) => ({ do: ['moveToken', { token: me.id, x: c.x, y: c.y }] });
   for (const c of spots) { const f = find(c); if (f) return [{ learn: 'move', title: `${me.name} can get to ${name(f.t)}`, text: `Move it first. Then it can attack with ${f.b.a.name}.`, button: `Move it towards ${name(f.t)}`, ...go(c) }, { title: 'Leave it', ...next }]; }
@@ -154,7 +156,7 @@ export function playerNext(game, hero, mine, waiting) {
     return { title: who ? `${who} is playing` : 'Something is happening', text: who ? JOBS[(e.round + at + Math.max(0, me)) % JOBS.length].replace('NAME', who) : 'Plan your next move while you wait.' };
   }
   if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
-  if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero there. Until then, look around your hero page.' };
+  if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero on the map. Until then, look around your hero page.' };
   return { title: 'What do you want to do?', text: 'Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 

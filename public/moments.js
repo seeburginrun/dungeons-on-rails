@@ -1,7 +1,16 @@
 // The big moments. The table screen fills up for them, and every screen shows how the story ends.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Face, Party } from './ui.js';
+import { Face, outcomeText, Party, sums } from './ui.js';
+import { Rolled } from './dice.js';
 import { momentsFor } from './sfx.js';
+
+/** The newest roll, big enough to see from every side of the table. It goes by itself. */
+export function TableRoll({ game }) {
+  const seen = useRef(null), [id, setId] = useState(null), last = game.rolls.at(-1), r = game.rolls.find((x) => x.id === id), line = r && outcomeText(r);
+  useEffect(() => { if (seen.current !== null && last && last.id !== seen.current && last.total != null) setId(last.id); seen.current = last?.id ?? ''; }, [last?.id]);
+  useEffect(() => { if (!id) return; const timer = setTimeout(() => setId(null), 6500); return () => clearTimeout(timer); }, [id]);
+  return r && html`<div class="table-roll"><div class="row"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} /><strong>${r.who.name}: ${r.label}${r.kind === 'damage' ? ' damage' : ''}</strong></div><${Rolled} key=${r.id} roll=${r}><strong class="total">${r.total}</strong><p>${sums(r)}</p>${line && html`<p class="outcome">${line}</p>`}</${Rolled}></div>`;
+}
 
 /** Shows the moments one after another. Each goes by itself, or when somebody presses it. */
 export function Moments({ game }) {

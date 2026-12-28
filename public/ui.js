@@ -210,7 +210,7 @@ export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${pro
  */
 function RollSteps({ flow, onClose }) {
   const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
-  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(flow.targets?.[0]?.id ?? '');
+  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(flow.targets?.[0]?.id ?? ''), [choosing, setChoosing] = useState(false);
   const hero = flow.hero, atk = flow.attack, brief = R.PLAY[hero?.play]?.brief;
   const run = async (type, data) => {
     setBusy(true);
@@ -238,7 +238,8 @@ function RollSteps({ flow, onClose }) {
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
   } else {
     body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
-      ${atk && flow.targets.length > 0 && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
+      ${atk && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}
+      ${atk && flow.targets.length > 0 && (choosing || !target) && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
         : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Dungeon Master says you get two dice.'}</p>`}`}

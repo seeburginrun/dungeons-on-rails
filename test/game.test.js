@@ -242,9 +242,9 @@ test('doing what the guide says plays every adventure to the end', () => {
       if (step.go?.dialog) break;
       if (step.do?.[0] === 'startEncounter') { fights++; [...game.maps[at].terrain].forEach((c, cell) => c === 'D' && t.dm('door', { map: at, cell })); }
       if (!step.button) t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [10] });
-      else if (step.go?.attack) { t.dm('attack', { token: step.go.attack.token.id, attack: step.go.attack.index, target: step.go.attack.aim }); hits++; }
+      else if (step.do?.[0] === 'strike') { t.dm(...step.do); t.dm('hp', { hero: h, delta: 99 }); hits++; }
       else if (step.go?.damage) { t.dm('damage', { roll: step.go.damage.id }); t.dm('hp', { hero: h, delta: 99 }); }
-      else if (/has attacked|is up/.test(step.title)) { t.dm('updateToken', { token: t.s.encounter.turn, delta: -999 }); t.dm('endTurn'); }
+      else if (/has attacked|is up|^[^.]* (hit|missed) [^.]*$/.test(step.title)) { t.dm('updateToken', { token: t.s.encounter.turn, delta: -999 }); t.dm('endTurn'); }
       else {
         t.dm(...step.do);
         if (step.go?.map) at = step.go.map;
@@ -619,10 +619,10 @@ test('the guide tells the Dungeon Master how each monster fights back', () => {
   assert.equal(step().button, 'Move it towards Mia', 'a wall is in the way');
   t.dm(...step().do);
   assert.match(step().button, /attack Mia/);
-  t.dm('attack', { token: goblin, attack: step().go.attack.index, target: heroToken, dice: [20] });
+  t.dm('attack', { token: goblin, attack: step().do[1].attack, target: heroToken, dice: [20] });
   assert.equal(step().button, 'Roll the damage');
   t.dm('damage', { roll: step().go.damage.id, total: 1 });
-  assert.equal(step().title, 'Goblin Warrior has attacked');
+  assert.match(step().title, /^Goblin Warrior hit Mia for \d+$/);
   assert.equal(step().button, 'Next turn');
 });
 
@@ -1166,4 +1166,36 @@ test('nobody is told to move a hero who is not on the map', () => {
   assert.equal(next(), 'You are not on the map yet');
   t.dm('addHeroes', { map });
   assert.equal(next(), 'What do you want to do?');
+});
+
+test('a monster attacks in one press: roll, damage and dodge', () => {
+  const { t, h, map, heroToken, goblin } = fight();
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === goblin ? 40 : 1 });
+  t.dm('endTurn');
+  assert.throws(() => t.kid('strike', { token: goblin, attack: 0, target: heroToken }));
+  for (const outcome of ['miss', 'hit']) {
+    let hp;
+    do { t.dm('updateHero', { hero: h, patch: { hpBonus: 200 } }); t.dm('longRest'); hp = t.s.heroes[h].hp; t.dm('strike', { token: goblin, attack: 0, target: heroToken }); } while ((t.last().kind === 'damage' ? 'hit' : 'miss') !== outcome);
+    assert.equal(hp - t.s.heroes[h].hp, outcome === 'hit' ? t.last().took : 0);
+    assert.ok(outcome === 'miss' || t.last().took > 0);
+    assert.match(nextSteps(viewFor(t.s, true), t.s.maps[map], monsters)[0].title, outcome === 'hit' ? /^Goblin Warrior hit Mia for/ : /^Goblin Warrior missed Mia/);
+  }
+});
+
+test('every monster of a kind has its own number', () => {
+  const t = table(), map = t.dm('addMap', { name: 'Cave', cols: 10, rows: 10 }).map, names = () => Object.values(t.s.maps[map].tokens).map((x) => x.name).sort();
+  t.dm('addMonster', { map, monster: 'giant-rat' });
+  assert.deepEqual(names(), ['Giant Rat']);
+  t.dm('addMonster', { map, monster: 'giant-rat', count: 2 });
+  assert.deepEqual(names(), ['Giant Rat 1', 'Giant Rat 2', 'Giant Rat 3']);
+  t.dm('removeToken', { token: Object.values(t.s.maps[map].tokens).find((x) => x.name.endsWith('2')).id });
+  t.dm('addMonster', { map, monster: 'giant-rat' });
+  assert.deepEqual(names(), ['Giant Rat 1', 'Giant Rat 3', 'Giant Rat 4']);
+});
+
+test('the map frames what is near the heroes, and leaves out the rest', () => {
+  const map = { cols: 30, rows: 20, fogOn: true, fog: Array.from({ length: 600 }, (_, i) => (i % 30 < 5 || i % 30 > 25 ? '1' : '0')).join('') };
+  assert.deepEqual(R.frame(map, [{ x: 2, y: 2 }], 3), { x: -1, y: -1, w: 7, h: 8 });
+  assert.equal(R.frame(map, [], 3), null);
 });

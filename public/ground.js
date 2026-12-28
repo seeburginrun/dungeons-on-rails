@@ -1,5 +1,5 @@
 // The painted ground for drawn maps. Each picture covers a few squares, then repeats.
-import { useEffect, useState } from './vendor/preact-htm.js';
+import { useLayoutEffect, useState } from './vendor/preact-htm.js';
 import { art } from './ui.js';
 
 const PART = { f: 'floor', O: 'floor', D: 'floor', g: 'grass', t: 'grass', d: 'dirt', w: 'water', l: 'lava' }, SPAN = { bricks: 2, tree: 1.5 }, LOOSE = ['grass', 'dirt', 'water', 'lava', 'tree'], DOT = 128;
@@ -22,7 +22,8 @@ export const partOf = (c) => PART[c];
 /** A number that changes when another picture has loaded, so a map knows to draw itself again. */
 export function usePainted() {
   const [n, bump] = useState(0);
-  useEffect(() => { const fn = () => bump((k) => k + 1); waiting.add(fn); return () => waiting.delete(fn); }, []);
+  // Before anything draws: pictures already in the browser's store can arrive before a normal effect has run.
+  useLayoutEffect(() => { const fn = () => bump((k) => k + 1); waiting.add(fn); return () => waiting.delete(fn); }, []);
   return n;
 }
 

@@ -122,18 +122,25 @@ function seen(map) {
  * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
  * walker: the piece this screen may walk by pressing a square. A line shows the way, with a number for each step.
  * onPick: gets the piece that was pressed or null, and the square.
+ * focus: the part to keep in view, as { x, y, w, h } in squares. The map follows it when it moves.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
 
   const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); };
-  const fit = () => {
-    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : seen(map), s = Math.min(1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
+  // Where to put the map to see the middle of a box, without showing empty space past its sides or top.
+  // The bottom may show a gap: the buttons and My view sit there, and would cover a hero in the last row.
+  const over = (a, s, box) => {
+    const w = map.cols * CELL * s, h = map.rows * CELL * s, x = box.width / 2 - (a.x + a.w / 2) * CELL * s, y = box.height / 2 - (a.y + a.h / 2) * CELL * s;
+    return focus ? { x: w > box.width ? Math.min(0, Math.max(box.width - w, x)) : (box.width - w) / 2, y: Math.min(Math.max(0, (box.height - h) / 2), y) } : { x, y };
+  };
+  const fit = (all) => {
+    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map), s = Math.min(focus ? 2.4 : 1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
     if (!box.width) return;
-    view.current = { s, x: box.width / 2 - (a.x + a.w / 2) * CELL * s, y: box.height / 2 - (a.y + a.h / 2) * CELL * s, touched: false };
+    view.current = { s, ...over(a, s, box), touched: false };
     place();
   };
   const zoom = (k, px, py) => {
@@ -147,6 +154,15 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   latestFit.current = fit;
   useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
   useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
+  // Follow the action. A view somebody zoomed keeps its size, and only slides along.
+  useLayoutEffect(() => {
+    if (!focus || pointers.current.size) return;
+    const v = view.current, box = port.current.getBoundingClientRect();
+    world.current.style.transition = 'transform 350ms ease-out';
+    if (v.touched) { Object.assign(v, over(focus, v.s, box)); place(); } else fit();
+    const el = world.current, timer = setTimeout(() => { el.style.transition = ''; }, 400);
+    return () => { clearTimeout(timer); el.style.transition = ''; };
+  }, [focus && Object.values(focus).join()]);
   useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, paint]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
@@ -295,13 +311,15 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       })}
       ${Object.values(map.tokens).map((t) => {
         const hero = heroes[t.heroId], at = drag?.id === t.id ? drag : t, name = hero?.name ?? t.name;
+        // Lots of the same monster stand close together, so a number says which is which.
+        const number = !hero && / (\d+)$/.exec(name)?.[1];
         const state = t.heroId ? '' : t.status ?? '', down = hero ? hero.hp <= 0 : (t.hp ?? 1) <= 0 || t.status === 'Down';
         return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${walker?.id === t.id ? 'is-mine' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''}`}
-          style=${{ width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
+          style=${{ zIndex: drag?.id === t.id ? map.rows + 1 : Math.max(1, map.rows - at.y), width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { ...t, name }} /><span class="token-name">${drag?.id === t.id && drag.live ? drag.says : `${name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
+          <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
-    <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip="Show the whole map." onClick=${fit}>Fit</button></div>
+    <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip=${focus ? 'Everything you have seen. Press again to go back to the action.' : 'Show the whole map.'} onClick=${() => { const all = !!focus && !view.current.touched; fit(all); view.current.touched = all; }}>${focus ? 'See it all' : 'Fit'}</button></div>
   </div>`;
 }

@@ -197,7 +197,10 @@ dialog { width: min(34rem, 100% - 24px); max-width: none; max-height: calc(100dv
 dialog.is-wide { width: min(48rem, 100% - 24px); }
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { background: var(--color-scrim); overflow: hidden; overscroll-behavior: contain; }
-.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+/* A long word in the title sends the buttons to a line of their own, so it is never cut in two. */
+.dialog-head { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.dialog-head h1 { flex: 1 1 min-content; }
+.dialog-head .row { flex: none; flex-wrap: nowrap; }
 .dialog-head h1:focus-visible { outline: none; }
 dialog > .pills { margin-bottom: var(--space-md); }
 .dialog-head .btn { margin-right: calc(-1 * var(--space-sm)); }
@@ -489,3 +492,23 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
   .paper-boxes i { display: inline-block; width: 3mm; height: 3mm; margin-right: .8mm; border: 1px solid; }
   .paper-notes { min-height: 24mm; }
 }
+
+/* Playing: turn order over the Dungeon Master's map, one calm page on a player's turn, and rolls on the table */
+.turn-strip { display: flex; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-xs) var(--space-md); color: var(--on-leather); background: var(--hide); }
+.turn-strip > strong { flex: none; color: var(--gilt); }
+.turn-strip ol { display: flex; flex: 1; min-width: 0; gap: var(--space-xs); margin: 0; padding: var(--space-3xs); list-style: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--gilt) transparent; }
+.turn-strip li button { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-sm) 0 var(--space-2xs); border: 0; border-radius: var(--radius-pill); background: none; color: inherit; font-weight: 700; white-space: nowrap; }
+.turn-strip li[aria-current] button { background: var(--gilt); color: var(--color-accent-ink); }
+.turn-strip .is-down { opacity: .65; }
+.turn-strip > .btn { flex: none; color: var(--color-ink); --edge-c: var(--color-ink); }
+[data-theme="dark"] .turn-strip > .btn { --edge-c: var(--color-edge); }
+.token-name--number { inset: 0 0 auto auto; transform: scale(min(var(--unzoom, 1), 2.4)); transform-origin: 100% 0; min-width: 1.6em; font-size: 14px; font-weight: 900; text-align: center; }
+.my-turn { display: grid; gap: var(--space-md); justify-items: start; }
+.my-turn header { display: grid; justify-items: center; gap: var(--space-sm); width: 100%; text-align: center; }
+.my-turn header > div { display: grid; gap: var(--space-xs); width: 100%; }
+.my-turn .coach { width: 100%; border-radius: var(--radius-stock); }
+.my-turn .coach .btn:not(.btn--quiet) { min-height: 56px; font-size: var(--text-lg); }
+.face--turn { width: 208px; height: 208px; font-size: 5em; }
+@media (min-width: 56rem) { .player .sheet-head .face--l { width: 132px; height: 132px; font-size: 3em; } }
+.table-map { position: relative; }
+.table-roll { position: absolute; z-index: var(--z-toast); right: var(--space-md); top: 50%; transform: translateY(-50%); display: grid; gap: var(--space-xs); width: min(20rem, 40vw); padding: var(--space-md); color: var(--color-ink); background: var(--color-paper); border: 3px solid var(--gilt); border-radius: var(--radius-stock); pointer-events: none; }

@@ -74,7 +74,14 @@ export function nextSteps(game, map, book, srd) {
   const place = Object.values(game.maps).find((m) => m.tokens[last?.target?.tokenId]);
   // Rolls still being made for the same question keep the answer back.
   const asking = new Set(game.requests.flatMap((q) => Object.values(q.results))), held = game.rolls.filter((r) => r.held && !asking.has(r.id));
-  if (held.length) steps.push({ learn: 'tell', title: held.map((r) => `${r.who.name}: ${r.total}, ${r.outcome === 'success' ? 'it works' : 'it does not work'}`).join('. '), text: `${[...new Set(held.map((r) => r.label))].join(', ')}. They are looking at you. Say what happens, then press the button.`, say: [...new Set(held.map((r) => r.text))].filter(Boolean).join(' ') || (held.some((r) => r.outcome === 'success') ? 'It works! You see a way forward.' : 'It does not go to plan. What do you do now?'), button: 'I have told them', do: ['tell', {}] });
+  // When one hero makes it and another does not, the party makes it. Only a saving throw is each for themselves.
+  const told = (list_) => {
+    const won = list_.filter((r) => r.outcome === 'success'), lost = list_.filter((r) => r.outcome !== 'success'), names = (l) => list(l.map((r) => r.who.name));
+    if (list_[0].each) return { say: [won, lost].filter((l) => l[0]?.text).map((l) => `${names(l)}: ${l[0].text}`).join(' ') };
+    return { say: (won[0] ?? lost[0]).text, ...(won.length && lost.length && { how: `${names(won)} did it, so it works for everyone. ${names(lost)} had bad luck on the way: say something funny that happened.` }) };
+  };
+  const answers = [...new Set(held.map((r) => r.label))].map((l) => told(held.filter((r) => r.label === l)));
+  if (held.length) steps.push({ learn: 'tell', title: held.map((r) => `${r.who.name}: ${r.total}, ${r.outcome === 'success' ? 'it works' : 'it does not work'}`).join('. '), text: `${[...new Set(held.map((r) => r.label))].join(', ')}. They are looking at you. ${answers.map((a) => a.how).filter(Boolean).concat('Say what happens, then press the button.').join(' ')}`, say: answers.map((a) => a.say).filter(Boolean).join(' ') || (held.some((r) => r.outcome === 'success') ? 'It works! You see a way forward.' : 'It does not go to plan. What do you do now?'), button: 'I have told them', do: ['tell', {}] });
   if (last?.kind === 'damage' && !last.applied.length && place) steps.push({ learn: last.save ? 'half' : 'damage', title: `${last.target.name} was hit for ${last.total}`, ...(last.save ? { text: `First ${last.target.name} rolls to dodge: ${last.saveDc} or more on a ${ABILITIES[last.save]} save. If it works, this does ${last.half ? 'half' : 'nothing'}. Rolling a real d20? Press what happened.`, button: 'Roll its dodge for me' } : { button: `Take ${last.total} off ${last.target.name}` }), do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...(last.save && { dodge: true }) }] }, ...(last.save ? [[`It was hit: ${last.total}`, {}], [last.half ? 'It dodged: half' : 'It dodged: no damage', { [last.half ? 'half' : 'none']: true }]].map(([button, how]) => ({ title: button, button, do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...how }] })) : []));
   for (const k of map.knocks ?? []) if (game.heroes[k.hero] && map.terrain[k.cell] === 'D') {
     const who = game.heroes[k.hero].name, at = { map: map.id, cell: k.cell };
@@ -155,6 +162,7 @@ export function playerNext(game, hero, mine, waiting) {
   const e = game.encounter, now = game.map?.tokens[e?.turn];
   if (waiting.length) return { title: 'Time to roll!', text: `The Dungeon Master asked for ${waiting[0].label}. Press the gold bar at the top.` };
   if (hero.hp <= 0) return { title: 'You are down', text: hero.death?.bad >= 3 ? 'Your hero has slipped away for now. The Dungeon Master will say what happens next.' : hero.death?.good >= 3 ? 'You are safe, and asleep. A friend can wake you by healing you.' : 'Hold on! On your turn you roll a death save: 10 or more is good. Three good ones and you are safe. A friend can heal you.' };
+  if (e?.won) return { title: 'You won the fight!', text: 'Look at the Dungeon Master. Think about how your hero did it, and what they do now.' };
   if (e && !e.started) return { title: 'A fight is starting', text: 'Wait for everyone to roll. The highest number goes first.' };
   if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Press a bright square on the map to walk there. Press one of your attacks. Then press I am done.' };
   if (e) {

@@ -1241,6 +1241,30 @@ test('players know their goal, when they reach it and where to go next', () => {
   assert.throws(() => t.dm('travel', { map: first }), /fight/);
 });
 
+test('spells reach as far as they should', () => {
+  const far = (id) => R.spellReach(srd.spells[id]);
+  assert.deepEqual(['produce-flame', 'fire-bolt', 'burning-hands', 'thunderwave', 'cone-of-cold', 'vampiric-touch', 'shocking-grasp', 'lightning-bolt'].map(far), [60, 120, 15, 15, 60, 5, 5, 100]);
+});
+
+test('one ending is read out, and a won fight sets everybody free', () => {
+  const t = table(), ids_ = ['Fern', 'Kit'].map((name) => t.kid('createHero', hero({ name })).hero), { map } = t.dm('addMap', { name: 'Cave', cols: 10, rows: 10, fogOn: false });
+  t.dm('addHeroes', { map });
+  const ask = (key) => { t.dm('askRoll', { heroIds: ids_, key, label: 'Try it', dc: 12, success: 'It purrs.', fail: 'It runs.' }); const q = t.s.requests[0].id; t.kid('answer', { request: q, hero: ids_[0], dice: [1] }); t.kid('answer', { request: q, hero: ids_[1], dice: [20] }); const step = nextSteps(viewFor(t.s, true), t.s.maps[map], monsters, srd).find((x) => x.learn === 'tell'); t.dm('tell'); return step; };
+  const one = ask('skill:athletics');
+  assert.equal(one.say, 'It purrs.');
+  assert.match(one.text, /Kit did it, so it works for everyone\. Fern had bad luck/);
+  assert.equal(ask('save:con').say, 'Kit: It purrs. Fern: It runs.');
+  t.dm('addMonster', { map, monster: 'giant-rat', x: 5, y: 5 });
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: 5 });
+  t.dm('endTurn');
+  const rat = Object.values(t.s.maps[map].tokens).find((x) => !x.heroId), waits = Object.values(t.s.maps[map].tokens).find((x) => x.heroId && x.id !== t.s.encounter.turn), walk = () => t.kid('moveToken', { hero: waits.heroId, token: waits.id, x: 8, y: 8 });
+  assert.throws(walk, /Wait for your turn/);
+  t.dm('updateToken', { token: rat.id, delta: -99 });
+  assert.match(playerNext(viewFor(t.s, false), t.s.heroes[waits.heroId], waits.id, []).title, /You won/);
+  walk();
+});
+
 test('the table follows the heroes to a new map', () => {
   const t = table(), at = () => viewFor(t.s, false).map.id;
   t.kid('createHero', hero());

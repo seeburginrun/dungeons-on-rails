@@ -212,7 +212,7 @@ test('every hero always has something they could do, and it works when they pres
     t.do('addHeroes', { map: id, ...start });
     const check = () => {
       const view = viewFor(t.s, false), me = view.encounter ? view.map.tokens[view.encounter.turn] : goNow(view, view.map);
-      if (!me?.heroId || t.s.heroes[me.heroId].hp <= 0) return;
+      if (!me?.heroId || view.encounter?.won || t.s.heroes[me.heroId].hp <= 0) return;
       const list = options(view, view.map, me, srd);
       assert.ok(list.length > 0 && list.length <= 3 && new Set(list.map((o) => o.text)).size === list.length, JSON.stringify(list));
       const hidden = Object.values(t.s.maps[id].tokens).filter((x) => !x.heroId && !view.map.tokens[x.id]).map((x) => x.name);

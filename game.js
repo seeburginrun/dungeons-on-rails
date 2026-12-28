@@ -402,7 +402,7 @@ const everyone = {
     const outcome = q.dc == null ? null : total >= q.dc ? 'success' : 'fail';
     const entry = log(s, { kind: 'check', who: heroWho(h), label: q.label || label, adv: q.adv, ...r, mod, total, outcome, dc: q.dc, showDc: q.showDc, text: outcome ? q[outcome] : '' });
     // The Dungeon Master tells the story first. Then the screens say it too.
-    if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.door && { door: q.door }) });
+    if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.key.startsWith('save:') && { each: true }), ...(q.door && { door: q.door }) });
     if (outcome === 'success' && q.key !== 'death') deed(s, h.id, r.kept === 20 ? 38 : q.dc + 5, `Rolled ${total} for ${entry.label}`);
     q.results[h.id] = entry.id;
     if (q.key !== 'death') G.count(h, 'check');
@@ -422,13 +422,13 @@ const everyone = {
       if (s.heroes[a.hero]?.hp <= 0) refuse('You are down. A friend has to help you.');
       if (!s.kidsMove) refuse('The Dungeon Master is moving the pieces right now.');
       if (!token.heroId || token.heroId !== a.hero || s.activeMap !== map.id) refuse('You can only move your own hero.');
-      if (s.encounter?.turn && s.encounter.turn !== token.id) refuse('Wait for your turn to move.');
+      if (s.encounter?.turn && s.encounter.turn !== token.id && !R.fightWon(s)) refuse('Wait for your turn to move.');
     }
     const x = int(a.x, 0, map.cols - 1), y = int(a.y, 0, map.rows - 1), to = y * map.cols + x;
     if (walking) {
       if (map.terrain[to] === 'D') refuse('That door is shut. Stand next to it, then press it to ask.');
       if (R.walk(map, token)[to] === Infinity) refuse('There is no way through from here.');
-      if (s.encounter?.turn === token.id) {
+      if (s.encounter?.turn === token.id && !R.fightWon(s)) {
         const reach = R.reachNow(s.heroes[token.heroId], srd, s.encounter);
         if (R.walk(map, R.walkStart(map, token, s.encounter.from))[to] > reach) refuse(reach ? `You can go ${reach} feet this turn, and that is further.` : 'You cannot move right now.');
       }
@@ -477,6 +477,7 @@ const dmOnly = {
     for (const r of s.rolls) if (r.held) {
       if (r.outcome === 'success' && r.door && s.maps[r.door.map]?.terrain[r.door.cell] === 'D') dmOnly.door(s, r.door);
       delete r.held;
+      delete r.each;
       delete r.door;
     }
   },

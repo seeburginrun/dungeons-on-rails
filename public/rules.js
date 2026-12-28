@@ -174,10 +174,15 @@ export function missText(r) {
   const close = need - r.total <= 2;
   return `You needed ${need}. ${close ? 'So close!' : r.kind === 'attack' ? MISSES[r.kept % MISSES.length] : 'It was a hard one.'}`;
 }
+/** How far a spell gets, in feet. Many that say Self still throw something, or fill a cone from the caster. */
+export function spellReach({ range, attack, text = '' }) {
+  const plain = /^(\d+) feet/.exec(range), own = !plain && /^self/i.test(range) && (attack ? /ranged spell attack/i.test(text) && /within (\d+) feet/i.exec(text) : /(\d+)-foot(?:-long| Cone| Cube| Emanation)/i.exec(text));
+  return Number((plain || own)?.[1] ?? 5);
+}
 /** Attacks with the best first. best marks the one to reach for: the most harm on a usual turn, free to use all day. far means it does not need to be next to them. */
 export function ranked(h, srd) {
   const usual = (a) => { const d = parseDice(a.dice); return d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) * Math.min(0.95, (a.save ? a.dc - 2 : a.bonus + 8) / 20); };
-  const list = attacks(h, srd).map((a) => ({ ...a, far: a.spell ? /^\d+ feet/.test(srd.spells[a.id].range) : !!srd.weapons[a.id]?.ranged, usual: usual(a) })).sort((a, b) => (a.slot !== undefined) - (b.slot !== undefined) || b.usual - a.usual);
+  const list = attacks(h, srd).map((a) => ({ ...a, reach: a.spell ? spellReach(srd.spells[a.id]) : srd.weapons[a.id]?.ranged ? 80 : 5, usual: usual(a) })).map((a) => ({ ...a, far: a.reach > 15 })).sort((a, b) => (a.slot !== undefined) - (b.slot !== undefined) || b.usual - a.usual);
   if (list.length > 1 && list[0].slot === undefined) list[0].best = true;
   return list;
 }

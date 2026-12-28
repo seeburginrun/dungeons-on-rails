@@ -31,7 +31,7 @@ export async function usePower(h, srd, p, startRoll) {
 
 /** A player pressed a monster on the map: pick what to hit it with. */
 export function Target({ h, srd, t, mine, used, onPick, onClose }) {
-  const away = mine && R.feet(mine, t), list = R.ranked(h, srd).filter((a) => a.slot !== null), near = (a) => a.far || away == null || away <= 5;
+  const away = mine && R.feet(mine, t), list = R.ranked(h, srd).filter((a) => a.slot !== null), near = (a) => away == null || away <= a.reach;
   return html`<${Dialog} title=${t.name} onClose=${onClose}><div class="stack"><p>${t.status}${away == null ? '' : away <= 5 ? ', right next to you' : `, ${away / 5} squares away`}. What do you use?${used ? ' You have already used your attacks this turn, so ask the Dungeon Master first.' : ''}</p>
     <div class="attacks">${[...list].sort((a, b) => near(b) - near(a)).map((a) => html`<button type="button" class="btn attack" key=${a.id} onClick=${() => onPick(a)}><strong>${a.name}</strong><span>${near(a) ? (a.best ? 'Your best attack' : '') : 'Too far away. Move closer first'}</span><span>${a.dice} ${a.type.toLowerCase()}</span></button>`)}</div></div></${Dialog}>`;
 }

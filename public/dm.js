@@ -118,6 +118,7 @@ function Trail({ game, map }) {
 function TurnTray({ game, book, srd, teach }) {
   const e = game.encounter, map = game.maps[e?.mapId ?? game.activeMap], t = e ? map?.tokens[e.turn] : goNow(game, map), h = game.heroes[t?.heroId], next = goNext(game, map);
   const ideas = h && t && teach && html`<p>If they are not sure, offer two of these. Their own idea is always better.</p><${Ideas} list=${options(game, map, t, srd)} />`;
+  if (R.fightWon(game)) return null;
   if (!e) return h && !R.progress(game, map).done && html`<div class="turn-tray"><p class="whose"><${Face} who=${h} /><strong>${h.name}'s go</strong></p>${ideas}${next && html`<button type="button" class="btn" data-tip="Go round the table, so that everybody gets to play. Every screen shows whose go it is. The others can still join in." onClick=${() => act('spotlight', { hero: next.heroId })}>Ask ${game.heroes[next.heroId].name} next</button>`}</div>`;
   if (!t || (h ?? t).hp <= 0) return null;
   const facts = book?.[t.monster], move = teach && h && special(h, srd, { ...game, map }, t);

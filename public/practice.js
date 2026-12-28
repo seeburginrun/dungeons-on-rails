@@ -20,7 +20,7 @@ export function standing(map, me, reach, from) {
 }
 /** What this hero can keep doing all day: weapons and cantrips, each with its range in feet and its usual damage. */
 export const blows = (h, srd) => R.attacks(h, srd).flatMap((a) => {
-  const spell = srd.spells[a.id], d = R.parseDice(a.dice), range = a.spell ? (/touch/i.test(spell.range) ? 5 : Number(/^(\d+) feet/.exec(spell.range)?.[1] ?? 0)) : srd.weapons[a.id]?.ranged ? 80 : 5;
+  const spell = srd.spells[a.id], d = R.parseDice(a.dice), range = a.spell ? R.spellReach(spell) : srd.weapons[a.id]?.ranged ? 80 : 5;
   return (a.spell && spell.level > 0) || !range ? [] : [{ ...a, range, harm: d.dice.reduce((n, [c, sides]) => n + (c * (sides + 1)) / 2, d.bonus) }];
 }).sort((a, b) => b.harm - a.harm);
 
@@ -35,6 +35,8 @@ export function nextMove(game, srd) {
 
   if (game.resting) for (const h of Object.values(game.heroes)) if (auto(h.id) && h.hp > 0 && h.hp < R.maxHp(h, srd) && R.heals(h, srd, true)[0].left > 0) return { act: ['heal', { hero: h.id, heal: 'hit-die' }], says: 'I put my feet up and have a biscuit.' };
 
+  // The fight is won, and the Dungeon Master has the last word.
+  if (R.fightWon(game)) return null;
   const e = game.encounter, map = e && game.maps[e.mapId], me = map?.tokens[e.turn];
   if (!me?.heroId || !auto(me.heroId)) return null;
   const h = game.heroes[me.heroId], hero = h.id, style = styles[hero] ?? 'helpful', done = (says) => ({ act: ['endTurn', { hero }], says });

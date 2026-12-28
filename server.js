@@ -5,7 +5,7 @@ import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, rea
 import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
-import { act, newState, Refused, viewFor } from './game.js';
+import { act, bothCoaches, newState, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
 import { BOOKS, fetchBook } from './open5e.js';
@@ -142,7 +142,7 @@ export function createApp(dataDir) {
   }
   /** Goes back to a saved game. The game being played is backed up first, so this can be undone. */
   function goBack({ format, pictures = {}, ...saved }) {
-    const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai }, files = [];
+    const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai, coach: bothCoaches(state.coach, saved.coach) }, files = [];
     try {
       if (saved.v !== 1) throw new Error();
       catchUp(next);

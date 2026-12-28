@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { act, newState, Refused, viewFor } from '../game.js';
+import { act, bothCoaches, newState, Refused, viewFor } from '../game.js';
+import { dmBadges, heroBadges, TEACH, teachNext } from '../public/badges.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
@@ -12,7 +13,7 @@ import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
 import { clutter } from '../public/clutter.js';
-import { newIdea } from '../public/concepts.js';
+import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, itemsFrom, monsterFrom } from '../open5e.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
@@ -808,6 +809,7 @@ test('campaigns wait on the shelf untouched', () => {
   t.dm('openCampaign', { campaign: first.id });
   const { shelf, ...now } = t.s;
   delete now.ai;
+  delete now.coach;
   assert.deepEqual(now, before);
   assert.equal(Object.values(shelf)[0].name, 'Moon trip');
   t.dm('deleteCampaign', { campaign: Object.keys(shelf)[0] });
@@ -948,8 +950,8 @@ test('big moments: meeting, a natural 20 and the winning blow', () => {
   t.dm('startEncounter', { map });
   assert.deepEqual(step(() => t.dm('addMonster', { map, monster: 'wolf', x: 8, y: 8 })), ['Wolf!']);
   t.dm('removeToken', { token: Object.values(t.s.maps[map].tokens).find((x) => x.monster === 'wolf').id });
-  assert.deepEqual(step(() => t.kid('attack', { hero: h, attack: R.attacks(t.s.heroes[h], srd)[0].id, target: goblin, dice: [20] })), ['Natural 20!']);
-  assert.deepEqual(step(() => t.kid('damage', { hero: h, roll: t.s.rolls.at(-1).id, total: 99 })), ['Mia wins the fight!']);
+  assert.deepEqual(step(() => t.kid('attack', { hero: h, attack: R.attacks(t.s.heroes[h], srd)[0].id, target: goblin, dice: [20] })), ['Natural 20!', '2 new badges!']);
+  assert.deepEqual(step(() => t.kid('damage', { hero: h, roll: t.s.rolls.at(-1).id, total: 99 })), ['Mia wins the fight!', 'New badge: First hit!']);
   assert.match(t.s.heroes[h].best.text, /^Won the fight against/);
 });
 
@@ -1471,4 +1473,49 @@ test('maps from free map makers and pasted stories become scenes DoR can play', 
   const file = '00000000-0000-4000-8000-000000000000.jpg';
   assert.equal(add({ ...vtt, scenes: [{ ...vtt.scenes[0], image: file }] }).image, file);
   for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":90,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
+});
+
+test('badges: players and the Dungeon Master earn them, practice does not count, and progress belongs to the table', () => {
+  const { t, h, goblin } = fight(), has = (k) => heroBadges(t.s.heroes[h]).includes(k), dmHas = (k) => dmBadges(t.s.coach).includes(k);
+  const before = viewFor(t.s, false);
+  assert.deepEqual(heroBadges(t.s.heroes[h]), []);
+  // Learning.
+  t.kid('learn', { hero: h, keys: ['check', 'check'] });
+  assert.ok(has('learn-1') && !has('learn-5') && !dmHas('teach-5'));
+  assert.deepEqual(momentsFor(before, viewFor(t.s, false)).map((m) => [m.badge, m.title]), [[h, 'New badge: First idea!']]);
+  t.kid('learn', { hero: h, keys: CONCEPTS.map(([k]) => k) });
+  assert.ok(has('learn-all') && dmHas('teach-all'));
+  assert.throws(() => t.kid('learn', { hero: h, keys: ['cheating'] }), Refused);
+  assert.throws(() => t.kid('coach', { off: true }), Refused);
+  assert.throws(() => t.kid('offRails'), Refused);
+  // Doing.
+  t.dm('giveStar', { hero: h });
+  t.kid('tryIt', { hero: h, text: 'I sing to it' });
+  t.dm('answerTry', { id: t.s.tries[0].id, how: 'yes' });
+  assert.ok(has('star') && has('idea') && dmHas('star') && dmHas('yes'));
+  assert.ok(!has('dice'));
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [20] });
+  t.kid('damage', { hero: h, roll: t.last().id, total: 30 });
+  assert.ok(has('twenty') && has('hit') && has('dice'));
+  // The Dungeon Master's lessons. Seeing them again does not take a badge away.
+  t.dm('coach', { off: true, done: ['start'], path: ['run'] });
+  t.dm('coach', { done: [] });
+  assert.ok(dmHas('read-1') && dmHas('run') && t.s.coach.off);
+  assert.equal(viewFor(t.s, false).coach, undefined);
+  // Practice.
+  t.dm('startPractice', { party: 'mine' });
+  t.dm('sendLetter', { text: 'Hello' });
+  assert.ok(!dmHas('letter'));
+  t.dm('endPractice');
+  assert.ok(dmHas('practice') && dmHas('teach-all'));
+  t.dm('offRails');
+  assert.ok(has('rails') && dmHas('rails'));
+  // A saved hero keeps them, and a backup adds to what is here.
+  const other = table(), { hero: id } = other.kid('bringHero', { file: { format: 'dor-hero', hero: t.s.heroes[h] } });
+  assert.deepEqual(heroBadges(other.s.heroes[id]), heroBadges(t.s.heroes[h]));
+  assert.throws(() => other.kid('bringHero', { file: { format: 'dor-hero', hero: { ...t.s.heroes[h], badges: ['king'] } } }), Refused);
+  assert.deepEqual(bothCoaches({ off: false, deeds: ['star'] }, { off: true, deeds: ['star', 'yes', 'king', 7], read: 'all' }), { off: false, done: [], read: [], path: [], deeds: ['star', 'yes'] });
+  // Every idea has a way to teach it.
+  assert.deepEqual(Object.keys(TEACH).sort(), CONCEPTS.map(([k]) => k).sort());
+  assert.equal(teachNext([{ name: 'A', learned: ['roleplay'] }, { name: 'B' }])[0].who.join(), 'B');
 });

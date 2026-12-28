@@ -1,5 +1,6 @@
 // Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change, and `momentsFor` finds the big moments the same way.
 import { band, effectsBus } from './music.js';
+import { HERO_BADGES, heroBadges } from './badges.js';
 import { feet, fightWon, storyWords, wayTo } from './rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), times = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
@@ -144,6 +145,11 @@ export function momentsFor(before, after) {
   if (after.find && after.find.id !== before.find?.id && after.heroes[after.find.hero]) out.push({ title: `${after.heroes[after.find.hero].name} found something!`, text: `${after.find.item}. What could it be for?`, who: after.heroes[after.find.hero], wait: 0 });
   const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
   if (pals.length) out.push({ title: pals.length > 1 ? 'New friends!' : 'A new friend!', text: `${[...new Set(pals.map((t) => plain(t.name)))].join(' and ')} will not fight you now.`, who: pals[0], party: true, wait: 0 });
+  // The table already makes a fuss of some of these, so there the badge stays quiet.
+  for (const h of Object.values(after.heroes)) {
+    const was = before.heroes[h.id], fresh = was ? HERO_BADGES.filter(([k]) => heroBadges(h).includes(k) && !heroBadges(was).includes(k) && !['level', 'story'].includes(k)) : [];
+    if (fresh.length) out.push({ badge: h.id, quiet: fresh.every(([k]) => ['twenty', 'star', 'friend', 'find'].includes(k)), title: fresh.length > 1 ? `${fresh.length} new badges!` : `New badge: ${fresh[0][1]}!`, text: `${fresh.length > 1 ? `${fresh.map((b) => b[1]).join(', ')}. ` : ''}Well done, ${h.name}!`, who: h, acted: true, wait: wait(rolls.findLast((r) => r.who.heroId === h.id)) });
+  }
   if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ story: true, party: true, title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: storyWords(after.story, null, after.kidsMove), wait: 0 });
   // Like the title page of a chapter.
   if (after.map && before.map?.id !== after.map.id && after.story?.name && !after.story.done) out.push({ story: true, title: after.story.name, text: `${after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of}. ` : ''}${storyWords(after.story)}`, wait: 0 });

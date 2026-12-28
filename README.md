@@ -2,6 +2,8 @@
 
 A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on iPads and iPhones in Safari, with nothing to install. Everyone can roll real dice.
 
+**The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
+
 ## Start it
 
 You need Node.js 24.2 or later, and nothing else.
@@ -96,7 +98,7 @@ For more, open the **Monsters** tab and press **More from Open5e**. It adds whol
 - On a hero's turn, their screen points out a special move that fits, such as Sneak Attack when a friend is next to the monster. The app adds the dice for Sneak Attack, Hunter's Mark and Rage, halves the damage a raging hero takes, and gives the turn back for Action Surge. For the others, the player tells you what they do.
 - At first a button says "Roll a d20 and add 5". After a few rolls it says "This uses Athletics: d20 + 5", and later where the 5 comes from. The Adult play level leaves this out.
 - Tips get shorter once a hero has moved, attacked or cast a few times. **Explain more** brings them back for that turn.
-- You have a path too: run a ready-made story, change one thing in it, then write one scene. DoR shows it when a map is finished, and under **Adventures**. Turn off **Teach me as I go** to hide it.
+- You have a path too: run a ready-made story, change one thing in it, then write one scene. DoR shows it when a map is finished, and under **Adventures**. To hide it, open **Settings** and pick **I know how to run a game**.
 - **Print this hero**, at the bottom of a hero's page, prints one sheet with every number for a night without screens.
 
 When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, the balloons stay in place and only sway.
@@ -109,9 +111,27 @@ When a hero goes up a level, party poppers and balloons go off on their screen a
 
 The ready-made adventures have treasure and letters in them already. An adventure you added before this version does not change, so add it again to get them.
 
+## Off the rails
+
+These steps on the **Party** tab lead to a night without screens:
+
+1. Every player learns the six ideas that every game needs, such as ability checks and Armour Class.
+2. Every player rolls a real die and types in the number.
+3. You print each hero.
+4. You play one evening with the screens off, then press **We played without screens**. Everyone gets the last badge.
+
+## Badges
+
+- Players earn badges for learning the big ideas of D&D, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. The full list is on their hero's page, and it stays with a hero you save as a file.
+- You earn badges too, for lessons you finish and for good Dungeon Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. A practice game earns one badge, **Dress rehearsal**.
+- **Teach this next**, on the **Party** tab, names one idea that somebody has not met yet and tells you how to make it happen. Below it you see what each player has learned.
+
 ## Learning to be the Dungeon Master
 
-Each step on the **Table** tab comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Teach me as I go**.
+DoR asks once if you have run a game before. If you have, it hides the lessons and the badges for learning. The players still learn on their own screens, and you still see what to teach them.
+
+
+Each step on the **Table** tab comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Help for you**.
 
 ## Worlds and campaigns
 
@@ -151,7 +171,7 @@ Choose several files at once to make a campaign. DoR links them in the order of 
 
 Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.
 
-The ideas follow the tips setting for each age, and **Teach me as I go** on the Dungeon Master screen.
+The ideas follow the tips setting for each age, and **Help for you** in the Dungeon Master's Settings.
 
 ## Practise on your own
 

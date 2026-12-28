@@ -1,5 +1,7 @@
 # Roadmap
 
+The goal: players and Dungeon Master learn D&D on rails, then play it with paper and dice and no tablets. New features should help people need DoR less.
+
 Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## 1. Play levels, from age 8 to adult (built)
@@ -69,6 +71,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Maps from One Page Dungeon, donjon and Universal VTT, and stories pasted in as words.
 - Magic items as treasure, and extra books of monsters and items from Open5e.
 - A DoR badge, and an About box with credits.
+- Badges for players and the Dungeon Master, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 
 ## Open questions
 

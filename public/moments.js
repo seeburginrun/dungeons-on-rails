@@ -12,13 +12,13 @@ export function TableRoll({ game }) {
   return r && html`<div class="table-roll"><div class="row"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} /><strong>${r.who.name}: ${r.label}${r.kind === 'damage' ? ' damage' : ''}</strong></div><${Rolled} key=${r.id} roll=${r}><strong class="total">${r.total}</strong><p>${sums(r)}</p>${line && html`<p class="outcome">${line}</p>`}</${Rolled}></div>`;
 }
 
-/** Shows the moments one after another. A new place takes over from the name of the last one. Each goes by itself, or when somebody presses it. story: only the ones about where they are in the story, for a player's own screen. on: the pieces act things out first, so the big words wait for them. */
-export function Moments({ game, story, on }) {
-  const last = useRef(null), [queue, setQueue] = useState([]), now = queue[0], next = () => setQueue((q) => q.slice(1));
+/** Shows the moments one after another. A new place takes over from the name of the last one. Each goes by itself, or when somebody presses it. story: only the ones about where they are in the story, and new badges for the hero called mine, for a player's own screen. hold: something else is open, so wait. on: the pieces act things out first, so the big words wait for them. */
+export function Moments({ game, story, mine, hold, on }) {
+  const last = useRef(null), [queue, setQueue] = useState([]), now = hold ? null : queue[0], next = () => setQueue((q) => q.slice(1));
   useEffect(() => {
     const was = last.current;
     last.current = game;
-    for (const m of was && was !== game ? momentsFor(was, game).filter((m) => m.story || !story) : []) setTimeout(() => setQueue((q) => [...(m.story && !m.party ? q.filter((x) => !x.story || x.party) : q), m]), (m.wait + (m.acted && on ? 1.3 : 0)) * 1000);
+    for (const m of was && was !== game ? momentsFor(was, game).filter((m) => (story ? m.story || (mine && m.badge === mine) : !m.quiet)) : []) setTimeout(() => setQueue((q) => [...(m.story && !m.party ? q.filter((x) => !x.story || x.party) : q), m]), (m.wait + (m.acted && on ? 1.3 : 0)) * 1000);
   }, [game]);
   useEffect(() => { if (!now) return; const timer = setTimeout(next, now.story ? 7000 : 4500); return () => clearTimeout(timer); }, [now]);
   return html`<div role="status">${now && html`<button type="button" class="moment" key=${now.title + now.text} onClick=${next}>${now.party && html`<${Party} />`}${now.who && html`<${Face} who=${now.who} size="face--moment" />`}<strong>${now.title}</strong><span>${now.text}</span></button>`}</div>`;

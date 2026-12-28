@@ -29,7 +29,7 @@ test('a practice never touches the real game', () => {
   t.do('settings', { name: 'Changed' });
   t.do('deleteMap', { map });
   t.do('endPractice');
-  assert.deepEqual(t.s, before);
+  assert.deepEqual(t.s, { ...before, coach: { deeds: ['practice'] } });
 });
 
 test('pretend players get through every fight in every adventure', () => {

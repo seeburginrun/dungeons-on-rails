@@ -8,7 +8,8 @@ import { seasoned } from './grow.js';
 import { LevelChoice } from './levelup.js';
 import { firstStep, Target, Tray, tryIdea, TryIt, TurnCoach } from './turn.js';
 import { options, tries } from './options.js';
-import { Learned, NewIdea, newIdea, useLearned } from './concepts.js';
+import { CONCEPTS, Learned, NewIdea, newIdea } from './concepts.js';
+import { HeroBadges } from './progress.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine } from './sheet.js';
 import { CreateHero } from './create.js';
 import { MapView } from './map.js';
@@ -38,8 +39,14 @@ function App({ srd: plain }) {
   const fresh = waiting.find((q) => !later.includes(q.id));
   useEffect(() => { if (fresh && !flow && !making && !touring) setFlow({ request: fresh, hero: h }); }, [fresh?.id, flow, making, touring]);
 
-  const [known, learn] = useLearned(h), fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
+  const known = h?.learned ?? [], learn = (k) => act('learn', { hero: h.id, keys: [k] }), fight = game?.encounter, fightPiece = game?.map?.tokens[fight?.turn], isMine = !!h && fightPiece?.heroId === h.id;
   useEffect(() => { setStep(firstStep(fight?.did)); }, [isMine, fight?.round, fight?.did]);
+
+  // What they learned used to be kept on this device. Now it belongs to the hero.
+  useEffect(() => {
+    const at = `dor.learned.${h?.id}`, old = h && !game.practice && JSON.parse(localStorage.getItem(at) ?? 'null');
+    if (old) act('learn', { hero: h.id, keys: old.filter((k) => CONCEPTS.some(([key]) => key === k)) }).then((ok) => { if (ok) localStorage.removeItem(at); });
+  }, [h?.id, game?.practice]);
 
   useEffect(() => { setWhole(false); setAim(null); if (isMine && wide) setTab('hero'); }, [isMine, fight?.round]);
 
@@ -117,7 +124,7 @@ function App({ srd: plain }) {
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}>${!wide && coach}
       ${calm && html`<section class="my-turn"><header><${Face} who=${h} size="face--turn" /><div><h1>${h.name}</h1><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></header>${coach}<button type="button" class="btn btn--quiet" onClick=${() => { setWhole(true); setStep('ask'); }}>Show my whole page</button></section>`}
-      ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p>${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll)} />`}${!e && tryBtn}${!wide && cheer}</section>`}${fresh_ && html`<${NewIdea} key=${fresh_[0]} idea=${fresh_} onDone=${learn} />`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play D&D now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} />${allowed && html`<${Learned} known=${known} />`}<div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Motion} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
+      ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p>${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll)} />`}${!e && tryBtn}${!wide && cheer}</section>`}${fresh_ && html`<${NewIdea} key=${fresh_[0]} idea=${fresh_} onDone=${learn} />`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play D&D now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} />${allowed && html`<${Learned} known=${known} />`}<${HeroBadges} h=${h} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Motion} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
       ${at === 'magic' && html`<${Once} id="magic" on=${tips}><strong>Your spells live here.</strong> Press a name to read it, then Cast it. Cantrips are free. The others use up a slot, and sleeping brings slots back.</${Once}><${HeroMagic} h=${h} srd=${srd} startRoll=${startRoll} />`}
       ${at === 'bag' && html`<${Once} id="bag" on=${tips}><strong>Your gold and your things.</strong> What you find goes in here by itself. You can add a picture of your hero too.</${Once}><${HeroBag} h=${h} srd=${srd} /><${Letters} letters=${letters} />`}
       ${at === 'dice' && html`<${Once} id="dice" on=${tips}><strong>Dice for anything.</strong> For most rolls, press the thing you want to do on your Hero page instead. It adds your bonus for you.</${Once}><${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
@@ -127,7 +134,7 @@ function App({ srd: plain }) {
     ${trying && html`<${TryIt} h=${h} ideas=${tries(h, stranger)} onClose=${() => setTrying(false)} />`}
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring || !!rising} />${rising && html`<${LevelChoice} key=${`${h.id}-${h.level}`} h=${h} srd=${srd} onClose=${() => setLaterLevel(h.level)} />`}
-    <${LevelUp} game=${game} mine=${h.id} /><${Moments} game=${game} story />${!flow && !touring && html`<${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}
+    <${LevelUp} game=${game} mine=${h.id} /><${Moments} game=${game} story mine=${h.id} hold=${!!flow || !!seen || touring} />${!flow && !touring && html`<${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}
     ${touring && !flow && html`<${Tour} steps=${playerTour(h, { next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
 }
 

@@ -4,6 +4,9 @@ import { look } from './monsters.js';
 import * as R from './public/rules.js';
 import * as G from './public/grow.js';
 import { STYLES } from './public/practice.js';
+import { DM_BADGES, HERO_BADGES } from './public/badges.js';
+import { CONCEPTS } from './public/concepts.js';
+import { LESSONS } from './public/lessons.js';
 import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 
 export class Refused extends Error {}
@@ -64,8 +67,15 @@ function rollDice(expr, total, crit) {
   const dice = d.dice.flatMap(([n, sides]) => Array.from({ length: crit ? n * 2 : n }, () => rollDie(sides)));
   return { dice, sides: d.dice.flatMap(([n, sides]) => Array(crit ? n * 2 : n).fill(sides)), bonus: d.bonus, total: Math.max(0, dice.reduce((a, b) => a + b, 0) + d.bonus), manual: false };
 }
+const table = (list) => Object.fromEntries(list.map(([k]) => [k, true])), IDEAS = table(CONCEPTS), PATH = table([['run'], ['change'], ['write']]);
+/** Badges for things a hero did. Those for learning are worked out from what they learned. */
+const earn = (h, badge) => { if (h && !(h.badges ??= []).includes(badge)) h.badges.push(badge); };
+/** The same for the Dungeon Master. A practice does not count. */
+const did = (s, badge) => { if (!s.practice && !((s.coach ??= {}).deeds ??= []).includes(badge)) s.coach.deeds.push(badge); };
 function log(s, entry) {
   const full = { id: id(), t: Date.now(), ...entry };
+  if (full.manual) earn(s.heroes[full.who.heroId], 'dice');
+  if (full.kept === 20) earn(s.heroes[full.who.heroId], 'twenty');
   s.rolls.push(full);
   s.rolls.splice(0, s.rolls.length - 100);
   return full;
@@ -77,6 +87,7 @@ function befriend(s, tokens, heroId) {
   const found = [tokens].flat().map((t) => findToken(s, t)).filter(({ token }) => !token.heroId && token.hp > 0);
   for (const { token } of found) token.friend = true;
   if (found.length) deed(s, heroId, 50, `Made friends with ${[...new Set(found.map(({ token }) => token.base ?? token.name))].join(' and ')}`);
+  if (found.length) { earn(s.heroes[heroId], 'friend'); did(s, 'peace'); }
   if (found.some(({ token }) => s.encounter?.turn === token.id)) nextTurn(s);
 }
 /** What happens by itself when a roll works: a door opens, or a monster makes friends. */
@@ -109,7 +120,7 @@ function hurt(target, max, delta) {
 }
 /** Counts one death save. Three good ones and the hero is stable, three bad ones and they are lost. Gives the words to show. */
 function deathSave(h, kept) {
-  if (kept === 20) { hurt(h, 1, 1); return 'A 20! You wake up with 1 HP.'; }
+  if (kept === 20) { hurt(h, 1, 1); earn(h, 'back'); return 'A 20! You wake up with 1 HP.'; }
   const d = (h.death = { good: 0, bad: 0, ...h.death });
   if (kept >= 10) d.good++; else d.bad = Math.min(3, d.bad + (kept === 1 ? 2 : 1));
   if (d.bad >= 3) return 'That is three bad rolls. Look at the Dungeon Master: this is a big moment.';
@@ -174,6 +185,7 @@ function pickUp(s, map, token) {
   h.gear = gearList([...h.gear, { name: item, qty: 1 }]);
   (s.found ??= { gold: 0, items: [] }).items.push(item);
   s.find = { id: id(), hero: h.id, item };
+  earn(h, 'find');
 }
 const heart = (a) => Object.fromEntries(Object.keys(R.HEART).map((k) => [k, str(a[k] ?? '', 80)]));
 const grid = (cols, rows, ch) => ch.repeat(cols * rows);
@@ -242,6 +254,8 @@ const everyone = {
     for (const k of ['name', 'level', 'abilities', 'skills', 'expertise', 'colour', 'gear', 'gold', 'weapons', 'armor', 'shield', 'spells']) h[k] = check[k](f[k]);
     for (const k of ['player', 'play', 'notes', 'acBonus', 'hpBonus', ...Object.keys(R.HEART)]) if (f[k] != null) h[k] = check[k](f[k]);
     if (f.star) h.star = true;
+    if (f.learned) h.learned = ids(f.learned, IDEAS, 100, 'idea');
+    if (f.badges) h.badges = ids(f.badges, table(HERO_BADGES), 100, 'badge');
     h.hp = R.maxHp(h, srd);
     s.heroes[h.id] = h;
     return { hero: h.id };
@@ -267,6 +281,14 @@ const everyone = {
     if (problem) refuse(problem);
     changeHero(h, G.levelled(h, picks), srd);
     delete h.rise;
+    earn(h, 'level');
+  },
+  /** Big ideas of D&D this player has met, and pressed Got it on. */
+  learn(s, a) {
+    const h = actingHero(s, a);
+    h.learned = [...new Set([...(h.learned ?? []), ...ids(a.keys, IDEAS, 100, 'idea')])];
+    if (h.learned.length >= 5) did(s, 'teach-5');
+    if (h.learned.length === CONCEPTS.length) did(s, 'teach-all');
   },
   /** One of the class's special moves. The app does the ones it can, and the player says the rest. */
   power(s, a, { srd }) {
@@ -384,6 +406,8 @@ const everyone = {
     if (heal.left) h.used = { ...h.used, [heal.id]: (h.used?.[heal.id] ?? 0) + (heal.pool ? r.total : 1) };
     const woke = who.filter((k) => s.heroes[k].hp <= 0).map((k) => s.heroes[k].name);
     for (const k of who) hurt(s.heroes[k], R.maxHp(s.heroes[k], srd), r.total);
+    if (who.some((k) => k !== h.id)) earn(h, 'healer');
+    for (const k of who) if (woke.includes(s.heroes[k].name)) earn(s.heroes[k], 'back');
     if (woke.length) deed(s, h.id, 60, `Saved ${woke.join(' and ')}`);
     else if (who.some((k) => k !== h.id)) deed(s, h.id, 12 + r.total, `Healed ${who.map((k) => s.heroes[k].name).join(' and ')} for ${r.total} HP`);
     if (heal.slots) { h.slotsUsed[a.slot - 1]++; G.count(h, 'cast'); }
@@ -399,7 +423,7 @@ const everyone = {
       if (!R.inReach(map, me, prop)) refuse('Move next to it first.');
       if (s.encounter?.turn && s.encounter.mapId === map.id && s.encounter.turn !== me.id) refuse('Wait for your turn.');
     }
-    if (!prop.open) Object.assign(prop, { open: true, by: h?.name ?? null });
+    if (!prop.open) { Object.assign(prop, { open: true, by: h?.name ?? null }); earn(h, 'chest'); }
   },
   /** Moves one thing out of an open chest and into a hero's bag. */
   takeLoot(s, a, { dm, srd }) {
@@ -428,6 +452,7 @@ const everyone = {
     if (!e?.turn) refuse('There is no fight right now.');
     if (onTurn(s, h)) refuse('It is your turn!');
     if (!(e.cheers ??= []).includes(h.id)) e.cheers.push(h.id);
+    earn(h, 'cheer');
   },
   /** What a hero does with their turn, when it is not an attack. */
   turnAction(s, a) {
@@ -543,9 +568,10 @@ const dmOnly = {
     const t = (s.tries ?? []).find((x) => x.id === a.id) ?? refuse('That idea has gone.'), how = oneOf(a.how, ['yes', 'but', 'no'], 'answer');
     s.tries = s.tries.filter((x) => x !== t);
     s.reply = { id: t.id, hero: t.hero, text: t.text, how };
-    if (how !== 'no') { deed(s, t.hero, 14, `Had an idea: ${t.text}`); if (a.friend) befriend(s, a.friend, t.hero); }
+    earn(s.heroes[t.hero], 'idea');
+    if (how !== 'no') { did(s, 'yes'); deed(s, t.hero, 14, `Had an idea: ${t.text}`); if (a.friend) befriend(s, a.friend, t.hero); }
   },
-  giveStar(s, a) { actingHero(s, a).star = a.on !== false; },
+  giveStar(s, a) { const h = actingHero(s, a); h.star = a.on !== false; if (h.star) { earn(h, 'star'); did(s, 'star'); } },
   befriend(s, a) {
     if (a.on === false) { const { token } = findToken(s, a.tokens[0]); delete token.friend; return; }
     befriend(s, a.tokens, a.hero);
@@ -590,11 +616,14 @@ const dmOnly = {
     const heroes = Object.values(s.heroes);
     if (!heroes.length) refuse('There are no heroes yet.');
     if (a.up) dmOnly.offerLevel(s, { on: true });
+    if (a.done) { for (const h of heroes) earn(h, 'story'); did(s, 'story'); }
     s.ending = { id: id(), done: !!a.done, next: str(a.next ?? '', 300), ...(s.found ?? { gold: 0, items: [] }), heroes: heroes.map((h) => ({ id: h.id, name: h.name, text: str(a.best?.[h.id] ?? '', 160) || h.best?.text || R.NO_DEED })) };
     delete s.found;
     for (const h of heroes) delete h.best;
     dmOnly.longRest(s, {}, { srd });
   },
+  /** They played with paper and dice, and no screens. This is what DoR is for. */
+  offRails(s) { for (const h of Object.values(s.heroes)) earn(h, 'rails'); did(s, 'rails'); },
   closeStory(s) { delete s.ending; },
   /** Lets heroes go up a level. Each player picks what they get. No hero means everyone. on: false takes it back. */
   offerLevel(s, a) {
@@ -629,6 +658,7 @@ const dmOnly = {
     if (heroIds && !heroIds.length) refuse('Pick at least one hero.');
     if (!text && !image) refuse('Write something, or add a picture.');
     s.letters = [...(s.letters ?? []), { id: id(), title: str(a.title ?? '', 80, 'title') || 'A letter', text, image, heroIds }].slice(-50);
+    did(s, 'letter');
   },
   deleteLetter(s, a) { s.letters = (s.letters ?? []).filter((x) => x.id !== a.letter); },
   addProp(s, a) {
@@ -807,7 +837,7 @@ const dmOnly = {
   /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
   startPractice(s, a, ctx) {
     if (s.practice) refuse('You are already practising.');
-    const { auth, sessions, shelf, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
+    const { auth, sessions, shelf, coach, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
     if (party === 'mine' && !Object.keys(s.heroes).length) refuse('Make a hero first, or use the ready-made ones.');
     if (party === 'ready') {
       s.heroes = {};
@@ -825,6 +855,14 @@ const dmOnly = {
     if (!s.practice) refuse('There is no practice running.');
     s.practice.styles[own(s.heroes, a.hero, 'hero').id] = oneOf(a.style, Object.keys(STYLES), 'style');
   },
+  /** How much help the Dungeon Master wants, the lessons they finished, and how far they are from running a story to writing one. */
+  coach(s, a) {
+    const c = (s.coach ??= {});
+    if ('off' in a) c.off = !!a.off;
+    // Finished lessons can be shown again. The badges for reading them stay.
+    if ('done' in a) { c.done = ids(a.done, LESSONS, 100, 'lesson'); c.read = [...new Set([...(c.read ?? []), ...c.done])]; }
+    if ('path' in a) c.path = ids(a.path, PATH, 3, 'step');
+  },
   /** Which local model speaks for the pretend players. No model means the built-in ones. */
   ai(s, a) {
     const url = str(a.url, 200, 'address'), at = URL.canParse(url) ? new URL(url) : null;
@@ -836,6 +874,7 @@ const dmOnly = {
     const { saved } = s.practice, { ai } = s;
     for (const k of Object.keys(s)) if (!KEEP.includes(k)) delete s[k];
     Object.assign(s, saved, ai && { ai });
+    did(s, 'practice');
   },
   removeToken(s, a) { const { map, token } = findToken(s, a.token); dropToken(s, map, token.id); },
   applyDamage(s, a, { srd, monsters }) {
@@ -866,7 +905,7 @@ const dmOnly = {
     else {
       const up = token.hp > 0;
       // Hitting a friend is the end of that.
-      if (amount > 0) delete token.friend;
+      if (amount > 0) { delete token.friend; earn(s.heroes[r.who.heroId], 'hit'); }
       hurt(token, token.maxHp, -amount);
       if (up && token.hp <= 0) deed(s, r.who.heroId, R.fightWon(s) ? 55 : 42, `${R.fightWon(s) ? 'Won the fight against' : 'Beat'} ${token.name} with ${r.label}`);
       else deed(s, r.who.heroId, r.total, `Hit ${token.name} for ${amount} with ${r.label}`);
@@ -882,7 +921,7 @@ const dmOnly = {
     if (door) dmOnly.leaveDoor(s, door);
     if (s.requests.length >= 20) refuse('Close some open rolls first.');
     const friend = a.friend?.map((k) => findToken(s, k).token.id);
-    if (a.try) { s.tries = (s.tries ?? []).filter((t) => t.id !== a.try); s.reply = null; }
+    if (a.try) { const t = s.tries?.find((x) => x.id === a.try); if (t) { earn(s.heroes[t.hero], 'idea'); did(s, 'yes'); } s.tries = (s.tries ?? []).filter((t) => t.id !== a.try); s.reply = null; }
     s.requests.push({
       id: id(), heroIds, key: a.key, label: str(a.label ?? '', 80) || label, dc: a.key === 'death' ? 10 : a.dc == null ? null : int(a.dc, 1, 40, 'target number'), showDc: !!a.showDc,
       adv: oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll'), success: str(a.success ?? '', 500), fail: str(a.fail ?? '', 500), results: {}, ...(door && { door }), ...(friend && { friend }),
@@ -929,6 +968,7 @@ const dmOnly = {
   endEncounter(s) {
     // Whoever struck last tells everyone how they did it.
     const map = s.maps[s.encounter?.mapId], beaten = R.fightWon(s) && s.rolls.findLast((r) => r.kind === 'damage' && s.heroes[r.who.heroId] && map.tokens[r.target?.tokenId]?.hp <= 0);
+    if (R.fightWon(s)) did(s, 'fight');
     if (beaten) s.victory = { hero: beaten.who.heroId, foe: beaten.target.name };
     s.encounter = null;
     calm(s);
@@ -937,12 +977,17 @@ const dmOnly = {
 };
 
 // These belong to the table, not to one campaign.
-const KEEP = ['auth', 'sessions', 'shelf'];
+const KEEP = ['auth', 'sessions', 'shelf', 'coach'];
+/** What the Dungeon Master learned here, and in a saved game, together. Unknown words in the file are left out. */
+export function bothCoaches(now = {}, saved = {}) {
+  const known = { done: LESSONS, read: LESSONS, path: PATH, deeds: table(DM_BADGES) }, off = now.off ?? saved?.off;
+  return { ...(typeof off === 'boolean' && { off }), ...Object.fromEntries(Object.entries(known).map(([k, all]) => [k, [...new Set([now[k], saved?.[k]].flatMap((v) => (Array.isArray(v) ? v : [])))].filter((x) => typeof x === 'string' && Object.hasOwn(all, x))])) };
+}
 function swapCampaign(s, next) {
   if (s.practice) refuse('End the practice first.');
-  const { auth, sessions, shelf = {}, ai, ...now } = s;
+  const { auth, sessions, shelf = {}, ai, coach, ...now } = s;
   for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai });
+  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai }, coach && { coach });
 }
 /** Checks the story of one scene, from a file or from the editor. */
 function story(scene, srd) {

@@ -201,7 +201,6 @@ dialog::backdrop { background: var(--color-scrim); overflow: hidden; overscroll-
 .dialog-head h1:focus-visible { outline: none; }
 dialog > .pills { margin-bottom: var(--space-md); }
 .dialog-head .btn { margin-right: calc(-1 * var(--space-sm)); }
-.dialog-head .row { flex-wrap: nowrap; }
 #toast { position: fixed; inset: auto 16px calc(84px + env(safe-area-inset-bottom)); width: fit-content; max-width: 32rem; margin-inline: auto; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-stock); background: var(--color-ink); color: var(--color-paper); font-weight: 700; }
 
 /* Map */

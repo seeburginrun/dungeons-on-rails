@@ -1,6 +1,7 @@
 // Things on a map with treasure inside, and letters to hand to the players.
 import { html, useState } from './vendor/preact-htm.js';
 import { act, Dialog, NumberField, PropFace, Thing, toast, uploadPicture } from './ui.js';
+import { Magic, MagicPicker, useMagic } from './library.js';
 import * as R from './rules.js';
 import { propNames, WORLDS } from './worlds.js';
 
@@ -23,15 +24,19 @@ export function Things({ game, map, centre, teach, onPick }) {
 
 /** The box about one thing, for the Dungeon Master. */
 export function PickedThing({ prop: p, map, game, teach, onClose }) {
-  const [item, setItem] = useState(''), name = nameOfProp(p, game.world), set = (patch) => act('updateProp', { prop: p.id, ...patch });
+  const magic = useMagic(), [item, setItem] = useState(''), name = nameOfProp(p, game.world), set = (patch) => act('updateProp', { prop: p.id, ...patch });
   const party = Object.values(map.tokens).filter((t) => t.heroId).map((t) => game.heroes[t.heroId]), heroes = party.length ? party : Object.values(game.heroes);
+  const level = Math.max(1, ...heroes.map((h) => h.level));
+  // Now and then a chest holds real magic. Worlds without swords and spells keep their own odd things.
+  const fill = () => { const t = R.treasure({ level, heroes: heroes.length || 4, ...WORLDS[game.world] }), i = !WORLDS[game.world].plain && Math.random() < 0.35 && R.magicFor(level, magic); set(i ? { ...t, items: [...t.items, { name: i.name, qty: 1 }] } : t); };
   const add = async (e) => { e.preventDefault(); if (!item.trim()) return toast('Type what is inside.'); if (await set({ items: [...p.items, { name: item, qty: 1 }] })) setItem(''); };
   return html`<section class="picked" aria-label=${`Selected: ${name}`}><div class="row row--between"><h2>${name}</h2><button type="button" class="btn btn--quiet" onClick=${onClose}>Close</button></div>
     <p>${p.open ? `Open. ${inside(p) ? 'Everyone can see what is inside.' : 'It is empty.'}` : 'Shut. Only you can see what is inside.'}</p>
     ${teach && html`<p class="lesson"><strong>How much treasure?</strong> A handful of gold for each hero, and one odd thing nobody can explain. The odd thing is the part they remember. Give a healing potion when a hard fight is coming.</p>`}
-    <div class="row"><${NumberField} label="Gold inside" max=${99999} value=${p.gold} onSave=${(gold) => set({ gold })} /><button type="button" class="btn" data-tip="Gold for each hero, and something to wonder about. It replaces what is inside." onClick=${() => set(R.treasure({ level: Math.max(1, ...heroes.map((h) => h.level)), heroes: heroes.length || 4, ...WORLDS[game.world] }))}>Fill it for me</button></div>
-    ${p.items.length > 0 && html`<ul class="gear">${p.items.map((g) => html`<li key=${g.name}><${Thing} name=${g.name} /><span>${g.name}${g.qty > 1 ? ` (${g.qty})` : ''}</span><button type="button" class="btn btn--quiet" aria-label=${`Take ${g.name} out`} onClick=${() => set({ items: p.items.filter((x) => x !== g) })}>Take out</button></li>`)}</ul>`}
-    <form class="row" onSubmit=${add}><label class="field"><span>Put something in</span><input name="loot" autocomplete="off" maxlength="40" value=${item} onInput=${(e) => setItem(e.target.value)} /></label><button type="submit" class="btn">Add it</button></form>
+    <div class="row"><${NumberField} label="Gold inside" max=${99999} value=${p.gold} onSave=${(gold) => set({ gold })} /><button type="button" class="btn" data-tip="Gold for each hero, something to wonder about, and now and then a magic item. It replaces what is inside." onClick=${fill}>Fill it for me</button></div>
+    ${p.items.length > 0 && html`<ul class="gear">${p.items.map((g) => html`<li key=${g.name}><${Thing} name=${g.name} /><div><span>${g.name}${g.qty > 1 ? ` (${g.qty})` : ''}</span><${Magic} name=${g.name} /></div><button type="button" class="btn btn--quiet" aria-label=${`Take ${g.name} out`} onClick=${() => set({ items: p.items.filter((x) => x !== g) })}>Take out</button></li>`)}</ul>`}
+    <form class="row" onSubmit=${add}><label class="field"><span>Put something in</span><input name="loot" autocomplete="off" maxlength="60" value=${item} onInput=${(e) => setItem(e.target.value)} /></label><button type="submit" class="btn">Add it</button></form>
+    <${MagicPicker} onPick=${async (i) => { if (await set({ items: [...p.items, { name: i.name, qty: 1 }] })) toast(`${i.name} is inside.`); }} />
     <div class="row">${p.open ? html`${p.gold > 0 && html`<button type="button" class="btn" data-tip="Splits it between the heroes on this map." onClick=${() => act('shareGold', { prop: p.id })}>Share the gold</button>`}<button type="button" class="btn" onClick=${() => set({ open: false })}>Shut it</button>` : html`<button type="button" class="btn" data-tip="Players can also open it themselves, by pressing it when they stand next to it." onClick=${() => act('openProp', { prop: p.id })}>Open it</button>`}
       <button type="button" class="btn" data-tip=${p.hidden ? 'The players see it from now on.' : 'Takes it off the players’ screens. You still see it.'} onClick=${() => set({ hidden: !p.hidden })}>${p.hidden ? 'Show to kids' : 'Hide from kids'}</button><button type="button" class="btn" onClick=${() => { act('removeProp', { prop: p.id }); onClose(); }}>Take off map</button></div></section>`;
 }
@@ -43,7 +48,7 @@ export function OpenThing({ prop: p, game, hero, me, onClose }) {
     ${!p.open ? html`<p class="ask">${near ? 'What could be inside?' : `Walk ${hero.name} next to it to look inside.`}</p>${near && html`<div class="row row--center"><button type="button" class="btn btn--primary" onClick=${() => act('openProp', { hero: hero.id, prop: p.id })}>Look inside</button></div>`}`
       : gone ? html`<p class="ask" role="status">There is nothing left inside.</p>`
       : html`<p class="ask" role="status">You found treasure! Talk about who gets what.</p><ul class="gear">${p.gold > 0 && html`<li><${Thing} id="gold-coins" /><span>${p.gold} gold</span><button type="button" class="btn" onClick=${() => act('shareGold', { hero: hero.id, prop: p.id })}>Share it out</button></li>`}
-        ${p.items.map((g) => html`<li key=${g.name}><${Thing} name=${g.name} /><span>${g.name}${g.qty > 1 ? ` (${g.qty})` : ''}</span><button type="button" class="btn" aria-label=${`${hero.name} takes ${g.name}`} onClick=${async () => { if (await act('takeLoot', { hero: hero.id, prop: p.id, item: g.name })) toast(`${g.name} is in ${hero.name}'s bag.`); }}>${hero.name} takes it</button></li>`)}</ul>`}</div></${Dialog}>`;
+        ${p.items.map((g) => html`<li key=${g.name}><${Thing} name=${g.name} /><div><span>${g.name}${g.qty > 1 ? ` (${g.qty})` : ''}</span><${Magic} name=${g.name} brief /></div><button type="button" class="btn" aria-label=${`${hero.name} takes ${g.name}`} onClick=${async () => { if (await act('takeLoot', { hero: hero.id, prop: p.id, item: g.name })) toast(`${g.name} is in ${hero.name}'s bag.`); }}>${hero.name} takes it</button></li>`)}</ul>`}</div></${Dialog}>`;
 }
 
 const Page = ({ letter: l }) => html`<div class="letter">${l.image && html`<img src=${`/uploads/${l.image}`} alt=${l.text ? '' : l.title} />`}${l.text && html`<p>${l.text}</p>`}</div>`;

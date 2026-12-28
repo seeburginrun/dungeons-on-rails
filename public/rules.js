@@ -85,13 +85,15 @@ export const maxHp = (h, srd) => {
   const tough = srd.species[h.species].traits.includes('dwarven-toughness') ? h.level : 0;
   return Math.max(1, die + con + (h.level - 1) * Math.max(1, die / 2 + 1 + con) + tough + h.hpBonus);
 };
+/** The bonus of the best magic one of these in the bag: "Longsword (+2)" gives 2. */
+export const plus = (h, name) => Math.max(0, ...(h.gear ?? []).filter((g) => g.qty > 0 && g.name.replace(/ \(\+[123]\)$/, '') === name).map((g) => Number(/\(\+([123])\)$/.exec(g.name)?.[1] ?? 0)));
 export const armorClass = (h, srd) => {
   const dex = mod(h.abilities.dex), a = srd.armors[h.armor];
   let base = 10 + dex;
   if (a) base = a.base + (a.dex ? Math.min(dex, a.max ?? 99) : 0);
   else if (h.class === 'barbarian') base += mod(h.abilities.con);
   else if (h.class === 'monk' && !h.shield) base += mod(h.abilities.wis);
-  return base + (h.shield ? 2 : 0) + (a && h.styles?.includes('defense') ? 1 : 0) + h.acBonus;
+  return base + (h.shield ? 2 + plus(h, 'Shield') : 0) + (a ? plus(h, a.name) : 0) + (a && h.styles?.includes('defense') ? 1 : 0) + h.acBonus;
 };
 export const saveBonus = (h, srd, key) => mod(h.abilities[key]) + (srd.classes[h.class].saves.includes(key) ? prof(h.level) : 0);
 export const skillBonus = (h, srd, key) =>
@@ -107,8 +109,8 @@ export function attacks(h, srd) {
   const out = h.weapons.filter((id) => srd.weapons[id]).map((id) => {
     const w = srd.weapons[id], str = mod(h.abilities.str), dex = mod(h.abilities.dex);
     const nimble = w.finesse || (h.class === 'monk' && w.simple && !w.ranged);
-    const by = w.ranged || (nimble && dex > str) ? 'dex' : 'str', m = by === 'dex' ? dex : str;
-    return { id, name: w.name, by, sneaky: !!(w.finesse || w.ranged), bonus: m + prof(h.level) + (w.ranged && h.styles?.includes('archery') ? 2 : 0), dice: withBonus(w.dice, m + (h.raging && by === 'str' ? rageBonus(h.level) : 0)), type: w.type };
+    const by = w.ranged || (nimble && dex > str) ? 'dex' : 'str', m = by === 'dex' ? dex : str, magic = plus(h, w.name);
+    return { id, name: magic ? `${w.name} +${magic}` : w.name, by, sneaky: !!(w.finesse || w.ranged), bonus: m + prof(h.level) + (w.ranged && h.styles?.includes('archery') ? 2 : 0) + magic, dice: withBonus(w.dice, m + magic + (h.raging && by === 'str' ? rageBonus(h.level) : 0)), type: w.type };
   });
   if (h.class === 'monk') {
     const m = Math.max(mod(h.abilities.str), mod(h.abilities.dex));
@@ -292,6 +294,15 @@ export const inReach = (map, a, b) => feet(a, b) <= 5 && sees(map, a, b);
 export function treasure({ level, heroes, finds, potion }, chance = Math.random) {
   const pick = (n) => Math.min(n - 1, Math.floor(chance() * n));
   return { gold: Math.max(1, heroes) * (5 * level + pick(5 * level + 1)), items: [{ name: finds[pick(finds.length)], qty: 1 }, ...(chance() < 0.5 ? [{ name: potion, qty: 1 }] : [])] };
+}
+
+export const RARITY = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary', 'Artifact'];
+/** A magic item that suits heroes of this level. Items that share a text, such as every +1 weapon, count as one, so nothing crowds the others out. */
+export function magicFor(level, magic, chance = Math.random) {
+  const pick = (list) => list[Math.min(list.length - 1, Math.floor(chance() * list.length))], top = level < 5 ? 1 : level < 11 ? 2 : level < 17 ? 3 : 4;
+  const groups = new Map();
+  for (const i of magic) if (i.rare <= top) groups.set(i.text, [...(groups.get(i.text) ?? []), i]);
+  return groups.size ? pick(pick([...groups.values()])) : null;
 }
 
 /** The picture that fits what someone typed: "2 silver keys" finds key. Every word of the id must be there, and the longest id wins. */

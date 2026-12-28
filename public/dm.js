@@ -15,6 +15,7 @@ import { HelpButton, Once, Tour, useTour } from './help.js';
 import { Adventures, Brain, Campaigns, SaveAdventure, Ladder, SceneEditor, worldPills } from './build.js';
 import { About } from './about.js';
 import { Backups, BringHero } from './keep.js';
+import { Books } from './library.js';
 import { Rises } from './levelup.js';
 import { special } from './grow.js';
 import { LetterMaker, nameOfProp, PickedThing, SentLetters, Things } from './things.js';
@@ -343,7 +344,7 @@ function App({ srd: plain, me }) {
         <section class="block"><h2>Rolls</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-40).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r}>${r.kind === 'damage' && html`<${Damage} r=${r} map=${map} game=${game} />`}</${RollLine}>`)}</ul>` : html`<p class="muted">Rolls from every screen land here.</p>`}</section>`}
       ${tab === 'party' && html`<section class="block" data-tour="join"><h2>Join from a tablet or phone</h2><${Join} host=${host} /></section>
         <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, plays at ${(R.PLAY[h.play] ?? R.PLAY.adult).name}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} />${R.heartWords(h) && html`<p class="heart">${R.heartWords(h)}</p>`}<button type="button" class="btn btn--quiet" data-tip="Heroic Inspiration, for playing their hero well. It buys one more go at a bad d20." onClick=${() => act('giveStar', { hero: h.id, on: !h.star })}>${h.star ? 'Take the star back' : 'Give a star'}</button>${h.star && html`<${Star} />`}</div></li>`)}</ul><${Rises} game=${game} teach=${!lessons.off} /><div class="row"><${BringHero} /></div>`}
-      ${tab === 'monsters' && html`<${Once} id="monsters" on=${!lessons.off}><strong>Every monster has a picture and a short description.</strong> Add puts it in the middle of your map. Press its piece to hurt it, heal it or make it attack.</${Once}><${Monsters} list=${list} map=${map} centre=${centre} />`}
+      ${tab === 'monsters' && html`<${Once} id="monsters" on=${!lessons.off}><strong>Every monster has a picture and a short description.</strong> Add puts it in the middle of your map. Press its piece to hurt it, heal it or make it attack.</${Once}><${Monsters} list=${list} map=${map} centre=${centre} /><button type="button" class="btn" data-tip="Whole books of extra monsters and magic items, free to use." onClick=${() => setDialog({ kind: 'books' })}>More from Open5e</button>`}
       ${tab === 'things' && html`<${Things} game=${game} map=${map} centre=${centre} teach=${!lessons.off} onPick=${setPicked} />`}
       ${tab === 'notes' && html`<${SentLetters} game=${game} write=${() => setDialog({ kind: 'letter' })} /><label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
@@ -352,6 +353,7 @@ function App({ srd: plain, me }) {
     ${dialog?.kind === 'save' && html`<${SaveAdventure} game=${game} map=${map} onClose=${close} />`}
     ${dialog?.kind === 'scene' && map && html`<${SceneEditor} key=${map.id} game=${game} map=${map} srd=${srd} centre=${centre} teach=${!lessons.off} onSaved=${climb} onClose=${close} />`}
     ${dialog?.kind === 'campaigns' && html`<${Campaigns} game=${game} onClose=${close} onSwap=${() => { setMapId(null); setPicked(null); }} />`}
+    ${dialog?.kind === 'books' && html`<${Books} onChange=${loadBook} onClose=${close} />`}
     ${dialog?.kind === 'backups' && html`<${Backups} onClose=${close} onBack=${() => { setMapId(null); setPicked(null); }} />`}
     ${dialog?.kind === 'about' && html`<${About} version=${me.version} onClose=${close} />`}
     ${dialog?.kind === 'pictures' && html`<${Pictures} world=${game.world} book=${book} onChange=${loadBook} onClose=${close} />`}

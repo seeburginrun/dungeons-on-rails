@@ -13,6 +13,7 @@ import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
 import { clutter } from '../public/clutter.js';
 import { newIdea } from '../public/concepts.js';
+import { attackFrom, itemsFrom, monsterFrom } from '../open5e.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -1408,4 +1409,31 @@ test('a saved hero comes back rested, with everything they own, and a made-up on
   for (const patch of [{ name: '' }, { level: 21 }, { level: undefined }, { class: '__proto__' }, { species: 'robot' }, { spells: ['nope'] }, { abilities: { str: 99 } }, { gear: 'all of it' }, { styles: ['cheating'] }]) bad(patch);
   assert.throws(() => other.kid('bringHero', { file: was }), /not a DoR hero file/);
   assert.equal(Object.keys(other.s.heroes).length, 1);
+});
+
+test('magic items: a +2 sword hits harder, +1 armour helps, and treasure suits the level', async () => {
+  const magic = load('../magic.json'), all = magic.items.map(([name, kind, rare, bond, text]) => ({ name, kind, rare, text: magic.texts[text] }));
+  assert.ok(all.length >= 700 && all.every((i) => i.name && i.name.length <= 60 && i.text));
+  const t = table(), h = t.kid('createHero', hero()).hero, map = t.dm('importAdventure', { adventure: adventures[0] }).map, before = R.attacks(t.s.heroes[h], srd), club = srd.weapons.club.name, ac = R.armorClass(t.s.heroes[h], srd);
+  t.dm('addHeroes', { map });
+  const me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId === h), { prop } = t.dm('addProp', { map, kind: 'chest', x: me.x, y: me.y });
+  t.dm('updateProp', { prop, items: [{ name: 'Club (+2)', qty: 1 }, { name: 'Chain Mail (+1)', qty: 1 }], open: true });
+  t.dm('openProp', { prop });
+  for (const item of ['Club (+2)', 'Chain Mail (+1)']) t.dm('takeLoot', { prop, hero: h, item });
+  const after = R.attacks(t.s.heroes[h], srd).find((a) => a.id === 'club');
+  assert.ok(!before.some((a) => a.id === 'club'));
+  assert.deepEqual([after.name, after.bonus, after.dice], [`${club} +2`, 7, '1d4+5']);
+  assert.equal(R.armorClass(t.s.heroes[h], srd), ac + 1);
+  for (let i = 0; i < 60; i++) assert.ok(R.magicFor(3, all).rare <= 1);
+  assert.equal(R.magicFor(3, []), null);
+});
+
+test('Open5e: creatures and items arrive in the shape DoR uses', () => {
+  const m = monsterFrom({ name: 'Swamp Thing', type: { key: 'plant' }, size: { key: 'large' }, challenge_rating: 2, armor_class: 13, hit_points: 45, ability_scores: { dexterity: 14 }, speed: { walk: 30, swim: 40 }, traits: [{ name: 'Wet', desc: 'It drips.' }], actions: [
+    { name: 'Slam', action_type: 'ACTION', desc: '_Melee Weapon Attack:_ +5 to hit, reach 5 ft., one target. _Hit:_ 9 (1d12 + 3) bludgeoning damage plus 3 (1d6) acid damage. Then 4 (1d8) more later.' }, { name: 'Shout', action_type: 'ACTION', desc: 'It shouts.' }] }, 'ccdx');
+  assert.deepEqual([m.size, m.dex, m.speed, m.attacks], [2, 2, '30 ft., swim 40 ft.', [{ name: 'Slam', bonus: 5, dice: '1d12+3+1d6', type: 'Bludgeoning' }]]);
+  assert.ok(R.parseDice(m.attacks[0].dice));
+  assert.equal(attackFrom({ name: 'Look', desc: 'It looks at you.' }), null);
+  const { texts, items } = itemsFrom([{ name: 'B', desc: 'x', rarity: { key: 'rare' } }, { name: 'A', desc: 'x', requires_attunement: true }]);
+  assert.deepEqual([texts, items], [['x'], [['A', '', 0, 1, 0], ['B', '', 2, 0, 0]]]);
 });

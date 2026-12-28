@@ -27,7 +27,7 @@ const file = (v) => (v === null || (typeof v === 'string' && /^[0-9a-f-]{36}\.(p
 const gearList = (v) => {
   if (!Array.isArray(v) || v.length > 100) refuse('That is too much to carry.');
   const bag = new Map();
-  for (const g of v) { const n = name(g?.name); bag.set(n, (bag.get(n) ?? 0) + int(g?.qty, 0, 9999)); }
+  for (const g of v) { const n = str(g?.name, 60, 'name') || refuse('A name is needed.'); bag.set(n, (bag.get(n) ?? 0) + int(g?.qty, 0, 9999)); }
   return [...bag].map(([n, qty]) => ({ name: n, qty }));
 };
 
@@ -402,11 +402,14 @@ const everyone = {
     if (!prop.open) Object.assign(prop, { open: true, by: h?.name ?? null });
   },
   /** Moves one thing out of an open chest and into a hero's bag. */
-  takeLoot(s, a, { dm }) {
+  takeLoot(s, a, { dm, srd }) {
     const { prop, h } = propFor(s, a, dm), item = prop.open && prop.items.find((g) => g.name === a.item);
     if (!h) refuse('Pick a hero first.');
     if (!item) refuse('Somebody already took that.');
     h.gear = gearList([...h.gear, { name: item.name, qty: 1 }]);
+    // A magic weapon goes straight into their hands.
+    const weapon = / \(\+[123]\)$/.test(item.name) && Object.keys(srd.weapons).find((k) => srd.weapons[k].name === item.name.slice(0, -5));
+    if (weapon && !h.weapons.includes(weapon)) h.weapons = [...h.weapons, weapon];
     (s.found ??= { gold: 0, items: [] }).items.push(item.name);
     prop.items = prop.items.map((g) => (g === item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
   },

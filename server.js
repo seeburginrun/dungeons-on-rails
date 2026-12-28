@@ -8,6 +8,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { act, newState, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
+import { BOOKS, fetchBook } from './open5e.js';
 import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
@@ -16,7 +17,7 @@ const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
-const srd = readJson(join(PUBLIC, 'srd.json'));
+const srd = readJson(join(PUBLIC, 'srd.json')), bookMagic = readJson(join(HERE, 'magic.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 /** Splits a picture name such as space-giant-rat into its world and the rest. No world means fantasy. */
@@ -39,11 +40,17 @@ export function createApp(dataDir) {
     }
     return found;
   };
-  let pictures, monsters, stock, items, ground, props, decor, spells;
+  // Books from Open5e that this family added.
+  const library = join(dataDir, 'books');
+  mkdirSync(library, { recursive: true });
+  const ownBooks = () => Object.keys(BOOKS).flatMap((key) => { try { return existsSync(join(library, `${key}.json`)) ? [readJson(join(library, `${key}.json`))] : []; } catch { console.log(`Not used: books/${key}.json is damaged. Add the book again.`); return []; } });
+  let magic, pictures, monsters, stock, items, ground, props, decor, spells;
   function loadPictures() {
     pictures = Object.fromEntries(FOLDERS.map((f) => [f, scan(f)]));
     const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
-    monsters = structuredClone(bookMonsters);
+    const books = ownBooks();
+    monsters = structuredClone(Object.assign({}, ...books.map((b) => b.monsters), bookMonsters));
+    magic = [bookMagic, ...books.map((b) => b.magic)].flatMap(({ texts, items }) => items.map(([name, kind, rare, bond, text]) => ({ name, kind, rare, bond: !!bond, text: texts[text] })));
     for (const [key, { url }] of Object.entries(pictures.monsters)) {
       const [world, own] = split(key);
       if (world && Object.hasOwn(monsters, own)) (monsters[own].portraits ??= {})[world] = url;
@@ -293,6 +300,24 @@ export function createApp(dataDir) {
       else if (req.method === 'PUT') goBack(await json(req, 200e6));
       else if (req.method === 'POST') { await json(req); backUp('mine'); }
       return send(res, 200, listBackups());
+    }
+    // Everyone can read what a magic item does, because the players carry them.
+    if (req.method === 'GET' && path === '/api/magic') return send(res, 200, magic);
+    if (path.startsWith('/api/books')) {
+      if (!dm) throw httpError(403, 'Only the Dungeon Master can change the books.');
+      const key = path.slice(11), at = join(library, `${key}.json`);
+      if (req.method !== 'GET') {
+        if (!Object.hasOwn(BOOKS, key)) throw httpError(404, 'There is no book with that name.');
+        if (req.method === 'DELETE') rmSync(at, { force: true });
+        else if (req.method === 'POST') {
+          await json(req);
+          const book = await fetchBook(key).catch((e) => { console.error(e.message); throw httpError(502, 'Open5e did not answer. Check the internet and try again.'); });
+          await writeFile(`${at}.tmp`, JSON.stringify(book));
+          renameSync(`${at}.tmp`, at);
+        } else throw httpError(405, 'Not allowed.');
+        loadPictures();
+      }
+      return send(res, 200, Object.entries(BOOKS).map(([k, b]) => ({ key: k, ...b, have: existsSync(join(library, `${k}.json`)) })));
     }
     if (path.startsWith('/api/pictures')) {
       if (!dm) throw httpError(403, 'Only the Dungeon Master can change the pictures.');

@@ -593,3 +593,6 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
 .about h3 { margin: 0; }
 .about > .btn { justify-self: start; }
 a.btn { text-decoration: none; }
+.gear li > div:not(.stepper) { flex: 1; min-width: 0; }
+.magic { font-size: var(--text-sm); }
+.magic summary { cursor: pointer; padding-block: var(--space-2xs); }

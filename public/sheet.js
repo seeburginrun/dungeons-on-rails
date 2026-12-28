@@ -3,6 +3,7 @@ import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import * as G from './grow.js';
 import { saveHero } from './keep.js';
+import { Magic } from './library.js';
 import { printHero } from './paper.js';
 import { usePower } from './turn.js';
 import { act, Confirm, DeathSaves, Face, Star, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
@@ -101,8 +102,8 @@ export function HeroMagic({ h, srd, dm, startRoll }) {
 export function HeroBag({ h, srd }) {
   const [item, setItem] = useState(''), setQty = (i, d) => save(h, { gear: h.gear.map((g, j) => (j === i ? { ...g, qty: Math.max(0, g.qty + d) } : g)).filter((g) => g.qty > 0) });
   return html`<div class="sheet"><section class="block" data-tour="bag"><h1>Bag</h1><${NumberField} label="Gold" tip="Type the new total when you find or spend some." value=${h.gold} onSave=${(gold) => save(h, { gold })} />
-      <ul class="gear">${h.gear.map((g, i) => html`<li key=${g.name}><${Thing} name=${g.name} /><span>${g.name}</span><div class="stepper"><button type="button" class="btn" aria-label=${`One less ${g.name}`} onClick=${() => setQty(i, -1)}>−</button><output>${g.qty}</output><button type="button" class="btn" aria-label=${`One more ${g.name}`} onClick=${() => setQty(i, 1)}>+</button></div></li>`)}</ul>
-      <form class="row" onSubmit=${async (e) => { e.preventDefault(); if (!item.trim()) return toast('Type what you found.'); if (await save(h, { gear: [...h.gear, { name: item, qty: 1 }] })) setItem(''); }}><label class="field"><span>What did you find?</span><input name="item" autocomplete="off" maxlength="40" value=${item} onInput=${(e) => setItem(e.target.value)} /></label><button type="submit" class="btn">Add it</button></form></section>
+      <ul class="gear">${h.gear.map((g, i) => html`<li key=${g.name}><${Thing} name=${g.name} /><div><span>${g.name}</span><${Magic} name=${g.name} brief=${(R.PLAY[h.play] ?? R.PLAY.adult).brief} /></div><div class="stepper"><button type="button" class="btn" aria-label=${`One less ${g.name}`} onClick=${() => setQty(i, -1)}>−</button><output>${g.qty}</output><button type="button" class="btn" aria-label=${`One more ${g.name}`} onClick=${() => setQty(i, 1)}>+</button></div></li>`)}</ul>
+      <form class="row" onSubmit=${async (e) => { e.preventDefault(); if (!item.trim()) return toast('Type what you found.'); if (await save(h, { gear: [...h.gear, { name: item, qty: 1 }] })) setItem(''); }}><label class="field"><span>What did you find?</span><input name="item" autocomplete="off" maxlength="60" value=${item} onInput=${(e) => setItem(e.target.value)} /></label><button type="submit" class="btn">Add it</button></form></section>
     <section class="block" data-help="Weapons you hold turn into attacks on your Hero page. Armour and a shield make you harder to hit."><h2>Holding and wearing</h2>
       <ul class="gear">${[[h.armor, srd.armors[h.armor]?.name], [h.shield && 'shield', 'Shield']].map(([k, n]) => k && html`<li key=${k}><${Thing} id=${k} /><span>${n}</span><span class="muted">Wearing</span></li>`)}${h.weapons.map((k) => html`<li key=${k}><${Thing} id=${k} /><span>${srd.weapons[k].name}</span><button type="button" class="btn" onClick=${() => save(h, { weapons: h.weapons.filter((x) => x !== k) })}>Put away</button></li>`)}</ul>
       <label class="field"><span>Get out a weapon</span><select name="weapon" value="" onChange=${(e) => { const k = e.target.value; e.target.value = ''; if (k) save(h, { weapons: [...h.weapons, k] }); }}><option value="">Pick one</option>${Object.entries(srd.weapons).filter(([k]) => !h.weapons.includes(k)).map(([k, w]) => html`<option key=${k} value=${k}>${w.name}</option>`)}</select></label>

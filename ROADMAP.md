@@ -38,7 +38,6 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 - Still to come at a new level: feats instead of ability points, and the epic boons at level 19.
 - Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
-- Search Open5e monsters.
 - Before the repository goes public: choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
 ## Done
@@ -67,6 +66,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Players can try any idea, make friends with monsters, earn stars and learn D&D one card at a time.
 - Maps with torchlight, water, weather, small creatures and things to find.
 - Heroes in a file of their own, and backups of the whole game that you can go back to.
+- Magic items as treasure, and extra books of monsters and items from Open5e.
 - A DoR badge, and an About box with credits.
 
 ## Open questions

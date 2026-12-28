@@ -84,6 +84,12 @@ The ready-made adventures are made for three or four heroes. With fewer, or with
 
 When a hero falls, their screen asks for a death save on each of their turns, and DoR counts the good and bad rolls. After three bad ones, you decide what happens to them.
 
+## Magic items and more monsters
+
+DoR comes with every monster and all 760 magic items in the free 2024 rules. To hide a magic item, press a chest on the map, then open **Magic items**. Players can read what an item does in their bag. A `+1`, `+2` or `+3` weapon, suit of armour or shield adds its bonus by itself while the hero uses it.
+
+For more, open the **Monsters** tab and press **More from Open5e**. It adds whole books from [Open5e](https://open5e.com), a free library: four of monsters, about 1,700 in all, and one of about 1,000 magic items. Each is fetched when you add it, and stays in `data/books`. These monsters have drawn faces, and they were written for the 2014 rules.
+
 ## Growing into the full game
 
 - To level up, press **Everyone can go up a level** on the **Party** tab, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: ability points, skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
@@ -290,7 +296,7 @@ The newest 20 stay in `data/backups`, along with every backup you make yourself.
 
 ## Credits
 
-This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. DoR is not affiliated with Wizards of the Coast.
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. The magic items come from [Open5e](https://open5e.com). DoR is not affiliated with Wizards of the Coast.
 
 The pictures in [art](art) were made for DoR with ChatGPT.
 

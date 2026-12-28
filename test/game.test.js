@@ -11,6 +11,7 @@ import { monsters } from '../monsters.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
+import { clutter } from '../public/clutter.js';
 import { newIdea } from '../public/concepts.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
@@ -1371,4 +1372,27 @@ test('heroes have something they love, and each big idea turns up when it happen
   assert.equal(now({ h: { star: true } }), 'star');
   assert.equal(now({ h: { star: true } }, [], ['star']), undefined);
   for (const w of Object.keys(WORLDS)) assert.ok(new Set(R.NAMES[w]).size >= 8, w);
+});
+
+test('a hero picks up the small thing they stop on, once, and only when finds are on', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, map = t.dm('importAdventure', { adventure: adventures[0] }).map;
+  t.dm('addHeroes', { map });
+  t.dm('showMap', { map });
+  const me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId === h).id, { cols, sparks } = t.s.maps[map], [cell] = sparks, to = { token: me, x: cell % cols, y: Math.floor(cell / cols) }, bag = () => t.s.heroes[h].gear.reduce((n, g) => n + g.qty, 0), before = bag();
+  assert.ok(sparks.length >= 2 && sparks.every((c) => 'fgd'.includes(t.s.maps[map].terrain[c])));
+  t.dm('moveToken', to);
+  assert.equal(bag(), before + 1);
+  assert.ok(!t.s.maps[map].sparks.includes(cell));
+  t.dm('moveToken', { ...to, x: 1, y: 1 });
+  t.dm('moveToken', to);
+  assert.equal(bag(), before + 1);
+});
+
+test('the small things on a map stay put and never hide furniture, doors or the goal', () => {
+  for (const a of adventures) for (const s of a.scenes) {
+    const t = table(), { map: id } = t.dm('importAdventure', { adventure: { ...a, scenes: [s] } }), map = t.s.maps[id], list = clutter(map);
+    assert.deepEqual(clutter(map), list);
+    const full = new Set([...Object.values(map.props ?? {}), ...(map.exit ? [map.exit] : [])].map((p) => p.y * map.cols + p.x));
+    for (const c of list) assert.ok(!full.has(c.i) && !'DOwl'.includes(map.terrain[c.i]), `${s.name}: ${c.kind}`);
+  }
 });

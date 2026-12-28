@@ -141,6 +141,7 @@ export function momentsFor(before, after) {
     out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), acted: true, wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
   }
   for (const [k, x] of Object.entries(after.heroes)) if (x.star && before.heroes[k] && !before.heroes[k].star) out.push({ title: `A star for ${x.name}!`, text: 'It buys one more go at a bad roll.', who: x, wait: 0 });
+  if (after.find && after.find.id !== before.find?.id && after.heroes[after.find.hero]) out.push({ title: `${after.heroes[after.find.hero].name} found something!`, text: `${after.find.item}. What could it be for?`, who: after.heroes[after.find.hero], wait: 0 });
   const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
   if (pals.length) out.push({ title: pals.length > 1 ? 'New friends!' : 'A new friend!', text: `${[...new Set(pals.map((t) => plain(t.name)))].join(' and ')} will not fight you now.`, who: pals[0], party: true, wait: 0 });
   if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ story: true, party: true, title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: storyWords(after.story, null, after.kidsMove), wait: 0 });

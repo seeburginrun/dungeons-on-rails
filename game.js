@@ -156,6 +156,25 @@ function askDeath(s, heroIds) {
   s.requests = s.requests.filter((q) => q.key !== 'death');
   s.requests.push({ id: id(), heroIds, key: 'death', label: 'Death save', dc: 10, showDc: true, adv: 'normal', success: '', fail: '', results: {} });
 }
+/** Two to four small things to find on a drawn map, each on open ground away from where the heroes start. */
+function layFinds(map) {
+  if (map.sparks || map.image) return;
+  const full = new Set([...Object.values(map.props ?? {}), ...Object.values(map.tokens), ...(map.exit ? [map.exit] : [])].map((p) => p.y * map.cols + p.x)), start = map.start ?? { x: 1, y: 1 };
+  const open = [...map.terrain].flatMap((c, i) => ('fgd'.includes(c) && !full.has(i) && R.feet(start, { x: i % map.cols, y: Math.floor(i / map.cols) }) > 15 ? [i] : []));
+  map.sparks = Array.from({ length: Math.min(4, Math.floor(open.length / 25)) }, () => open.splice(randomInt(open.length), 1)[0]);
+}
+/** A hero who stops on something small picks it up. */
+function pickUp(s, map, token) {
+  const h = s.heroes[token.heroId], cell = token.y * map.cols + token.x;
+  if (!h || s.finds === false) return;
+  layFinds(map);
+  if (!map.sparks?.includes(cell)) return;
+  map.sparks = map.sparks.filter((c) => c !== cell);
+  const { finds } = WORLDS[s.world ?? 'fantasy'], item = finds[randomInt(finds.length)];
+  h.gear = gearList([...h.gear, { name: item, qty: 1 }]);
+  (s.found ??= { gold: 0, items: [] }).items.push(item);
+  s.find = { id: id(), hero: h.id, item };
+}
 const heart = (a) => Object.fromEntries(Object.keys(R.HEART).map((k) => [k, str(a[k] ?? '', 80)]));
 const grid = (cols, rows, ch) => ch.repeat(cols * rows);
 const actingHero = (s, a, dm) => own(s.heroes, a.hero, 'hero');
@@ -449,7 +468,7 @@ const everyone = {
     const steps = walking ? R.wayTo(map, token, { x, y }) : [];
     token.x = x;
     token.y = y;
-    if (token.heroId) lookAround(map, [...steps, token]);
+    if (token.heroId) { lookAround(map, [...steps, token]); pickUp(s, map, token); }
   },
   /** A player presses a shut door. The Dungeon Master decides what happens. */
   knock(s, a) {
@@ -525,6 +544,7 @@ const dmOnly = {
     if ('world' in a) s.world = oneOf(a.world, Object.keys(WORLDS), 'world');
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
     if ('gentle' in a) s.gentle = !!a.gentle;
+    if ('finds' in a) s.finds = !!a.finds;
     if ('reveal' in a) { s.reveal = !!a.reveal; if (!s.reveal) dmOnly.tell(s); }
     if ('tips' in a) s.tips = oneOf(a.tips, ['off', ...Object.keys(R.PLAY)], 'choice of tips');
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
@@ -695,6 +715,7 @@ const dmOnly = {
     if (Object.keys(s.heroes).some((h) => !here.includes(h))) dmOnly.addHeroes(s, { map: map.id, ...map.start });
   },
   addHeroes(s, a) {
+    layFinds(own(s.maps, a.map, 'map'));
     const map = own(s.maps, a.map, 'map'), here = new Set(Object.values(map.tokens).map((t) => t.heroId));
     let n = 0;
     for (const h of Object.values(s.heroes)) {
@@ -960,9 +981,9 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
-      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn,
+      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
       // What is inside stays a secret until somebody opens it.
       props: Object.fromEntries(Object.values(map.props ?? {}).filter((p) => visible(map, p)).map((p) => [p.id, { id: p.id, kind: p.kind, size: p.size, x: p.x, y: p.y, open: p.open, ...(p.open && { gold: p.gold, items: p.items }) }])),

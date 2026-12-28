@@ -3,7 +3,7 @@ import { html, useEffect, useState } from './vendor/preact-htm.js';
 import { api, Dialog, Pills, toast, uploadPicture } from './ui.js';
 import { dressMonsters, WORLDS } from './worlds.js';
 
-const KINDS = [['monsters', 'Monsters'], ['heroes', 'Heroes'], ['items', 'Items'], ['spells', 'Spells'], ['ground', 'Ground'], ['props', 'Things on the map']], MOST = 60;
+const KINDS = [['monsters', 'Monsters'], ['heroes', 'Heroes'], ['items', 'Items'], ['spells', 'Spells'], ['ground', 'Ground'], ['props', 'Things on the map'], ['decor', 'Decorations']], MOST = 60;
 const words = (key) => { const t = key.replaceAll('-', ' '); return t[0].toUpperCase() + t.slice(1); };
 
 export function Pictures({ world, book, onChange, onClose }) {
@@ -17,7 +17,7 @@ export function Pictures({ world, book, onChange, onClose }) {
     setBusy(p.key);
     const to = `/api/pictures/${kind}/${p.key}`;
     // Things on the map keep their see-through background.
-    const said = file ? (await uploadPicture(file, 512, true, to, kind === 'props' ? 'image/png' : 'image/jpeg'))?.said : await api(to, { method: 'DELETE' }).catch((e) => { toast(e.message); });
+    const said = file ? (await uploadPicture(file, 512, true, to, ['props', 'decor'].includes(kind) ? 'image/png' : 'image/jpeg'))?.said : await api(to, { method: 'DELETE' }).catch((e) => { toast(e.message); });
     setBusy(null);
     if (!said) return;
     setAll(said);

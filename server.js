@@ -11,7 +11,7 @@ import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
-const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props'];
+const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props', 'decor'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -37,7 +37,7 @@ export function createApp(dataDir) {
     }
     return found;
   };
-  let pictures, monsters, stock, items, ground, props, spells;
+  let pictures, monsters, stock, items, ground, props, decor, spells;
   function loadPictures() {
     pictures = Object.fromEntries(FOLDERS.map((f) => [f, scan(f)]));
     const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
@@ -57,7 +57,7 @@ export function createApp(dataDir) {
       console.log(`Not used: uploads/heroes has ${key} (${world}), which does not match a class and species.`);
     }
     // Pictures for each world's map, such as space-floor, and for things heroes carry, such as longsword.
-    [items, ground, props] = ['items', 'ground', 'props'].map(byWorld);
+    [items, ground, props, decor] = ['items', 'ground', 'props', 'decor'].map(byWorld);
     spells = byWorld('spells').fantasy ?? {};
   }
   loadPictures();
@@ -75,7 +75,7 @@ export function createApp(dataDir) {
   const inWorld = (all, world) => ({ ...(WORLDS[world].plain ? {} : all.fantasy), ...all[world] });
   const view = (dm) => {
     const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock);
-    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
+    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();

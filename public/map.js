@@ -5,6 +5,7 @@ import { propNames } from './worlds.js';
 import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, painted, partOf, usePainted } from './ground.js';
+import { drawClutter, Life } from './life.js';
 
 export const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -109,6 +110,7 @@ function draw(canvas, map, wet, layer) {
     if ('DO'.includes(c)) door(g, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
   }
   shores(g, map, at, colour);
+  drawClutter(g, layer === 'terrain' && wet.size ? { ...map, terrain: [...map.terrain].map((_, i) => at('terrain', i)).join('') } : map);
   g.strokeStyle = css('--map-line');
   g.lineWidth = 1;
   g.beginPath();
@@ -141,7 +143,7 @@ function seen(map, flag) {
  */
 export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), arrow = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
-  const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
+  const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map()), poke = useRef();
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
 
   const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); point(); };
@@ -185,7 +187,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     const el = world.current, timer = setTimeout(() => { el.style.transition = ''; }, 400);
     return () => { clearTimeout(timer); el.style.transition = ''; };
   }, [focus && Object.values(focus).join()]);
-  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, paint]);
+  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, map.props, paint]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
     ro.observe(el);
@@ -300,7 +302,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       const cells = [...wet.current.keys()];
       if (cells.length && !cancelled) await onPaint(tool, cells);
       setTimeout(() => { for (const c of cells) wet.current.delete(c); if (canvas.current) redrawLatest.current(); }, 200);
-    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch' && !g.token && walker && g.from) stroll({ x: Math.floor(g.from.x), y: Math.floor(g.from.y) }); if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
+    } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch' && g.from) poke.current?.(g.from.x, g.from.y); if (!cancelled && g.kind !== 'pinch' && !g.token && walker && g.from) stroll({ x: Math.floor(g.from.x), y: Math.floor(g.from.y) }); if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
       if (cancelled || (g.to.x === g.token.x && g.to.y === g.token.y)) setDrag(null);
       else { port.current.dataset.dropped = g.token.id; settle(g.token, g.to.x, g.to.y); }
     }
@@ -323,6 +325,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
+      <${Life} key=${`life ${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} poke=${poke} />
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
       ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}

@@ -6,8 +6,10 @@ const PART = { f: 'floor', O: 'floor', D: 'floor', g: 'grass', t: 'grass', d: 'd
 const kept = new Map(), waiting = new Set();
 
 /** The picture for a part such as "floor", or null when there is none or it is still loading. */
-export function painted(part) {
-  const url = art().ground?.[part];
+export const painted = (part) => load(art().ground?.[part]);
+/** A small thing to stand on the map, such as "rug". */
+export const sprite = (name) => load(art().decor?.[name])?.img;
+function load(url) {
   if (!url) return null;
   if (!kept.has(url)) {
     const img = new Image();

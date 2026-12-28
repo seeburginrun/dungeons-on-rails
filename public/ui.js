@@ -128,6 +128,12 @@ export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
 
+/** Whether this screen moves, kept in this browser. Nothing chosen means it does what the device does. */
+if (localStorage.getItem('dor.motion')) document.documentElement.dataset.motion ??= localStorage.getItem('dor.motion');
+export function Motion() {
+  const [own, setOwn] = useState(() => localStorage.getItem('dor.motion'));
+  return html`<${Pills} label="Moving pictures on this screen" options=${[[null, 'Same as this device'], ['on', 'Moving'], ['off', 'Still']]} value=${own} onPick=${(v) => { if (v) { localStorage.setItem('dor.motion', v); document.documentElement.dataset.motion = v; } else { localStorage.removeItem('dor.motion'); delete document.documentElement.dataset.motion; } setOwn(v); tell(); }} />`;
+}
 /** Light or dark, kept in this browser. Nothing chosen means it does what the device does. */
 export function Theme() {
   const [own, setOwn] = useState(() => localStorage.getItem('dor.theme'));

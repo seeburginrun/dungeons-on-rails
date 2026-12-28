@@ -7,12 +7,13 @@ import { STYLES } from './public/practice.js';
 import { DM_BADGES, HERO_BADGES } from './public/badges.js';
 import { CONCEPTS } from './public/concepts.js';
 import { LESSONS } from './public/lessons.js';
-import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
+import { dress, dressMonsters, propNames, WORLDS, worldOf } from './public/worlds.js';
+import { count, lastTime, list, sentence, sittings, WRITTEN } from './public/journal.js';
 
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
 
-export const newState = () => ({ v: 1, world: 'fantasy', name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 }, letters: [], resting: false, gentle: true });
+export const newState = () => ({ v: 1, world: 'fantasy', name: 'Our adventure', auth: null, sessions: [], heroes: {}, maps: {}, activeMap: null, kidsMove: true, tips: 'adult', requests: [], rolls: [], encounter: null, notes: '', music: { mood: null, volume: 0.6 }, letters: [], journal: [], resting: false, gentle: true });
 
 // The letter matters: objects list all-digit keys first, which would shuffle maps and heroes.
 const id = () => `i${randomUUID().slice(0, 8)}`;
@@ -80,6 +81,21 @@ function log(s, entry) {
   s.rolls.splice(0, s.rolls.length - 100);
   return full;
 }
+/** Writes one line in the journal, which every player can read. So nothing secret goes in. */
+function jot(s, kind, text, more) {
+  const j = (s.journal ??= []);
+  if (j.slice(-20).some((e) => e.kind === kind && e.text === text)) return;
+  j.push({ id: id(), t: Date.now(), kind, text, ...more });
+  // A long campaign lets go of its oldest lines, but keeps what somebody wrote by hand for as long as it can.
+  if (j.length > 300) j.splice(Math.max(0, j.findIndex((e) => !WRITTEN.includes(e.kind))), 1);
+}
+/** The places they reach and the goals they finish, once the players know about them. */
+function follow(s) {
+  const map = s.maps[s.activeMap], story = map?.scene && heroSpots(map).length && R.storyFor(s, map), last = (s.journal ?? []).findLast((e) => e.kind === 'place');
+  if (!story || !R.progress(s, map).told) return;
+  if (last?.map !== map.id) jot(s, 'place', `The heroes came to ${map.name}.`, { map: map.id });
+  if (story.done && story.goal && !map.jotted) { map.jotted = true; jot(s, 'goal', `They did it: ${sentence(story.goal)}`); }
+}
 /** Remembers the best thing each hero did, for the end of the story. */
 const deed = (s, heroId, score, text) => { const h = s.heroes[heroId]; if (h && score > (h.best?.score ?? 0)) h.best = { score, text }; };
 /** Monsters that would rather be friends. They leave the fight, and count as beaten. */
@@ -87,7 +103,7 @@ function befriend(s, tokens, heroId) {
   const found = [tokens].flat().map((t) => findToken(s, t)).filter(({ token }) => !token.heroId && token.hp > 0);
   for (const { token } of found) token.friend = true;
   if (found.length) deed(s, heroId, 50, `Made friends with ${[...new Set(found.map(({ token }) => token.base ?? token.name))].join(' and ')}`);
-  if (found.length) { earn(s.heroes[heroId], 'friend'); did(s, 'peace'); }
+  if (found.length) { earn(s.heroes[heroId], 'friend'); did(s, 'peace'); jot(s, 'friend', `${s.heroes[heroId]?.name ?? 'The heroes'} made friends with ${count(found.map(({ token }) => token))}.`); }
   if (found.some(({ token }) => s.encounter?.turn === token.id)) nextTurn(s);
 }
 /** What happens by itself when a roll works: a door opens, or a monster makes friends. */
@@ -289,6 +305,18 @@ const everyone = {
     changeHero(h, G.levelled(h, picks, srd), srd);
     delete h.rise;
     earn(h, 'level');
+    jot(s, 'level', `${h.name} reached level ${h.level}.`);
+  },
+  /** A line in the journal: from a player as their hero, or from the Dungeon Master. */
+  write(s, a, { dm }) {
+    const h = a.hero ? actingHero(s, a) : dm ? null : refuse('Pick a hero first.');
+    jot(s, oneOf(a.kind, WRITTEN, 'kind of note'), str(a.text, 200, 'note') || refuse('Write something first.'), h && { hero: h.id, by: h.name });
+  },
+  /** Players rub out what their own hero wrote. The Dungeon Master can rub out anything. */
+  rubOut(s, a, { dm }) {
+    const e = (s.journal ?? []).find((x) => x.id === a.entry) ?? refuse('That is gone already.');
+    if (!dm && (!e.hero || e.hero !== a.hero)) refuse('Only the Dungeon Master can rub that out.');
+    s.journal = s.journal.filter((x) => x !== e);
   },
   /** Big ideas of D&D this player has met, and pressed Got it on. */
   learn(s, a) {
@@ -430,7 +458,12 @@ const everyone = {
       if (!R.inReach(map, me, prop)) refuse('Move next to it first.');
       if (s.encounter?.turn && s.encounter.mapId === map.id && s.encounter.turn !== me.id) refuse('Wait for your turn.');
     }
-    if (!prop.open) { Object.assign(prop, { open: true, by: h?.name ?? null }); earn(h, 'chest'); }
+    if (!prop.open) {
+      Object.assign(prop, { open: true, by: h?.name ?? null });
+      earn(h, 'chest');
+      const inside = [...(prop.gold ? [`${prop.gold} gold`] : []), ...prop.items.map((g) => (g.qty > 1 ? `${g.name} (${g.qty})` : g.name))];
+      if (inside.length && visible(map, prop)) jot(s, 'treasure', `${h?.name ?? 'The heroes'} opened the ${propNames(R.PROPS, s.world)[prop.kind].toLowerCase()} and found ${list(inside)}.`);
+    }
   },
   /** Moves one thing out of an open chest and into a hero's bag. */
   takeLoot(s, a, { dm, srd }) {
@@ -576,7 +609,7 @@ const dmOnly = {
     s.tries = s.tries.filter((x) => x !== t);
     s.reply = { id: t.id, hero: t.hero, text: t.text, how };
     earn(s.heroes[t.hero], 'idea');
-    if (how !== 'no') { did(s, 'yes'); deed(s, t.hero, 14, `Had an idea: ${t.text}`); if (a.friend) befriend(s, a.friend, t.hero); }
+    if (how !== 'no') { jot(s, 'idea', `${s.heroes[t.hero].name} had an idea: ${sentence(t.text)}`); did(s, 'yes'); deed(s, t.hero, 14, `Had an idea: ${t.text}`); if (a.friend) befriend(s, a.friend, t.hero); }
   },
   giveStar(s, a) { const h = actingHero(s, a); h.star = a.on !== false; if (h.star) { earn(h, 'star'); did(s, 'star'); } },
   befriend(s, a) {
@@ -626,6 +659,9 @@ const dmOnly = {
     if (a.done) { for (const h of heroes) earn(h, 'story'); did(s, 'story'); }
     s.ending = { id: id(), done: !!a.done, next: str(a.next ?? '', 300), ...(s.found ?? { gold: 0, items: [] }), heroes: heroes.map((h) => ({ id: h.id, name: h.name, text: str(a.best?.[h.id] ?? '', 160) || h.best?.text || R.NO_DEED })) };
     delete s.found;
+    delete s.recap;
+    for (const h of heroes) if (a.best?.[h.id]?.trim() && a.best[h.id].trim() !== h.best?.text) jot(s, 'moment', `${h.name}’s best moment: ${sentence(a.best[h.id].trim())}`);
+    if (s.ending.next) jot(s, 'next', s.ending.next);
     for (const h of heroes) delete h.best;
     dmOnly.longRest(s, {}, { srd });
   },
@@ -666,6 +702,14 @@ const dmOnly = {
     if (!text && !image) refuse('Write something, or add a picture.');
     s.letters = [...(s.letters ?? []), { id: id(), title: str(a.title ?? '', 80, 'title') || 'A letter', text, image, heroIds }].slice(-50);
     did(s, 'letter');
+    // What only some of them got stays between them.
+    if (!heroIds) jot(s, 'clue', `They got something to read: ${sentence(s.letters.at(-1).title)}`);
+  },
+  /** What happened last time, on every screen. Without words it only remembers that they have been told. */
+  recap(s, a) {
+    const text = str(a.text ?? '', 2000);
+    s.recapped = (lastTime(s.journal) ?? sittings(s.journal).at(-1))?.at(-1).id ?? null;
+    if (text) s.recap = { id: id(), text }; else delete s.recap;
   },
   deleteLetter(s, a) { s.letters = (s.letters ?? []).filter((x) => x.id !== a.letter); },
   addProp(s, a) {
@@ -770,6 +814,7 @@ const dmOnly = {
     if (s.encounter) refuse('Finish the fight first.');
     if (from && from !== map && from.next === map.id) from.finished = true;
     Object.assign(s, { tries: [], reply: null, victory: null });
+    delete s.recap;
     dmOnly.showMap(s, { map: map.id });
     const here = heroSpots(map).map((t) => t.heroId);
     if (Object.keys(s.heroes).some((h) => !here.includes(h))) dmOnly.addHeroes(s, { map: map.id, ...map.start });
@@ -944,6 +989,7 @@ const dmOnly = {
     s.resting = false;
     s.reply = null;
     s.victory = null;
+    delete s.recap;
     s.encounter = { mapId: map.id, order: [], turn: null, round: 1 };
     s.activeMap = map.id;
     addTurns(s, tokens, srd);
@@ -975,7 +1021,11 @@ const dmOnly = {
   endEncounter(s) {
     // Whoever struck last tells everyone how they did it.
     const map = s.maps[s.encounter?.mapId], beaten = R.fightWon(s) && s.rolls.findLast((r) => r.kind === 'damage' && s.heroes[r.who.heroId] && map.tokens[r.target?.tokenId]?.hp <= 0);
-    if (R.fightWon(s)) did(s, 'fight');
+    if (R.fightWon(s)) {
+      did(s, 'fight');
+      const foes = Object.values(map.tokens).filter((t) => !t.heroId && !t.friend && s.encounter.order.some((o) => o.tokenId === t.id));
+      if (foes.length) jot(s, 'fight', `They beat ${count(foes)}.${beaten ? ` ${s.heroes[beaten.who.heroId].name} struck the last blow.` : ''}`);
+    }
     if (beaten) s.victory = { hero: beaten.who.heroId, foe: beaten.target.name };
     s.encounter = null;
     calm(s);
@@ -1043,6 +1093,7 @@ export function act(state, action, ctx) {
   if (!fn) refuse('Unknown action.');
   ctx = { ...ctx, book: ctx.monsters, srd: dress(ctx.srd, next.world), monsters: dressMonsters(ctx.monsters, next.world) };
   const result = fn(next, action, ctx) ?? {};
+  follow(next);
   // Nobody rolls a death save once they are awake again.
   next.requests = next.requests.filter((q) => q.key !== 'death' || q.heroIds.some((h) => next.heroes[h]?.hp <= 0 && !R.deathDone(next.heroes[h])));
   return { state: next, result };
@@ -1056,7 +1107,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

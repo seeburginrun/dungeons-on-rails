@@ -36,6 +36,7 @@ export const LESSONS = {
   short_rest: ['Short rest', 'This is an hour’s break: food, bandages and a chat. Each hero has one hit die for each level, and rolls it to get HP back. Spent dice come back after a long rest, which is a night’s sleep. Ask what the heroes talk about while they eat.'],
   tell: ['You say it first', 'The players see their number, but not if it worked. That moment of looking at you is the best part of the game, so make them wait a second. Then say what happens in your own words. A miss should change something too: a noise, a clue, a new problem.'],
   after: ['Before next time', 'Write down one thing the players loved and one question they still have. That is most of your next story.'],
+  recap: ['Last time', 'Start every evening with what happened before. Ask the players first, because what they remember is what they liked. Keep your part under a minute, and finish on the question they still have to answer.'],
   end: ['Finishing well', 'Ask each player for their favourite moment. Their answers tell you what to put in next time.'],
 };
 

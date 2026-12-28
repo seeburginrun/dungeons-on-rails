@@ -3,6 +3,7 @@ import { ABILITIES, ACTIONS, deathDone, feet, heals, maxHp, JOBS, monsterHits, m
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
+import { recapDue } from './journal.js';
 
 const IDEAS = {
   explore: ['Ask each player: what does your hero notice first?', 'Describe a smell. It makes a place feel real.', 'Something makes a noise behind them. Ask who looks.', 'Let them find something small and odd, like a button or half a letter.', 'Ask what the heroes are chatting about as they walk.', 'If they are stuck, a friendly animal can show the way.', 'If someone has been quiet, have a stranger talk to that hero.', 'Say yes to a silly plan. Ask for a roll and see what happens.'],
@@ -124,6 +125,9 @@ export function nextSteps(game, map, book, srd) {
     else steps.push(...monsterTurn(game, field, now, book?.[now.monster]));
     return steps;
   }
+
+  // A new evening starts with the last one.
+  if (!steps.length && !game.practice && recapDue(game)) return [{ learn: 'recap', title: 'Start with last time', text: 'DoR kept a journal. Your words are ready to read out, and you can change them.', say: 'Who remembers what happened last time?', button: 'Tell them what happened', go: { dialog: 'recap' } }, { title: 'No recap', button: 'Skip it, and carry on', do: ['recap', { text: '' }] }];
 
   const champion = game.heroes[game.victory?.hero];
   if (champion) steps.unshift({ learn: 'victory', title: `Ask ${champion.name} how they did it`, text: 'Their screen asks them too. Let them show off, and add one detail of your own.', say: `${champion.name}, you beat ${game.victory.foe}. What did it look like?`, button: 'What a story! Carry on', do: ['celebrated', {}], now: true });

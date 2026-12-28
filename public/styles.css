@@ -468,6 +468,14 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .ending-heroes li { display: grid; justify-items: center; align-content: start; gap: var(--space-2xs); width: 12rem; }
 .ending-heroes strong { font-size: var(--text-lg); }
 .ending-next { font-size: var(--text-xl); max-width: 36rem; }
+.pairs { display: grid; gap: var(--space-xs); margin: 0; }
+.pairs dt { font-weight: 800; }
+.pairs dd { margin: 0; }
+.primer details > * + * { margin-top: var(--space-sm); }
+.primer details[open] { padding-bottom: var(--space-md); }
+.primer table { display: block; overflow-x: auto; border-collapse: collapse; font-size: var(--text-sm); }
+.primer :is(td, th) { padding: var(--space-2xs); text-align: center; border: 1px solid var(--color-edge); }
+.recap { font-size: var(--text-xl); max-width: 40rem; text-align: left; }
 .trail .btn { justify-self: start; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .moment { animation: none; } }
 @media (prefers-reduced-motion: reduce) and (max-width: 40rem) { :root:not([data-motion="on"]) .ending .balloon { display: none; } }
@@ -526,6 +534,21 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
   .paper-skills li { display: flex; justify-content: space-between; border-bottom: 1px dotted; }
   .paper-boxes i { display: inline-block; width: 3mm; height: 3mm; margin-right: .8mm; border: 1px solid; }
   .paper-notes { min-height: 24mm; }
+  .paper .paper-title { display: block; }
+  .paper .paper-day { break-inside: auto; }
+  .paper-day p { break-inside: avoid; }
+  .paper h2 { break-after: avoid; }
+  /* Columns inside a grid lose what does not fit on the page, so the guide is a plain block. */
+  .paper--guide { display: block; }
+  .paper-columns { columns: 2; column-gap: 7mm; margin-top: 3mm; }
+  .paper-columns section { margin-bottom: 4mm; }
+  .paper .pairs { display: block; margin: 1mm 0; }
+  .paper .pairs div { display: block; margin: .6mm 0; }
+  .paper .pairs :is(dt, dd) { display: inline; }
+  .paper .pairs dt { margin-right: 1mm; }
+  .paper .say { margin: 1mm 0; font-size: inherit; }
+  .paper-credit { font-size: 7.5pt; }
+  .paper-lines i { display: block; height: 9mm; border-bottom: 1px dotted; }
 }
 
 /* Playing: turn order over the Dungeon Master's map, one calm page on a player's turn, and rolls on the table */

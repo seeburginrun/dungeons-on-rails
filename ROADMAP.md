@@ -71,6 +71,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Magic items as treasure, and extra books of monsters, items, spells, species and backgrounds from Open5e.
 - A DoR badge, and an About box with credits.
 - Feats at a new level, and epic boons at level 19.
+- A journal that writes itself, a recap at the start of an evening, and the rules in plain words. All three print.
 - Badges for players and the Dungeon Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 
 ## Open questions

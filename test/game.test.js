@@ -12,6 +12,7 @@ import { monsters } from '../monsters.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
+import * as J from '../public/journal.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
@@ -1649,4 +1650,67 @@ test('every feat can be taken, and does what the app can do for it', () => {
   const p = start('paladin', 3), styles = p.h().styles?.length ?? 0;
   p.up({ ...G.readyPicks(p.h(), srd, 'defense') });
   assert.ok(p.h().styles.includes('defense') && p.h().styles.length > styles + 1 && new Set(p.h().styles).size === p.h().styles.length);
+});
+
+test('the journal writes itself, keeps secrets, and tells the next evening what happened', () => {
+  const { t, h, map, goblin } = fight(), lines = () => (t.s.journal ?? []).map((e) => `${e.kind}: ${e.text}`);
+  assert.deepEqual(lines(), [], 'a map without a story keeps its name to the Dungeon Master');
+  t.dm('updateScene', { map, scene: { goal: 'Find the bell', read: 'It is dark.' } });
+  assert.deepEqual(lines(), [], 'nothing until the story is told');
+  t.dm('updateMap', { map, told: true });
+  assert.deepEqual(lines(), ['place: The heroes came to Cave.']);
+  t.dm('addMonster', { map, monster: 'wolf', count: 2 });
+  for (const m of Object.values(t.s.maps[map].tokens)) if (m.base === 'Wolf') t.dm('updateToken', { token: m.id, delta: -99 });
+  t.dm('befriend', { tokens: [goblin], hero: h });
+  t.dm('updateMap', { map, name: 'Cave' });
+  assert.deepEqual(lines().slice(1), ['friend: Mia made friends with a Goblin Warrior.', 'goal: They did it: Find the bell.']);
+  t.dm('sendLetter', { title: 'A map', text: 'X' });
+  t.dm('sendLetter', { title: 'Only for Mia', text: 'Shh', heroIds: [h] });
+  const chest = t.dm('addProp', { map, kind: 'chest', gold: 5, items: [{ name: 'Rope', qty: 1 }] }).prop;
+  t.dm('openProp', { prop: chest });
+  t.dm('updateProp', { prop: chest, open: false });
+  t.dm('openProp', { prop: chest });
+  assert.deepEqual(lines().slice(3), ['clue: They got something to read: A map.', 'treasure: The heroes opened the treasure chest and found 5 gold and Rope.'], 'the private letter is not in it, and the chest is in it once');
+  assert.deepEqual(viewFor(t.s, false).journal, t.s.journal);
+
+  // Players write too. They rub out only their own lines.
+  t.kid('write', { hero: h, kind: 'person', text: 'Marta, who runs the inn' });
+  assert.throws(() => t.kid('write', { kind: 'person', text: 'Who am I' }), Refused);
+  assert.throws(() => t.kid('write', { hero: h, kind: 'goal', text: 'We won' }), Refused);
+  assert.throws(() => t.kid('recap', { text: 'x' }), Refused);
+  assert.throws(() => t.kid('rubOut', { entry: t.s.journal[0].id, hero: h }), Refused);
+  t.dm('write', { kind: 'note', text: 'Oops' });
+  t.dm('rubOut', { entry: t.s.journal.at(-1).id });
+  t.dm('endStory', { best: { [h]: 'Sang to the goblin' }, next: 'Who rang the bell?' });
+  assert.deepEqual(lines().slice(-3), ['person: Marta, who runs the inn', 'moment: Mia’s best moment: Sang to the goblin.', 'next: Who rang the bell?']);
+
+  // The recap waits until they come back another day.
+  assert.equal(J.recapDue(t.s), false);
+  const later = Date.now() + 864e5, last = J.lastTime(t.s.journal, later);
+  assert.equal(last.length, t.s.journal.length);
+  assert.equal(J.recapDue(t.s, later), true);
+  const words = J.recapWords(last, 'Find the ringer');
+  assert.match(words, /^The heroes came to Cave\. Mia made friends .*\nYou met: Marta, who runs the inn\.\nWho rang the bell\?\nYour goal now: Find the ringer\.$/);
+  assert.equal(nextSteps(t.s, t.s.maps[map], null, srd)[0].learn === 'recap', false);
+  for (const e of t.s.journal) e.t -= 864e5;
+  assert.equal(nextSteps(t.s, t.s.maps[map], null, srd)[0].learn, 'recap');
+  t.dm('recap', { text: words });
+  assert.equal(viewFor(t.s, false).recap.text, words);
+  assert.equal(J.recapDue(t.s), false);
+  t.dm('startEncounter', { map });
+  assert.equal(viewFor(t.s, false).recap, null, 'it goes away when they start to play');
+});
+
+test('a won fight is one line in the journal, and a long journal keeps what was written by hand', () => {
+  const { t, h, map, goblin, heroToken } = fight();
+  t.dm('addMonster', { map, monster: 'wolf', count: 2 });
+  t.dm('startEncounter', { map });
+  for (const m of Object.values(t.s.maps[map].tokens)) if (!m.heroId) t.dm('updateToken', { token: m.id, delta: -99 });
+  t.dm('endEncounter');
+  assert.equal(t.s.journal.at(-1).text, 'They beat a Goblin Warrior and 2 Wolves.');
+  assert.equal(J.count([{ name: 'Fly' }, { name: 'Fly' }, { name: 'Ogre', monster: 'ogre' }, { name: 'Old Grim', monster: 'ogre' }]), '2 Flies, an Ogre and Old Grim');
+  t.kid('write', { hero: h, kind: 'person', text: 'Marta' });
+  t.s.journal.push(...Array.from({ length: 320 }, (_, i) => ({ id: `x${i}`, t: Date.now(), kind: 'fight', text: `They beat ${i}.` })));
+  t.kid('write', { hero: h, kind: 'clue', text: 'Wet feet' });
+  assert.ok(t.s.journal.some((e) => e.text === 'Marta'));
 });

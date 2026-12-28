@@ -168,6 +168,17 @@ Open **Map tools** > **Adventures** and press **Bring one in**. DoR shows you wh
 
 Choose several files at once to make a campaign. DoR links them in the order of their names. When it does not have a monster, something of the same strength stands in, and your notes say which. Bring in only what you are allowed to use.
 
+## The journal, and "Last time"
+
+- DoR writes the journal while you play: places, goals, fights, friends, treasure and good ideas. Players add people and clues from their **Bag** tab, and you add yours on the **Notes** tab. Everyone can read it, so DoR leaves out hidden monsters and private letters.
+- When you come back three hours or more after the last line, **What next?** offers a recap. Ask the players what they remember first. Then change the words if you like, and read them out or show them on every screen. On the **Notes** tab, **Last time…** opens it whenever you want.
+- **Print the journal** puts the whole story on paper, with empty lines to carry on by hand.
+- The journal starts from the day you update DoR. Earlier evenings are not in it.
+
+## The rules on two pages
+
+Press **How to play** to read the rules in plain words, or to print them for the table. You find it on a hero's page, in the journal, and on the **Notes** and **Party** tabs.
+
 ## Whose go is it?
 
 Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.

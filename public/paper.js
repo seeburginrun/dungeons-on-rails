@@ -24,11 +24,13 @@ function Paper({ h, srd }) {
     <section class="paper-notes"><h2>Notes</h2></section>`;
 }
 
-/** Opens the print window with this hero on it. The rest of the page is hidden while it prints (see styles.css). */
-export async function printHero(h, srd) {
+/** Opens the print window with this on it. The rest of the page is hidden while it prints (see styles.css). */
+export async function printPage(content, kind = '') {
   const old = document.getElementById('paper'), page = old ?? Object.assign(document.createElement('div'), { id: 'paper', className: 'paper' });
   if (!old) document.body.append(page);
-  render(html`<${Paper} h=${h} srd=${srd} />`, page);
+  page.className = `paper ${kind}`;
+  render(content, page);
   await Promise.all([...page.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
   window.print();
 }
+export const printHero = (h, srd) => printPage(html`<${Paper} h=${h} srd=${srd} />`);

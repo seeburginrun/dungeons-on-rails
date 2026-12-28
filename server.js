@@ -74,8 +74,8 @@ export function createApp(dataDir) {
 
   // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
   for (const map of [state, ...Object.values(state.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
-    const same = map.scene?.read && map.scene.goal === undefined && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
-    if (same) { Object.assign(map.scene, { goal: same.goal, out: same.out, teaser: same.teaser ?? '' }); if (same.exit) map.exit ??= same.exit; }
+    const same = map.scene?.read && (map.scene.goal === undefined || !map.exit) && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
+    if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
   }
 
   // Adventures made here are plain files, so they can be copied, shared and backed up.

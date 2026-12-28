@@ -316,6 +316,10 @@
       "read": "It is cold, and very clean. Thousands of silver tubes stand in rows, and they all hum the same tune. In the far room, on a velvet cushion, sits one greasy little chip with a noodle stuck to it. The door behind you says: \"Thank you for visiting. You may not leave.\"",
       "out": "The sun comes up as you turn the corner into the market. Granny Wu drops the chip into her old pot, and the smell fills the whole street. The queue begins to move. The first bowls are for you.",
       "teaser": "At the bottom of your bowl lies a tiny silver chip. It is not a recipe. Who put it there?",
+      "exit": {
+        "x": 20,
+        "y": 3
+      },
       "notes": "The recipe is in the north-east room. The live wires in the south-east room do 1d10 lightning damage. Tell the players that they are sparking.\nThe guard robot has to obey anyone who gives it an order in rhyme. The staff find this very annoying.\nMr Smile, the boss, is only a hologram. Behind the curtain is a tired cook, who would much rather work for Granny.\nReward: the recipe, 40 gold, and the best soup anyone has ever had. Everyone gets their HP back.",
       "rolls": [
         {

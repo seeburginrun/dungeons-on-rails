@@ -310,6 +310,10 @@
       "read": "Drums roll. A spotlight finds you. High above, a huge brass Ringmaster unfolds from the roof, all top hat and cogs. \"LADIES AND GENTLEMEN,\" it booms. \"OUR FINAL ACT. IT NEVER ENDS.\" Rows of empty seats begin to clap by themselves.",
       "out": "The music slows down, and stops. For the first time in days, it is quiet. All over the fairground, people climb off the rides and yawn. \"Thank you,\" says Tilda. \"I only wanted them to be happy.\"",
       "teaser": "The toy bird begins to sing, all by itself. It only does that when there is danger. What has it seen?",
+      "exit": {
+        "x": 12,
+        "y": 8
+      },
       "notes": "Saying BEDTIME loudly makes the Ringmaster stop for one round. Three different heroes saying it, on three turns, turns it off for good.\nIt is not evil. It is doing what it was told, and it is worn out too.\nThe flying swords are the knife act. They stop at once if someone takes a bow.\nReward: Tilda wakes up. She gives them 60 gold, free rides for life and the Ringmaster’s hat.",
       "rolls": [
         {

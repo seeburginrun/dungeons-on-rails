@@ -235,8 +235,10 @@ dialog > .pills { margin-bottom: var(--space-md); }
 /* Near the side of the map, the name grows inwards. */
 .way-out.at-right .token-name { inset: calc(100% + 4px) 0 auto auto; transform: scale(min(var(--unzoom, 1), 2.4)); transform-origin: 100% 0; }
 .way-out.at-left .token-name { inset: calc(100% + 4px) auto auto 0; transform: scale(min(var(--unzoom, 1), 2.4)); transform-origin: 0 0; }
-.way-out.is-off { opacity: .55; }
-.way-out.is-off svg { animation: none; }
+.way-arrow { position: absolute; z-index: var(--z-dropdown); inset: 0 auto auto 0; width: 48px; height: 48px; pointer-events: none; }
+.way-arrow[hidden] { display: none; }
+.way-arrow circle { fill: var(--gilt); stroke: var(--map-ink); stroke-width: 3; }
+.way-arrow path { fill: none; stroke: var(--map-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes beckon-flag { 50% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .way-out svg { animation: none; } }
 .map-tools { position: absolute; z-index: var(--z-dropdown); right: var(--space-sm); bottom: var(--space-md); display: flex; gap: var(--space-xs); }

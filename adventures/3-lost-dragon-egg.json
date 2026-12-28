@@ -290,6 +290,10 @@
       "read": "In the middle of a lake of lava, on a tiny stone island, the egg glows like a sunset. A crack runs down its side. \"Stop them!\" shouts a hobgoblin in black armour. \"That dragon will be MINE!\"",
       "out": "The shell falls open, and a tiny copper dragon sneezes a spark. A great shadow lands beside you. \"My little one,\" says the mother. She bows her head to you, all the way down to the ground.",
       "teaser": "From the dragon’s back, you see the sea at night. The great lighthouse is dark. Why has the light gone out?",
+      "exit": {
+        "x": 12,
+        "y": 8
+      },
       "notes": "This fight is hard on purpose. Let the players rest first.\nAfter round 3, the egg hatches. The baby copies the first hero it sees.\nIf the heroes are losing, the mother breaks through the roof.\nReward: 200 gold each, and a dragon scale that protects against fire once.",
       "rolls": [
         {

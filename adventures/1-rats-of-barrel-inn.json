@@ -31,6 +31,10 @@
       "read": "Marta the innkeeper holds up a lantern. \"Something is eating my cheese,\" she whispers. \"All of it. Even the smelly one.\" The cellar steps creak. Below, something squeaks. Then a lot of things squeak.",
       "out": "The squeaking stops. Marta peeps down the stairs with her lantern. \"You did it!\" she says. \"Come up, all of you. The pies are hot, and they are on the house.\"",
       "teaser": "A muddy boy runs into the inn. \"Please come to Little Hollow,\" he says. \"Somebody has stolen the Moon Bell!\"",
+      "exit": {
+        "x": 12,
+        "y": 4
+      },
       "notes": "The rats are not bad, only hungry. They dug in from the old drain at the bottom of the map.\nThe rats are behind the east door. The south door is only a storeroom, with a chest in it.\nThe swarm hides behind the far door, south of the rats. Bring it out if the first fight is too easy.\nKind heroes can lead the rats away with cheese. Count that as winning.\nReward: 10 gold and free pies for life.",
       "rolls": [
         {

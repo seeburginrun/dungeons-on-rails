@@ -328,6 +328,10 @@
       "read": "The hall is made of blue ice, and it goes up until it turns into sky. On a throne as tall as a tower sits Hrimra, Queen of Winter. In a cage beside her is a small green bird. It is not singing. \"You have carried that such a long way,\" she says. Her breath turns to snow. \"Give it to me. Then nothing will ever have to end.\"",
       "out": "The small green bird begins to sing. A drop of water falls from the roof, and then another. Far below, the snow slides off the houses, and a child runs out with no shoes on. It is June again.",
       "teaser": "A year goes by. One warm evening, the green bird taps at your window. It has something in its beak: a letter, sealed with ice.",
+      "exit": {
+        "x": 13,
+        "y": 4
+      },
       "notes": "Hrimra herself does not fight. She sends the Barrow King, a frozen warrior and a hound, and watches. She is much too strong to beat, so this is not about winning a fight with her.\nThe green bird is Spring. The ember opens the cage. So does Hrimra, if someone makes her understand that spring always comes back.\nWhat reaches her: the truth. Remember who has been carrying the ember.\nThe Barrow King only wants his crown. It is under the ice of the pool.\nReward: Spring gives each hero a feather that brings one person back from 0 HP, once. And it is June again.",
       "rolls": [
         {

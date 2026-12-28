@@ -320,6 +320,10 @@
       "read": "Moonlight falls through a hole in the roof onto the great silver bell. On top of it sits a goblin in a paper crown. \"It is OUR bell now!\" shouts King Snagtooth. \"Finders keepers!\"",
       "out": "The Moon Bell rings out over the wood, louder than ever before. In Little Hollow, every window lights up. Tonight, nobody will have a bad dream. Not even the goblins.",
       "teaser": "A shadow passes over the village. It is a dragon, as big as a barn, and she is crying. What has she lost?",
+      "exit": {
+        "x": 9,
+        "y": 4
+      },
       "notes": "King Snagtooth stops fighting when he is badly hurt.\nThe real reason: goblins get bad dreams too. If the heroes offer to share the bell, or to ring it louder, he gives it back.\nReward: 50 gold from the village, and a tiny silver bell that glows when danger is near.",
       "rolls": [
         {

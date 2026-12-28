@@ -229,9 +229,9 @@ test('ready-made adventures import cleanly and can be played through', () => {
     maps.forEach((m, i) => {
       const where = `${adventure.name}: ${m.name}`, last = i === maps.length - 1;
       assert.ok(m.scene.goal && m.scene.out, `${where} has a goal, and words for when it is done`);
-      assert.equal(!!m.exit, !last, `${where} shows the way to the next map`);
+      assert.ok(m.exit, `${where} has a gold flag`);
       assert.equal(!!m.scene.teaser, last, `${where} hints at another story only at the end`);
-      if (m.exit) assert.ok(R.walk({ ...m, terrain: m.terrain.replaceAll('D', 'O') }, m.start)[m.exit.y * m.cols + m.exit.x] < Infinity, `${where}: the heroes can walk to the way out`);
+      assert.ok(R.walk({ ...m, terrain: m.terrain.replaceAll('D', 'O') }, m.start)[m.exit.y * m.cols + m.exit.x] < Infinity, `${where}: the heroes can walk to the flag`);
     });
     assert.ok(!('scene' in viewFor(t.s, false).map) && !JSON.stringify(viewFor(t.s, false)).includes(adventure.scenes[0].notes.slice(0, 20)));
   }
@@ -1222,6 +1222,7 @@ test('players know their goal, when they reach it and where to go next', () => {
   t.dm('travel', { map: first });
   assert.ok(Object.values(t.s.maps[first].tokens).some((x) => x.heroId === h), 'heroes arrive with the map');
   assert.equal(kid().story.goal, adventure.scenes[0].goal);
+  assert.deepEqual([kid().story.exit, kid().story.next], [adventure.scenes[0].exit, null], 'the flag shows from the start');
   assert.ok(!JSON.stringify(kid()).includes(adventure.scenes[1].name), 'the next place is a secret');
   assert.throws(() => t.kid('travel', { map: first }), /Only the Dungeon Master/);
   t.dm('updateMap', { map: first, told: true });

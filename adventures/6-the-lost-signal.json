@@ -35,8 +35,8 @@
       "read": "The airlock hisses open. The lights flicker, on and off, on and off. It smells of warm dust and, somehow, salad. A trolley floats past, turning slowly. From behind a stack of crates comes a small voice, made of beeps: \"Welcome. Please. Do. Not. Run.\"",
       "out": "The control desk shows a map of the station, and all the crew are in one place: the garden. The lift doors open. Warm, wet air rolls out, and a leaf waves at you.",
       "exit": {
-        "x": 12,
-        "y": 13
+        "x": 21,
+        "y": 4
       },
       "notes": "The station’s garden has woken up and is eating the power. The repair robots have not had orders for a month, so they \"repair\" everything they see. That includes visitors.\nA hero who gives a robot a clear order, in a boss voice, can send it to tidy a cupboard.\nThe control desk in the north-east room shows where the crew are: all in the garden.\nReward: a med patch, 10 gold and a door card in the south-east locker.",
       "rolls": [
@@ -320,6 +320,10 @@
       "read": "Heat hits you like an oven door. In the middle of the room, a pool of bright pink plasma bubbles and spits. The big robot guard stands in front of the controls. Roots are wrapped round its head like a hat. \"GARDEN. GOOD,\" it says. \"VISITORS. BAD.\"",
       "out": "The pink light turns to a soft blue. All over Halo Nine, the lamps come on. \"Station. Happy,\" says the big robot. Somewhere behind you, a lettuce the size of a car purrs.",
       "teaser": "The radio crackles. Another station is calling, and it sends just one word: \"Tomatoes.\"",
+      "exit": {
+        "x": 22,
+        "y": 9
+      },
       "notes": "The roots are giving the robot bad orders. Pulling them off, instead of hitting it, turns it back into a friend.\nTouching plasma does 2d6 fire damage. Tell the players that before anyone goes near it.\nThe three switches must be pressed in rainbow order: red, green, blue. Say that they are glowing.\nReward: 50 gold, a medal each, and Halo Nine paints their names on the airlock.",
       "rolls": [
         {

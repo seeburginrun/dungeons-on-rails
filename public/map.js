@@ -119,12 +119,13 @@ function draw(canvas, map, wet, layer) {
   if (!map.image && paints('floor')) { g.lineWidth = 1.5; g.stroke(); g.stroke(); }
 }
 
-/** The part of the map the kids can see: cleared fog and the pieces, with a square of space around it. */
-function seen(map) {
+/** The part of the map the kids can see: cleared fog, the pieces and the gold flag, with a square of space around it. */
+function seen(map, flag) {
   const xs = Object.values(map.tokens).flatMap((t) => [t.x, t.x + t.size - 1]), ys = Object.values(map.tokens).flatMap((t) => [t.y, t.y + t.size - 1]);
   if (!map.fogOn) return { x: 0, y: 0, w: map.cols, h: map.rows };
   for (let i = 0; i < map.fog.length; i++) if (map.fog[i] === '1') { xs.push(i % map.cols); ys.push(Math.floor(i / map.cols)); }
   if (!xs.length) return { x: 0, y: 0, w: map.cols, h: map.rows };
+  if (flag) { xs.push(flag.x); ys.push(flag.y); }
   const x = Math.min(...xs) - 1, y = Math.min(...ys) - 1;
   return { x, y, w: Math.max(...xs) + 2 - x, h: Math.max(...ys) + 2 - y };
 }
@@ -134,16 +135,23 @@ function seen(map) {
  * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
  * walker: the piece this screen may walk by pressing a square. A line shows the way, with a number for each step.
  * onPick: gets the piece that was pressed or null, and the square.
- * exit: the way to the next part of the story, as { x, y, name }, with off when it is not time to go yet.
+ * exit: the gold flag, as { x, y, name }. It marks the goal, or the way to the place called name. An arrow at the edge points to it when it is out of view.
  * focus: the part to keep in view, as { x, y, w, h } in squares. The map follows it when it moves.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
 export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit }) {
-  const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
+  const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), arrow = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map());
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
 
-  const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); };
+  const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); point(); };
+  const point = () => {
+    if (!arrow.current || !exit) return;
+    const v = view.current, box = port.current.getBoundingClientRect(), x = v.x + (exit.x + 0.5) * CELL * v.s, y = v.y + (exit.y + 0.5) * CELL * v.s, edge = 34, to = (n, max) => Math.max(edge, Math.min(max - edge, n)), ax = to(x, box.width), ay = to(y, box.height);
+    arrow.current.hidden = x > 0 && y > 0 && x < box.width && y < box.height;
+    arrow.current.style.transform = `translate(${ax - 24}px, ${ay - 24}px)`;
+    arrow.current.firstElementChild.style.transform = `rotate(${Math.atan2(y - ay, x - ax)}rad)`;
+  };
   // Where to put the map to see the middle of a box, without showing empty space past its sides or top.
   // The bottom may show a gap: the buttons and My view sit there, and would cover a hero in the last row.
   const over = (a, s, box) => {
@@ -151,7 +159,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     return focus ? { x: w > box.width ? Math.min(0, Math.max(box.width - w, x)) : (box.width - w) / 2, y: Math.min(Math.max(0, (box.height - h) / 2), y) } : { x, y };
   };
   const fit = (all) => {
-    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map), s = Math.min(focus ? 2.4 : 1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
+    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map, exit), s = Math.min(focus ? 2.4 : 1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
     if (!box.width) return;
     view.current = { s, ...over(a, s, box), touched: false };
     place();
@@ -167,6 +175,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   latestFit.current = fit;
   useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
   useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
+  useLayoutEffect(() => { point(); });
   // Follow the action. A view somebody zoomed keeps its size, and only slides along.
   useLayoutEffect(() => {
     if (!focus || pointers.current.size) return;
@@ -317,7 +326,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
       ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}
-      ${exit && html`<div class=${`way-out ${exit.off ? 'is-off' : ''} ${exit.x > map.cols - 4 ? 'at-right' : exit.x < 3 ? 'at-left' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${exit.x * CELL}px, ${exit.y * CELL}px)` }}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path d="M17 38V10l18 7-18 8" /></svg><span class="token-name">To ${exit.name}</span></div>`}
+      ${exit && html`<div class=${`way-out ${exit.x > map.cols - 4 ? 'at-right' : exit.x < 3 ? 'at-left' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${exit.x * CELL}px, ${exit.y * CELL}px)` }}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path d="M17 38V10l18 7-18 8" /></svg><span class="token-name">${exit.name ? `To ${exit.name}` : 'Goal'}</span></div>`}
       ${Object.values(map.props ?? {}).map((p) => {
         const at = drag?.id === p.id ? drag : p, name = propNames(PROPS, document.documentElement.dataset.world)[p.kind];
         return html`<button type="button" key=${p.id} data-token=${p.id} class=${`token prop ${drag?.id === p.id && drag.live ? 'is-held' : ''} ${picked === p.id ? 'is-picked' : ''} ${p.hidden ? 'is-hidden' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
@@ -334,6 +343,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
           <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
     </div>
+    ${exit && html`<div class="way-arrow" ref=${arrow} hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" /><path d="M13 24h20M25 15l9 9-9 9" /></svg><span class="token-name">${exit.name ? 'This way' : 'Goal'}</span></div>`}
     <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip=${focus ? 'Everything you have seen. Press again to go back to the action.' : 'Show the whole map.'} onClick=${() => { const all = !!focus && !view.current.touched; fit(all); view.current.touched = all; }}>${focus ? 'See it all' : 'Fit'}</button></div>
   </div>`;
 }

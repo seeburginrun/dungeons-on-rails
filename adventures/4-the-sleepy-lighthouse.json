@@ -163,6 +163,10 @@
       "read": "The stairs go round and round. At the top, the big lamp is cold. Someone is snoring. It is Old Wick, the lighthouse keeper, fast asleep in the middle of the floor with his boots on. Purple dust sparkles on his beard. Up in the roof, something giggles.",
       "out": "The lamp roars, and a road of gold light rolls out over the sea. One by one, the boats turn away from the rocks. Horns toot. Down on the beach, people are cheering for you.",
       "teaser": "In the light of the lamp, you see a big wheel, turning in a field that was empty yesterday. You can hear music. It is a bit too fast.",
+      "exit": {
+        "x": 10,
+        "y": 4
+      },
       "notes": "A sprite put Old Wick to sleep because the light kept her awake. The imps of smoke are only following her.\nShe will help if someone promises her a dark, quiet place to sleep. The cupboard to the south is perfect.\nThe lamp needs oil from the north room. Three heroes working together can light it without a roll.\nReward: Old Wick gives them 25 gold, and a whistle that every ship knows.",
       "rolls": [
         {

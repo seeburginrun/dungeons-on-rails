@@ -87,7 +87,7 @@ function App({ srd: plain }) {
 
   // Once the fight is won, nobody waits for a turn any more.
   const won = !!game.encounter?.won, e = won ? null : game.encounter, map = game.map, mine = map && Object.values(map.tokens).find((t) => t.heroId === h.id), myTurn = !!e?.turn && e.turn === mine?.id;
-  const tabs = [['hero', 'Hero'], ...(srd.classes[h.class].levels[h.level - 1].slots.some(Boolean) ? [['magic', 'Magic']] : []), ['bag', 'Bag'], ...(wide ? [] : [['map', 'Map']]), ['dice', 'Dice']];
+  const tabs = [['hero', 'Hero'], ...(srd.classes[h.class].levels[h.level - 1].slots.some(Boolean) || h.initiate ? [['magic', 'Magic']] : []), ['bag', 'Bag'], ...(wide ? [] : [['map', 'Map']]), ['dice', 'Dice']];
   const at = tabs.some(([k]) => k === tab) ? tab : 'hero';
   const targets = map ? Object.values(map.tokens).filter((t) => !t.heroId && t.status !== 'Down') : [];
   const startRoll = (f) => setFlow({ ...f, targets: mine ? targets.sort((a, b) => (b.id === f.aim) - (a.id === f.aim) || R.feet(mine, a) - R.feet(mine, b)) : targets });

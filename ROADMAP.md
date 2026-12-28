@@ -38,7 +38,6 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## Next
 
-- Still to come at a new level: feats instead of ability points, and the epic boons at level 19.
 - Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Before the repository goes public: choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
@@ -71,6 +70,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Maps from One Page Dungeon, donjon and Universal VTT, and stories pasted in as words.
 - Magic items as treasure, and extra books of monsters, items, spells, species and backgrounds from Open5e.
 - A DoR badge, and an About box with credits.
+- Feats at a new level, and epic boons at level 19.
 - Badges for players and the Dungeon Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 
 ## Open questions

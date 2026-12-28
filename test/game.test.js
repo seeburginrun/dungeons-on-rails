@@ -1063,7 +1063,7 @@ test('every class can go from 1 to 20 with the ready choices', () => {
       const h = t.s.heroes[id], now = srd.classes[cls].levels[level - 1];
       assert.equal(h.level, level);
       assert.equal(h.spells.length, now.cantrips + now.prepared, `${cls} ${level}`);
-      assert.ok(Object.values(h.abilities).every((n) => n <= 20));
+      assert.ok(Object.values(h.abilities).every((n) => n <= (h.level < 19 ? 20 : 21)));
       for (const p of G.powers(h)) assert.ok(p.say && !(p.left <= 0), `${cls} ${level} ${p.id}`);
     }
     t.dm('offerLevel', { on: true });
@@ -1590,4 +1590,63 @@ test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a her
 
 test('every badge stands on one shelf of the trophy cabinet', () => {
   for (const [shelves, badges] of [[HERO_SHELVES, HERO_BADGES], [DM_SHELVES, DM_BADGES]]) assert.deepEqual(shelves.flatMap(([, keys]) => keys).sort(), badges.map(([k]) => k).sort());
+});
+
+test('every feat can be taken, and does what the app can do for it', () => {
+  assert.deepEqual(Object.keys(G.FEATS).sort(), Object.keys(srd.feats).sort());
+  const start = (cls, level, more = {}) => { const t = table(), id = t.kid('createHero', hero({ class: cls, skills: srd.classes[cls].skills.from.slice(0, srd.classes[cls].skills.choose), spells: R.READY_SPELLS[cls] ?? [], ...more })).hero; t.dm('updateHero', { hero: id, patch: { level } }); t.dm('offerLevel', { on: true }); return { t, id, h: () => t.s.heroes[id], up: (picks) => t.kid('levelUp', { hero: id, picks: { styles: G.readyPicks(t.s.heroes[id], srd, picks.feat?.[0]).styles, ...picks } }) }; };
+  // The ready choices work for every feat a class can have.
+  const seen = new Set();
+  for (const cls of Object.keys(srd.classes)) for (const level of [3, 18]) {
+    const x = start(cls, level);
+    for (const feat of G.levelGains(x.h(), srd).from.feat) { const picks = G.readyPicks(x.h(), srd, feat); assert.deepEqual([picks.feat, G.levelProblem(x.h(), srd, picks)], [[feat], null], `${cls} ${feat}`); seen.add(feat); }
+  }
+  assert.equal(seen.size, 17 - 1, 'all but the one the test hero has from their background');
+
+  // A fighter who learns magic.
+  const f = start('fighter', 3);
+  assert.equal(R.spellAbility(f.h(), srd), undefined);
+  const base = { feat: ['magic-initiate'], list: ['cleric'], minor: ['sacred-flame', 'light'] };
+  assert.throws(() => f.up({ ...base, first: ['magic-missile'] }), /cannot pick/);
+  assert.throws(() => f.up({ ...base, first: [] }), /Pick 1 spell/);
+  assert.throws(() => f.up({ ...base, first: ['cure-wounds'], boost: ['str', 'str'] }), Refused);
+  f.up({ ...base, first: ['cure-wounds'] });
+  assert.deepEqual([f.h().feats, f.h().initiate.spells], [['magic-initiate'], ['sacred-flame', 'light', 'cure-wounds']]);
+  assert.ok(R.attacks(f.h(), srd).some((a) => a.id === 'sacred-flame' && a.dc > 8));
+  const cure = () => R.heals(f.h(), srd).find((x) => x.id === 'cure-wounds');
+  assert.deepEqual(cure().slots, [0]);
+  assert.match(R.healDice(f.h(), srd, cure(), 0), /^2d8/);
+  f.t.kid('heal', { hero: f.id, heal: 'cure-wounds', heroIds: [f.id], slot: 0 });
+  assert.deepEqual(cure().slots, []);
+  f.t.dm('longRest', {});
+  assert.deepEqual(cure().slots, [0]);
+  // The file they are saved in keeps it.
+  const back = table(), { hero: id } = back.kid('bringHero', { file: { format: 'dor-hero', hero: JSON.parse(JSON.stringify(f.h())) } });
+  assert.deepEqual([back.s.heroes[id].feats, back.s.heroes[id].initiate], [f.h().feats, f.h().initiate]);
+
+  // A wizard's gift does not take the place of a spell they learn from their class.
+  const w = start('wizard', 3), plain = G.levelGains(w.h(), srd).need;
+  w.up(G.readyPicks(w.h(), srd, 'magic-initiate'));
+  w.t.dm('offerLevel', { on: true });
+  assert.equal(G.levelGains(w.h(), srd).need.cantrips, 0);
+  assert.ok(plain.spells >= 1 && w.h().spells.length === new Set(w.h().spells).size);
+
+  const a = start('fighter', 3), dex = R.mod(a.h().abilities.dex);
+  a.up({ feat: ['alert'] });
+  assert.equal(R.initiative(a.h(), srd), dex + 2);
+  assert.equal(G.workings(a.h(), srd, { check: 'initiative' }).parts.reduce((n, [, x]) => n + x, 0), dex + 2);
+  const s = start('fighter', 3), before = s.h().skills.length;
+  assert.throws(() => s.up({ feat: ['skilled'], skills: ['arcana', 'arcana', 'nature'] }), Refused);
+  s.up({ feat: ['skilled'], skills: ['arcana', 'medicine', 'nature'] });
+  assert.equal(s.h().skills.length, before + 3);
+  assert.throws(() => start('fighter', 3).up({ feat: ['boon-of-fate'], boost: ['str'] }), Refused);
+  const b = start('fighter', 18);
+  b.t.dm('updateHero', { hero: b.id, patch: { abilities: { ...b.h().abilities, str: 20 } } });
+  assert.throws(() => b.up({}), /Pick 1 feat/);
+  b.up({ feat: ['boon-of-fate'], boost: ['str'] });
+  assert.equal(b.h().abilities.str, 21);
+  // A way to fight, taken as a feat, comes on top of the one the class gives.
+  const p = start('paladin', 3), styles = p.h().styles?.length ?? 0;
+  p.up({ ...G.readyPicks(p.h(), srd, 'defense') });
+  assert.ok(p.h().styles.includes('defense') && p.h().styles.length > styles + 1 && new Set(p.h().styles).size === p.h().styles.length);
 });

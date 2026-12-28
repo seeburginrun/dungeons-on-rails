@@ -100,7 +100,7 @@ const heroWho = (h) => ({ heroId: h.id, name: h.name, colour: h.colour });
 function checkBonus(h, srd, key) {
   if (key === 'none') return { label: 'Dice', mod: 0 };
   if (key === 'death') return { label: 'Death save', mod: 0 };
-  if (key === 'initiative') return { label: 'Initiative', mod: R.mod(h.abilities.dex) };
+  if (key === 'initiative') return { label: 'Initiative', mod: R.initiative(h, srd) };
   const [kind, k] = String(key).split(':');
   if (kind === 'skill' && Object.hasOwn(srd.skills, k)) return { label: srd.skills[k].name, mod: R.skillBonus(h, srd, k) };
   if (kind === 'save' && Object.hasOwn(R.ABILITIES, k)) return { label: `${R.ABILITIES[k]} save`, mod: R.saveBonus(h, srd, k) };
@@ -127,6 +127,8 @@ function deathSave(h, kept) {
   if (d.good >= 3) return 'Three good rolls. You are safe now, and fast asleep.';
   return kept >= 10 ? `You hold on. Good rolls: ${d.good} of 3.` : `${kept === 1 ? 'A 1 counts twice. ' : 'You slip a little. '}Bad rolls: ${d.bad} of 3.`;
 }
+/** Uses up a spell slot, or the free cast from Magic Initiate. */
+const spend = (h, slot, spell) => { if (slot) h.slotsUsed[slot - 1]++; else if (R.freeCast(h, spell)) h.used = { ...h.used, 'magic-initiate': 1 }; };
 const sortTurns = (e) => e.order.sort((a, b) => (b.init ?? -99) - (a.init ?? -99) || b.dex - a.dex);
 const turnEntry = (s, t, srd) => {
   const dex = t.heroId ? R.mod(s.heroes[t.heroId].abilities.dex) : t.dex;
@@ -256,6 +258,8 @@ const everyone = {
     const check = Object.assign({}, ...heroFields(h, srd));
     for (const k of ['name', 'level', 'abilities', 'skills', 'expertise', 'colour', 'gear', 'gold', 'weapons', 'armor', 'shield', 'spells']) h[k] = check[k](f[k]);
     for (const k of ['player', 'play', 'notes', 'acBonus', 'hpBonus', ...Object.keys(R.HEART)]) if (f[k] != null) h[k] = check[k](f[k]);
+    if (f.feats) h.feats = ids(f.feats, srd.feats, 30, 'feat');
+    if (f.initiate) { const list = ids(f.initiate.spells, srd.spells, 3, 'spell'); h.initiate = { by: oneOf(f.initiate.by, ['int', 'wis', 'cha'], 'ability'), spells: list.length === 3 ? list : refuse('Pick each spell from the list.') }; }
     if (f.star) h.star = true;
     if (f.learned) h.learned = ids(f.learned, IDEAS, 100, 'idea');
     if (f.badges) h.badges = ids(f.badges, table(HERO_BADGES), 100, 'badge');
@@ -282,7 +286,7 @@ const everyone = {
     if (s.encounter) refuse('Finish the fight first.');
     const picks = a.ready ? G.readyPicks(h, srd) : a.picks ?? {}, problem = G.levelProblem(h, srd, picks);
     if (problem) refuse(problem);
-    changeHero(h, G.levelled(h, picks), srd);
+    changeHero(h, G.levelled(h, picks, srd), srd);
     delete h.rise;
     earn(h, 'level');
   },
@@ -370,7 +374,7 @@ const everyone = {
       target = { tokenId: token.id, name: tokenName(s, token) };
       ac = token.heroId ? R.armorClass(s.heroes[token.heroId], srd) : token.ac;
     }
-    if (atk.slot) h.slotsUsed[atk.slot - 1]++;
+    if (atk.spell) spend(h, atk.slot, atk.id);
     if (h) G.count(h, 'attack');
     if (h?.mark === 'next' && piece && !piece.heroId) h.mark = piece.id;
     const base = { kind: 'attack', who, label: atk.name, target, secret, damage: atk.dice, damageType: atk.type, damageDone: false };
@@ -391,7 +395,7 @@ const everyone = {
     if (h.hp <= 0) refuse('You are down. A friend has to help you.');
     if (slot === null) refuse('You have no spell slot left for that.');
     if (action && s.encounter.did) refuse('You have already done your one thing this turn.');
-    if (slot) h.slotsUsed[slot - 1]++;
+    spend(h, slot, a.spell);
     G.count(h, 'cast');
     if (action) s.encounter.did = 'cast';
     log(s, { kind: 'cast', who: heroWho(h), label: spell.name, spell: a.spell, dice: [], total: null, outcome: null });
@@ -413,7 +417,7 @@ const everyone = {
     for (const k of who) if (woke.includes(s.heroes[k].name)) earn(s.heroes[k], 'back');
     if (woke.length) deed(s, h.id, 60, `Saved ${woke.join(' and ')}`);
     else if (who.some((k) => k !== h.id)) deed(s, h.id, 12 + r.total, `Healed ${who.map((k) => s.heroes[k].name).join(' and ')} for ${r.total} HP`);
-    if (heal.slots) { h.slotsUsed[a.slot - 1]++; G.count(h, 'cast'); }
+    if (heal.slots) { spend(h, a.slot, heal.id); G.count(h, 'cast'); }
     if (heal.item) h.gear = h.gear.map((g) => (g.name === heal.item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
     if (heal.action && onTurn(s, h)) s.encounter.did ??= 'cast';
     return { roll: log(s, { kind: 'heal', who: heroWho(h), label: heal.name, target: { name: who.map((k) => s.heroes[k].name).join(', ') }, ...r, outcome: null }).id };

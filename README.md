@@ -96,7 +96,8 @@ When you add a book of spells, players find them under **Magic** > **Choose spel
 
 ## Growing into the full game
 
-- To level up, press **Everyone can go up a level** on the **Party** tab, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: ability points, skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
+- To level up, press **Everyone can go up a level** on the **Party** tab, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: a feat (which can be ability points), skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
+- Heroes pick a feat at levels 4, 8, 12 and 16, and an epic boon at 19. Some classes get more. DoR adds up ability points, skills, armour, initiative and Magic Initiate spells for you. For the other feats, the hero's page says what to do, and the player does it.
 - On a hero's turn, their screen points out a special move that fits, such as Sneak Attack when a friend is next to the monster. The app adds the dice for Sneak Attack, Hunter's Mark and Rage, halves the damage a raging hero takes, and gives the turn back for Action Surge. For the others, the player tells you what they do.
 - At first a button says "Roll a d20 and add 5". After a few rolls it says "This uses Athletics: d20 + 5", and later where the 5 comes from. The Adult play level leaves this out.
 - Tips get shorter once a hero has moved, attacked or cast a few times. **Explain more** brings them back for that turn.

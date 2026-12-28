@@ -96,7 +96,11 @@ export const armorClass = (h, srd) => {
 export const saveBonus = (h, srd, key) => mod(h.abilities[key]) + (srd.classes[h.class].saves.includes(key) ? prof(h.level) : 0);
 export const skillBonus = (h, srd, key) =>
   mod(h.abilities[srd.skills[key].ability]) + prof(h.level) * (h.expertise.includes(key) ? 2 : h.skills.includes(key) ? 1 : 0);
-export const spellAbility = (h, srd) => srd.classes[h.class].casting;
+/** Whether they have this feat, from their background or from a new level. */
+export const hasFeat = (h, srd, feat) => !!h.feats?.includes(feat) || srd.backgrounds[h.background]?.feat === feat;
+export const initiative = (h, srd) => mod(h.abilities.dex) + (hasFeat(h, srd, 'alert') ? prof(h.level) : 0);
+/** What their magic runs on. A fighter with Magic Initiate has some too. */
+export const spellAbility = (h, srd) => srd.classes[h.class].casting ?? h.initiate?.by;
 export const spellAttack = (h, srd) => prof(h.level) + mod(h.abilities[spellAbility(h, srd)] ?? 10);
 export const spellDc = (h, srd) => 8 + spellAttack(h, srd);
 /** What rage adds to the damage of a Strength hit. */
@@ -122,7 +126,7 @@ export function attacks(h, srd) {
       const [n, sides] = dice.split('d').map(Number);
       dice = `${n * (h.level < 5 ? 1 : h.level < 11 ? 2 : h.level < 17 ? 3 : 4)}d${sides}`;
     }
-    out.push({ id, name: s.name, by: spellAbility(h, srd), spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && (s.half ?? /\bhalf\b/i.test(s.text)) }) });
+    out.push({ id, name: s.name, by: spellAbility(h, srd), spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level, id) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && (s.half ?? /\bhalf\b/i.test(s.text)) }) });
   }
   return out;
 }
@@ -206,11 +210,13 @@ export function ranked(h, srd) {
   if (list.length > 1 && list[0].slot === undefined) list[0].best = true;
   return list;
 }
-/** The smallest free slot for a spell of this level. 0 for a cantrip, null when none is left. */
-export const slotFor = (h, srd, level) => (level ? slots(h, srd).findIndex((n, i) => i + 1 >= level && n > h.slotsUsed[i]) + 1 || null : 0);
+/** The spell from Magic Initiate is free once a day. */
+export const freeCast = (h, id) => !!id && h.initiate?.spells.at(-1) === id && !h.used?.['magic-initiate'];
+/** The smallest free slot for a spell of this level. 0 when it needs none, null when none is left. */
+export const slotFor = (h, srd, level, id) => (level && !freeCast(h, id) ? slots(h, srd).findIndex((n, i) => i + 1 >= level && n > h.slotsUsed[i]) + 1 || null : 0);
 export function heals(h, srd, resting) {
   const free = slots(h, srd).flatMap((n, i) => (n > h.slotsUsed[i] ? [i + 1] : []));
-  const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: free.filter((l) => l >= srd.spells[id].level) }));
+  const out = h.spells.filter((id) => HEALING[id] && srd.spells[id]).map((id) => ({ ...HEALING[id], id, name: srd.spells[id].name, slots: [...(freeCast(h, id) ? [0] : []), ...free.filter((l) => l >= srd.spells[id].level)] }));
   const used = (k) => h.used?.[k] ?? 0;
   if (resting) out.unshift({ id: 'hit-die', name: 'Rest and heal', many: 1, self: true, left: h.level - used('hit-die') });
   if (h.class === 'fighter') out.push({ id: 'second-wind', name: 'Second Wind', many: 1, self: true, left: (h.level < 4 ? 2 : h.level < 10 ? 3 : 4) - used('second-wind') });
@@ -220,7 +226,9 @@ export function heals(h, srd, resting) {
   if (potion) out.push({ id: 'potion', name: potion.name, many: 1, item: potion.name });
   return out;
 }
-export function healDice(h, srd, heal, slot) {
+export function healDice(h, srd, heal, at) {
+  // Slot 0 is the free one, which counts as the spell's own level.
+  const slot = at || srd.spells[heal.id]?.level;
   if (heal.id === 'hit-die') return `1d${srd.classes[h.class].hitDie}${signed(mod(h.abilities.con))}`;
   if (heal.id === 'second-wind') return `1d10+${h.level}`;
   if (heal.id === 'potion') return '2d4+2';

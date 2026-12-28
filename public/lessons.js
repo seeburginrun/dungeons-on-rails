@@ -118,6 +118,12 @@ export const ANSWERS = {
   'I name the nearest rock Gary. Can Gary come too?': 'Gary is coming too. He is cold and heavy, and a very good listener. Who is carrying him?',
 };
 
+/** Words for when nothing else is ready, so the story never stands still. */
+export const QUIET = [
+  'You look around. It is dusty, and you can hear something dripping close by.', 'Something small runs past, just out of sight. It was carrying something shiny.',
+  'It goes very quiet. Then you hear a soft tap, tap, tap, from up ahead.', 'You see marks on the ground. Somebody came this way, not long ago.', 'A cold breeze touches your neck. It smells of smoke and old socks.',
+];
+
 /** What the Dungeon Master can say after a roll: when it worked, then when it did not. A miss still moves the story on. */
 export const RESULTS = {
   'skill:perception': ['NAME hears it clearly: slow footsteps, and a key turning in a lock. They are coming this way. What do you do?', 'NAME hears something, but it is hard to tell what. It was close, though. What do you do?'],

@@ -3,7 +3,7 @@ import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, M
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import { LESSONS } from './lessons.js';
-import { nextMove, playerIdea, reply, STYLES, suggest } from './practice.js';
+import { nextMove, owed, playerIdea, reply, STYLES, suggest } from './practice.js';
 import * as R from './rules.js';
 import { playSounds } from './sfx.js';
 import { dmTour, ideasFor, nextSteps } from './guide.js';
@@ -67,21 +67,28 @@ function NewMap({ onClose, onMade }) {
 function Practice({ game, map, says, setSays, paused, setPaused, teach }) {
   const [ending, setEnding] = useState(false), [idea, setIdea] = useState(null), fresh = !game.encounter && idea?.says === says ? idea : null;
   // The box starts with words to say. said is null until the Dungeon Master changes them.
-  const [typed, setSaid] = useState(null), [last, setLast] = useState(null), ready = teach && map ? suggest(game, map, last) : '', said = typed ?? ready, [chat, setChat] = useState([]), [busy, setBusy] = useState(false), model = game.ai?.model;
-  const askNow = async () => { const { who, ...roll } = fresh.ask; if (await act('askRoll', roll)) { setIdea(null); setSaid(null); } };
-  const show = (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: next.says }].slice(-10)); if (next.act) act(...next.act); };
+  const [typed, setSaid] = useState(null), [last, setLast] = useState(null), [chat, setChat] = useState([]), ready = teach && map ? suggest(game, map, last, chat) : '', said = typed ?? ready, roll = owed(game, map, last), [busy, setBusy] = useState(false), model = game.ai?.model;
+  const askNow = async () => { const { who, open, ...ask } = roll; if (await act('askRoll', ask)) { setIdea(null); setSaid(null); } };
+  const show = (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: next.says }].slice(-40)); if (next.act) act(...next.act); };
   // The AI does the talking. Walking about stays with the built-in rules, and so does everything when the AI does not answer.
   const speak = async (words) => {
-    const own = words ? reply(game, map, words, words === ready) : playerIdea(game, map);
+    const own = words ? reply(game, map, words, words === ready, chat) : playerIdea(game, map, chat);
+    // Nobody is there to hear it, so the story waits.
+    if (!own.how && !own.act) return toast(own.says);
     if (words) setSaid(null);
     if (!model || own.act) return show(own, words);
     setBusy(true); setIdea(null);
-    try { show(await post('/api/ai/talk', { map: map.id, said: words, chat, ready: words === ready }), words); } catch (e) { toast(`${e.message} The built-in players answered instead.`); show(own, words); }
+    try { show(await post('/api/ai/talk', { map: map.id, said: words, chat: chat.slice(-10), ready: words === ready }), words); } catch (e) { toast(`${e.message} The built-in players answered instead.`); show(own, words); }
     setBusy(false);
   };
+  // Asking for the roll is not a line for the players to answer: it puts the dice out, once.
+  const send = (e) => {
+    e.preventDefault();
+    if (roll && (said === ready || /\b(can|could|please)\b.*\broll\b|\broll\b.*\b(for|please)\b/i.test(said))) { if (roll.open) toast(`Wait for the dice. ${roll.who} is rolling.`); else askNow(); } else if (said.trim()) speak(said.trim()); else toast('Type what you would say to the players.');
+  };
   return html`<section class="block practice" aria-label="Practice"><h2>Practice</h2><p class="muted">Your real game is safe. Nothing here is kept.</p>${chat.length > 1 && html`<details><summary>What was said</summary><ul class="said">${chat.map((c, i) => html`<li key=${i}>${c.who === 'dm' ? `You: ${c.text}` : c.text}</li>`)}</ul></details>`}<p role="status">${busy ? 'The players are thinking.' : says}</p>${teach && fresh?.how && html`<p class="lesson"><strong>How to answer</strong> ${fresh.how}</p>`}
-    ${fresh?.ask && html`<button type="button" class="btn" onClick=${askNow}>Ask ${fresh.ask.who} to roll: ${fresh.ask.label}, ${fresh.ask.dc} or more</button>`}
-    ${!game.encounter && map && html`<form class="stack" onSubmit=${(e) => { e.preventDefault(); if (fresh?.ask && said === ready) askNow(); else if (said.trim()) speak(said.trim()); else toast('Type what you would say to the players.'); }}><label class="field"><span>What do you say to them?</span><textarea name="said" rows="5" maxlength="1500" value=${said} onInput=${(e) => setSaid(e.target.value)}></textarea></label><button type="submit" class="btn" disabled=${busy}>Say it</button></form>`}
+    ${!game.encounter && roll && !roll.open && html`<button type="button" class="btn" onClick=${askNow}>Ask ${roll.who} to roll: ${roll.label}, ${roll.dc} or more</button>`}
+    ${!game.encounter && map && html`<form class="stack" onSubmit=${send}><label class="field"><span>What do you say to them?</span><textarea name="said" rows="5" maxlength="1500" value=${said} onInput=${(e) => setSaid(e.target.value)}></textarea></label><button type="submit" class="btn" disabled=${busy || (roll?.open && said === ready)}>${roll?.open && said === ready ? 'Waiting for the dice' : 'Say it'}</button></form>`}
     <div class="row">${!game.encounter && html`<button type="button" class="btn" disabled=${busy} data-tip="One of them walks somewhere, or asks you something. Answer as you would on the night." onClick=${() => speak('')}>What do the players do?</button>`}<button type="button" class="btn" aria-pressed=${paused} onClick=${() => setPaused(!paused)}>${paused ? 'Let them carry on' : 'Pause the players'}</button><button type="button" class="btn" onClick=${() => setEnding(true)}>End practice</button></div>
     <details><summary>Who plays how</summary><div class="stack">${Object.values(game.heroes).map((h) => html`<label class="field" key=${h.id}><span>${h.name}</span><select name=${`style-${h.id}`} value=${game.practice.styles[h.id] ?? 'helpful'} onChange=${(e) => act('practiceStyle', { hero: h.id, style: e.target.value })}>${Object.entries(STYLES).map(([k, [n, about]]) => html`<option key=${k} value=${k}>${n}: ${about}</option>`)}</select></label>`)}</div></details>
     <${Brain} game=${game} />

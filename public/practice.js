@@ -1,6 +1,6 @@
 // The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
 import * as R from './rules.js';
-import { ANSWERS, coach, LINES, RESULTS, TOPICS } from './lessons.js';
+import { ANSWERS, coach, LINES, QUIET, RESULTS, TOPICS } from './lessons.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
@@ -72,36 +72,76 @@ export function nextMove(game, srd) {
 }
 
 const talkers = (game, map) => Object.values(map?.tokens ?? {}).filter((t) => t.heroId && game.heroes[t.heroId]?.hp > 0 && (game.practice.styles[t.heroId] ?? 'helpful') !== 'me');
+// chat is what was said so far, oldest first: { who: 'dm' or 'player', text }.
+const by = (chat, who) => (Array.isArray(chat) ? chat : []).filter((c) => c?.who === who && typeof c.text === 'string').map((c) => c.text);
+const flat = (text) => text.toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
+/** The player who has had the last two goes, so that somebody else gets the next one. */
+export const hogging = (chat) => { const [a, b] = by(chat, 'player').slice(-2).map((t) => t.split(':')[0]); return a && a === b ? a : null; };
+/** True when these words are nearly the same as something said already, by anyone. */
+export function parrots(says, chat) {
+  const words = (t) => new Set(flat(t).replace(/'s\b/g, ' is').split(' ').filter(Boolean)), mine = words(says);
+  const said = by(chat, 'player').map((t) => t.replace(/^[^:]*: /, '')).concat(by(chat, 'dm')).flatMap((t) => [t, ...t.split(/(?<=[.!?])\s+/)]);
+  return said.some((t) => { const theirs = words(t); return [...mine].filter((w) => theirs.has(w)).length / Math.max(mine.size, theirs.size, 1) >= 0.75; });
+}
+const unsaid = (lines, chat) => { const said = by(chat, 'player').map(flat), left = lines.filter(([text, , roll]) => !said.some((s) => s.includes(flat(text)) || (roll && s.includes(flat(roll.label))))); return left.length ? left : lines; };
+const goes = (game, here, chat) => { const skip = here.length > 1 && hogging(chat); return pick(here.filter((t) => game.heroes[t.heroId].name !== skip)); };
+/** The rolls that came with this map and nobody has tried yet, as things a player says. They are what moves this story on. */
+function tries(map, chat) {
+  const said = by(chat, 'player').map(flat), foes = Object.values(map.tokens).some((t) => !t.heroId && t.hp > 0);
+  return (map.scene?.rolls ?? []).filter((q) => !q.key.startsWith('save:') && !(q.when === 'after' && foes) && !said.some((s) => s.includes(flat(q.label))))
+    .map(({ key, label, dc, success, fail }) => [`I want to try something: ${label[0].toLowerCase()}${label.slice(1)}.`, 'This is one of the rolls that came with this map, so it moves the story on. You can find them all under Rolls to ask for.', { key, label, dc, success, fail }]);
+}
 const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, answer: ANSWERS[text], ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
 /** What a player says back to the Dungeon Master, without any AI: they pick up on a word they know, or say something in their own style. */
-export function reply(game, map, said, ready) {
+export function reply(game, map, said, ready, chat = []) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const h = game.heroes[pick(here).heroId], known = TOPICS.filter(([word]) => word.test(said)), out = line(h, pick(known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful']));
+  const h = game.heroes[goes(game, here, chat).heroId], known = TOPICS.filter(([word]) => word.test(said)), own = tries(map, chat);
+  const out = line(h, own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful'], chat)));
   return { ...out, how: ready ? out.how : `${coach(said)} ${out.how}` };
 }
-/** Words for the Dungeon Master to say next: the scene first, then an answer to the last player. last is what that player said, and since is the newest roll at the time. */
-export function suggest(game, map, last) {
-  if (last?.map !== map.id) return `${map.scene?.read ?? `You have come to ${map.name}. It is quiet, and you can smell smoke.`} What do you do?`;
-  if (!last.ask) return last.answer || 'You look around. It is dusty, and you can hear something dripping close by. What do you do?';
-  const { heroIds: [id], who, key, label } = last.ask, roll = game.rolls.slice(game.rolls.findIndex((r) => r.id === last.since) + 1).find((r) => r.kind === 'check' && r.who.heroId === id && r.outcome);
-  return roll ? (RESULTS[key] ?? RESULTS.other)[roll.outcome === 'success' ? 0 : 1].replaceAll('NAME', () => who) : `Good idea, ${who}. Can you roll for it? ${label}, please.`;
+/** The roll that the last player still owes, or null. open: the dice are out, and we are waiting for them. */
+export function owed(game, map, last) {
+  if (last?.map !== map?.id || !last?.ask || rolled(game, last)) return null;
+  const { heroIds: [id], key } = last.ask;
+  return { ...last.ask, open: game.requests.some((q) => q.key === key && q.heroIds.includes(id) && !q.results[id]) };
+}
+const rolled = (game, { ask, since }) => game.rolls.slice(game.rolls.findIndex((r) => r.id === since) + 1).find((r) => r.kind === 'check' && r.who.heroId === ask.heroIds[0] && r.outcome);
+/** Words for the Dungeon Master to say next: the scene first, then an answer to the last player. last is what that player said, and since is the newest roll at the time. Nothing is offered twice while there is something new to say. */
+export function suggest(game, map, last, chat = []) {
+  const names = Object.values(game.heroes).map((h) => h.name).filter(Boolean), nameless = (t) => flat(names.reduce((s, n) => s.replaceAll(n, 'NAME'), t));
+  const said = by(chat, 'dm').map(nameless), body = (t) => t.replace(/\s*[^.!?"”]*\?$/, ''), when = (t) => said.findLastIndex((s) => s.includes(nameless(body(t) || t))), fresh = (t) => t && when(t) < 0;
+  const ask = (t) => (/\?$/.test(t) ? t : `${t} What do you do?`), ideas = map.scene?.ideas ?? [], spare = [...ideas, ...QUIET, ...(map.scene?.goal ? [`Remember why you came here. ${map.scene.goal}`] : [])];
+  const onward = () => spare.find(fresh) ?? spare.reduce((a, b) => (when(b) < when(a) ? b : a));
+  if (last?.map !== map.id) { const read = map.scene?.read || `You have come to ${map.name}. It is quiet, and you can smell smoke.`; return ask(fresh(read) ? read : onward()); }
+  if (owed(game, map, last)) return `Good idea, ${last.ask.who}. Can you roll for it? ${last.ask.label}, please.`;
+  let words = last.answer, otherwise = '';
+  if (last.ask) {
+    const { who, key, success, fail } = last.ask, won = rolled(game, last).outcome === 'success', of = (pair) => pair?.[won ? 0 : 1].replaceAll('NAME', () => who);
+    words = [won ? success : fail, of(RESULTS[key]), of(RESULTS.other)].find(fresh);
+    otherwise = won ? `It works for ${who}.` : `It does not work for ${who} this time.`;
+  }
+  if (!fresh(words)) return ask(`${otherwise} ${onward()}`.trim());
+  // Every third time, something from this map's own story happens too, so that the talk goes somewhere.
+  const idea = said.length > 0 && said.length % 3 === 0 && ideas.find(fresh);
+  return ask(idea ? `${body(words)} ${idea}`.trim() : words);
 }
 /** Something a player might do between fights: explore, ask about a door, or say what comes to mind. how: a hint for answering. ask: a roll that fits. */
-export function playerIdea(game, map) {
+export function playerIdea(game, map, chat = []) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const me = pick(here), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = (l) => line(h, l);
+  const me = goes(game, here, chat), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = (l) => line(h, l);
   const clear = (i) => !map.fogOn || map.fog[i] === '1', far = R.walk(map, me), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) });
   const next = (i) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - 1); y <= Math.min(rows - 1, c.y + 1); y++) for (let x = Math.max(0, c.x - 1); x <= Math.min(cols - 1, c.x + 1); x++) out.push(y * cols + x); return out; };
   if (map.id === game.activeMap && Math.random() < 0.6) {
     const edge = (i) => next(i).some((j) => !clear(j)), door = (i) => next(i).some((j) => clear(j) && map.terrain[j] === 'D');
-    if (door(me.y * cols + me.x)) return talk(LINES.door[0]);
+    if (door(me.y * cols + me.x) && !by(chat, 'player').some((t) => t.includes(LINES.door[0][0]))) return talk(LINES.door[0]);
     const goals = far.flatMap((d, i) => (d > 0 && d < Infinity && clear(i) && (edge(i) || door(i)) ? [i] : [])).sort((a, b) => far[a] - far[b]);
     if (goals.length) {
       const back = R.walk(map, at(goals[0])), busy = taken(map, me), i = far.reduce((n, d, j) => (d <= 30 && !busy.has(j) && back[j] < back[n] ? j : n), me.y * cols + me.x), c = at(i);
-      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : 'I want to see what is over here.'), how: 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.' };
+      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : pick(['I want to see what is over here.', 'I go and look over there.', 'I creep a bit further.'])), how: 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.' };
     }
   }
-  return talk(pick(LINES[style]));
+  const own = tries(map, chat);
+  return talk(own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(LINES[style], chat)));
 }

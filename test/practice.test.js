@@ -6,7 +6,7 @@ import { monsters } from '../monsters.js';
 
 import { answer, question } from '../ai.js';
 import { ANSWERS, coach, LESSONS, LINES, RESULTS, TOPICS } from '../public/lessons.js';
-import { nextMove, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
+import { nextMove, owed, parrots, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -121,6 +121,51 @@ test('players react to the Dungeon Master, and the AI never sees secrets or gets
   t.do('endPractice');
   assert.deepEqual(t.s.ai, { url: 'http://localhost:11434', model: 'gemma4:e2b' }, 'the choice outlives the practice');
   assert.ok(!('ai' in viewFor(t.s, false)));
+});
+
+test('a practice does not go round in circles', () => {
+  for (const f of readdirSync(new URL('../adventures/', import.meta.url))) {
+    const t = table();
+    t.do('startPractice', { party: 'ready' });
+    t.do('importAdventure', { adventure: load(`../adventures/${f}`) });
+    const map = Object.values(t.s.maps).at(-1);
+    t.do('showMap', { map: map.id });
+    t.do('addHeroes', { map: map.id, ...map.start });
+    let last = null, chat = [];
+    const own = new Set(), spoke = [];
+    for (let i = 0; i < 12; i++) {
+      const view = () => [viewFor(t.s, true), t.s.maps[map.id]];
+      if (owed(...view(), last)) {
+        assert.equal(owed(...view(), last).open, false);
+        const { who, ...roll } = last.ask;
+        t.do('askRoll', roll);
+        assert.equal(owed(...view(), last).open, true, 'the dice are out, so nobody asks twice');
+        t.do('answer', { request: t.s.requests[0].id, hero: roll.heroIds[0], dice: [i % 2 ? 20 : 2] });
+        assert.equal(owed(...view(), last), null);
+      }
+      const words = suggest(...view(), last, chat);
+      assert.ok(words.endsWith('?') && !words.includes('NAME'), words);
+      assert.ok(!chat.some((c) => c.who === 'dm' && c.text === words), `${f} said twice: ${words}`);
+      for (const x of map.scene.ideas) if (words.includes(x)) own.add(x);
+      last = { ...reply(...view(), words, true, chat), map: map.id, since: t.s.rolls.at(-1)?.id };
+      spoke.push(last.says.split(':')[0]);
+      chat = [...chat, { who: 'dm', text: words }, { who: 'player', text: last.says }];
+    }
+    assert.equal(own.size, map.scene.ideas.length, 'the story of this map gets told');
+    assert.ok(!spoke.some((n, i) => n === spoke[i + 1] && n === spoke[i + 2]), 'everybody gets a go');
+  }
+});
+
+test('an AI player that repeats itself is noticed', () => {
+  const chat = [{ who: 'dm', text: 'It looks fine to Wren. There is a very small click. What do you do?' }, null, { who: 'player', text: 'Wren: I am going to get a better look at the giant’s feet.' }];
+  assert.ok(parrots('There’s a small click.', chat) && parrots("I am going to get a better look at the giant's feet.", chat));
+  assert.ok(!parrots('I follow the click with my lantern.', chat) && !parrots('I wave at the giant.', chat) && !parrots('Hi', []));
+  const t = table();
+  t.do('startPractice', { party: 'ready' });
+  const { map } = t.do('addMap', { name: 'Cave', cols: 12, rows: 12 });
+  t.do('addHeroes', { map });
+  const wren = { who: 'player', text: 'Wren: Hello.' };
+  assert.ok(!question(t.s, srd, { map, said: 'Hi', chat: [wren, wren] }).players.some((h) => h.name === 'Wren'));
 });
 
 test('the Dungeon Master always has something ready to say', () => {

@@ -2,7 +2,7 @@
 import * as R from './public/rules.js';
 import { coach } from './public/lessons.js';
 import { WORLDS } from './public/worlds.js';
-import { STYLES } from './public/practice.js';
+import { hogging, parrots, STYLES } from './public/practice.js';
 
 export const DEFAULT_URL = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const oops = (status, message) => Object.assign(new Error(message), { status });
@@ -29,7 +29,9 @@ const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().
 
 /** What the model is told. It knows only what the players know: never the notes, hidden pieces or anything under fog. */
 export function question(state, srd, { map: mapId, said, chat }) {
-  const map = state.maps[mapId], players = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && (state.practice.styles[t.heroId] ?? 'helpful') !== 'me').map((t) => state.heroes[t.heroId]).filter((h) => h?.hp > 0);
+  const map = state.maps[mapId], everyone = Object.values(map?.tokens ?? {}).filter((t) => t.heroId && (state.practice.styles[t.heroId] ?? 'helpful') !== 'me').map((t) => state.heroes[t.heroId]).filter((h) => h?.hp > 0);
+  // Two goes in a row is enough: then only the others are on offer.
+  const others = everyone.filter((h) => h.name !== hogging(chat)), players = others.length ? others : everyone;
   if (!players.length) throw oops(400, 'Put the heroes on this map first.');
   const seen = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && t.hp > 0 && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1')).map((t) => t.name);
   const rolls = [...rollsFor(srd).keys()], names = players.map((h) => h.name);
@@ -39,19 +41,20 @@ The heroes you play:
 ${players.map((h) => { const [n, about] = STYLES[state.practice.styles[h.id] ?? 'helpful']; return `- ${h.name}: ${srd.species[h.species].name} ${srd.classes[h.class].name}. ${n}: ${about}`; }).join('\n')}
 Place: ${map.name}. ${map.told ? text(map.scene?.read, 1500) : ''}
 Creatures they can see: ${seen.join(', ') || 'none'}.
-Rules for you:
+${map.scene?.goal ? `What they came to do: ${text(map.scene.goal, 300)}\n` : ''}Rules for you:
 - Pick the one hero who would react first. Do not always pick the same one.
 - "says" is what that player says, in one or two short sentences. React to what the Dungeon Master just said. Say what the hero tries, or ask a question.
+- Always do something new. Never repeat or reword a line from earlier, and never say the Dungeon Master's words back. If something has been tried or answered, move on: get closer to what they came to do.
 - Never decide what happens, never add things to the place, never describe results, and never speak as the Dungeon Master or a monster.
 - Keep it friendly and funny, fit for an 8-year-old. Use plain British English.
 - "tries" is what the hero does, in a few words, such as "listens at the door", or "only talks".
 - "roll" is the check for what the hero tries. Looking, listening, sneaking, climbing, forcing, picking a lock, calming, persuading and working something out all need one: for example, listening is Perception, looking for traps is Investigation, sneaking is Stealth, a lock is Sleight of Hand and calming an animal is Animal Handling. Use "none" only for plain talk, a question or something that cannot fail. "target" is 10 for easy, 15 for tricky or 20 for hard.
 - "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.
-- "answer" is what the Dungeon Master says back, in two short sentences. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
+- "answer" is what the Dungeon Master says back, in two short sentences. When there is a roll, "answer" is for a good roll, and "fail" is for a bad roll: the story still moves on, but with a new problem. With no roll, leave "fail" empty. Both must be about the thing the player tried. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
   const past = (Array.isArray(chat) ? chat : []).slice(-10).map((c) => ({ role: c?.who === 'dm' ? 'user' : 'assistant', content: text(c?.text, 400) })).filter((c) => c.content);
   return {
     players, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
-    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' }, answer: { type: 'string' } }, required: ['hero', 'says', 'tries', 'roll', 'target', 'tip', 'answer'] },
+    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' }, answer: { type: 'string' }, fail: { type: 'string' } }, required: ['hero', 'says', 'tries', 'roll', 'target', 'tip', 'answer', 'fail'] },
   };
 }
 
@@ -61,15 +64,19 @@ export function answer(content, players, srd) {
   try { a = JSON.parse(content); } catch { a = null; }
   const h = players.find((x) => x.name === a?.hero) ?? players[0], says = text(a?.says, 300), key = rollsFor(srd).get(a?.roll);
   if (!says) throw oops(502, 'The AI gave an answer that made no sense.');
-  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), answer: text(a.answer, 400), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
+  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), answer: text(a.answer, 400), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, success: text(a.answer, 400), fail: text(a.fail, 400), dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
 }
 
 export async function talk(state, srd, body) {
   if (!state.practice || !state.ai?.model) throw oops(400, 'Pick an AI model first.');
-  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 400 } };
+  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 500 } };
   // The first answer is slow, because the model has to load. Some models refuse the think setting.
-  const data = await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; });
-  const out = answer(data.message?.content, players, srd), said = text(body.said, 1500);
+  const go = async () => answer((await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; })).message?.content, players, srd);
+  const said = text(body.said, 1500), heard = [...(Array.isArray(body.chat) ? body.chat : []).slice(-10), { who: 'dm', text: said }], again = (a) => parrots(a.says.replace(/^[^:]*: /, ''), heard);
+  let out = await go();
+  // Small models get stuck on a line. They get one more try, and then the built-in players take over.
+  if (again(out)) { messages.push({ role: 'assistant', content: out.says }, { role: 'user', content: 'Somebody has said that already. Say something new: another hero tries a different thing.' }); out = await go(); }
+  if (again(out)) throw oops(502, 'The AI kept saying the same thing.');
   // Judging what the Dungeon Master said is left to fixed rules: small models miss plain mistakes.
   return { ...out, how: `${said && !body.ready ? `${coach(said)} ` : ''}${out.how}`.trim() };
 }

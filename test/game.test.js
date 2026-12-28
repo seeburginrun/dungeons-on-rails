@@ -6,7 +6,7 @@ import { act, newState, Refused, viewFor } from '../game.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
-import { momentsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
+import { momentsFor, playsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
@@ -1239,4 +1239,22 @@ test('players know their goal, when they reach it and where to go next', () => {
   assert.ok(Object.values(kid().map.tokens).some((x) => x.heroId === h));
   t.dm('startEncounter', { map: t.s.activeMap });
   assert.throws(() => t.dm('travel', { map: first }), /fight/);
+});
+
+test('the table acts out what happens', () => {
+  const { t, h, map, heroToken, goblin } = fight(), see = () => viewFor(t.s, false), acts = (fn) => { const was = see(); fn(); return playsFor(was, see()); }, kinds = (list) => list.map((p) => p.kind);
+  t.dm('updateMap', { map, fogAll: true });
+  const at = t.s.maps[map].tokens[heroToken];
+  const [walk] = acts(() => t.dm('moveToken', { token: heroToken, x: at.x + 2, y: at.y }));
+  assert.deepEqual([walk.kind, walk.on, walk.path.length], ['walk', heroToken, 3]);
+  const g = t.s.maps[map].tokens[goblin];
+  t.dm('moveToken', { token: heroToken, x: g.x - 1, y: g.y });
+  const swing = acts(() => t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [19] }));
+  assert.deepEqual([swing[0].kind, swing[0].how, swing[0].from, swing[0].to], ['strike', 'lunge', heroToken, goblin]);
+  const end = acts(() => t.kid('damage', { hero: h, roll: t.last().id, total: 99 }));
+  assert.deepEqual(kinds(end), ['hurt', 'fall']);
+  assert.ok(end[0].at < end[1].at);
+  assert.ok(kinds(acts(() => t.dm('hp', { hero: h, delta: -3 }))).includes('hurt'));
+  assert.equal(acts(() => t.dm('hp', { hero: h, delta: 2 }))[0].n, 2);
+  assert.deepEqual(acts(() => t.dm('updateMap', { map, told: true })), [], 'nothing happens for nothing');
 });

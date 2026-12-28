@@ -185,7 +185,7 @@ textarea { resize: vertical; }
 .outcome { font-size: var(--text-2xl); font-weight: 900; }
 .story { font-size: var(--text-lg); white-space: pre-line; }
 @keyframes land { from { transform: translateY(-12px) rotate(-1.5deg); } }
-@media (prefers-reduced-motion: reduce) { .result { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .result { animation: none; } }
 .roll { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); display: grid; gap: var(--space-xs); }
 .roll-top { display: flex; gap: var(--space-sm); align-items: center; }
 .roll-words { flex: 1; min-width: 0; }
@@ -240,7 +240,7 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .way-arrow circle { fill: var(--gilt); stroke: var(--map-ink); stroke-width: 3; }
 .way-arrow path { fill: none; stroke: var(--map-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes beckon-flag { 50% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .way-out svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .way-out svg { animation: none; } }
 .map-tools { position: absolute; z-index: var(--z-dropdown); right: var(--space-sm); bottom: var(--space-md); display: flex; gap: var(--space-xs); }
 
 /* Things on the map, and letters */
@@ -315,7 +315,22 @@ dialog.tour.is-plain { background: var(--color-scrim); }
 .table-map .is-far { transform: rotate(180deg); }
 .table-map .empty { flex: 1; }
 .table-map .btn { color: var(--color-ink); }
-.table-sound { position: absolute; z-index: var(--z-dropdown); left: max(var(--space-sm), env(safe-area-inset-left)); bottom: var(--space-md); }
+.table-tools { position: absolute; z-index: var(--z-dropdown); left: max(var(--space-sm), env(safe-area-inset-left)); bottom: var(--space-md); display: flex; flex-wrap: wrap; gap: var(--space-xs); max-width: 55%; }
+
+/* Pieces acting out what happens. Each type of damage has its colour. */
+.fx { position: absolute; inset: 0; pointer-events: none; --fx: var(--gilt); }
+.fx > * { position: absolute; left: 0; top: 0; }
+.fx-word { margin: -14px 0 0 -60px; width: 120px; text-align: center; font: 900 26px/1.1 var(--font-body); color: var(--hero-red); -webkit-text-stroke: 5px var(--map-ink); paint-order: stroke fill; }
+.fx-word.is-crit { font-size: 38px; color: var(--hero-yellow); }
+.fx-word.is-heal { color: var(--hero-green); }
+.fx-word.is-miss { color: var(--color-paper); }
+[data-theme="dark"] .fx-word.is-miss { color: var(--color-ink); }
+.fx-ring { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 6px solid var(--fx); background: radial-gradient(var(--fx), transparent 70%); }
+.fx-bolt { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(var(--hero-yellow) 20%, var(--fx) 60%); box-shadow: 0 0 14px 6px var(--fx), -16px 0 12px -2px var(--fx); }
+.fx-dart { width: 26px; height: 5px; margin: -3px 0 0 -13px; border-radius: 3px; background: var(--map-ink); box-shadow: 0 0 0 1.5px var(--gilt); }
+.fx--Fire { --fx: var(--hero-orange); } .fx--Cold, .fx--Force { --fx: var(--hero-blue); } .fx--Lightning, .fx--Radiant, .fx--cast { --fx: var(--hero-yellow); } .fx--Acid, .fx--Poison, .fx--heal { --fx: var(--hero-green); } .fx--Necrotic, .fx--Psychic { --fx: var(--hero-plum); } .fx--Thunder { --fx: var(--hero-teal); } .fx--Slashing, .fx--Piercing, .fx--Bludgeoning { --fx: var(--hero-red); }
+[data-motion="on"] .token.is-turn .face { animation: on-turn 1.6s ease-in-out infinite; }
+@keyframes on-turn { 50% { scale: 1.09; } }
 input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--color-accent-2); }
 
 /* Help through a turn */
@@ -379,12 +394,12 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 @keyframes sway { from { transform: rotate(calc(var(--sway) * -1)); } to { transform: rotate(var(--sway)); } }
 @keyframes string { from { transform: rotate(var(--sway)); } to { transform: rotate(calc(var(--sway) * -1)); } }
 @media (prefers-reduced-motion: reduce) {
-  .party-card, .popper i, .balloon { animation: none; }
-  .popper { display: none; }
+  :root:not([data-motion="on"]) :is(.party-card, .popper i, .balloon) { animation: none; }
+  :root:not([data-motion="on"]) .popper { display: none; }
   /* Nothing flies across the screen. The balloons stay where they are and only sway a little. */
-  .balloon { top: 6%; --swing: 2600ms !important; --sway: 5deg !important; }
-  .balloon:nth-child(even) { --sway: -5deg !important; }
-  .balloon--more { display: none; }
+  :root:not([data-motion="on"]) .balloon { top: 6%; --swing: 2600ms !important; --sway: 5deg !important; }
+  :root:not([data-motion="on"]) .balloon:nth-child(even) { --sway: -5deg !important; }
+  :root:not([data-motion="on"]) .balloon--more { display: none; }
 }
 
 /* Walking: the way there, one number for each step, and how many are left */
@@ -448,8 +463,8 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .ending-heroes strong { font-size: var(--text-lg); }
 .ending-next { font-size: var(--text-xl); max-width: 36rem; }
 .trail .btn { justify-self: start; }
-@media (prefers-reduced-motion: reduce) { .moment { animation: none; } }
-@media (prefers-reduced-motion: reduce) and (max-width: 40rem) { .ending .balloon { display: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) .moment { animation: none; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 40rem) { :root:not([data-motion="on"]) .ending .balloon { display: none; } }
 
 /* What is left of a turn, and how far along the story is. */
 .steps > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); }

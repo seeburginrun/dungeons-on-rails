@@ -1,5 +1,6 @@
 // The fog of war: a soft bank of cloud that drifts, thins out when squares are cleared and rolls back in when they are covered.
 import { html, useLayoutEffect, useRef } from './vendor/preact-htm.js';
+import { still } from './motion.js';
 
 const R = 12, M = 4, FADE = 800, DRIFT = 66; // Pixels per square in the fog and in its outline, then milliseconds: to clear a square, and between frames.
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -33,11 +34,11 @@ export function Fog({ map, dm, wet, layer, nudge }) {
   latest.current = { map, wet, layer };
   useLayoutEffect(() => {
     const { cols, rows } = map, g = canvas.current.getContext('2d'), outline = sheet((cols + 2) * M, (rows + 2) * M), o = outline.getContext('2d');
-    const still = matchMedia('(prefers-reduced-motion: reduce)'), level = new Float32Array(cols * rows), base = css('--map-fog');
+    const level = new Float32Array(cols * rows), base = css('--map-fog');
     let frame = 0, last = 0, first = true;
 
     const paint = (now) => {
-      const { map: m, wet: w, layer: l } = latest.current, step = first || still.matches ? 1 : (now - last) / FADE;
+      const { map: m, wet: w, layer: l } = latest.current, step = first || still() ? 1 : (now - last) / FADE;
       let changed = first, fading = false, any = false;
       for (let i = 0; i < level.length; i++) {
         const goal = m.fogOn && (l === 'fog' && w.current.has(i) ? w.current.get(i) : m.fog[i]) !== '1' ? 1 : 0;
@@ -59,7 +60,7 @@ export function Fog({ map, dm, wet, layer, nudge }) {
           o.fillRect(x - 1, y - 1, M + 2, M + 2);
         }
       }
-      const W = cols * R, H = rows * R, t = still.matches ? 0 : now / 1000;
+      const W = cols * R, H = rows * R, t = still() ? 0 : now / 1000;
       g.globalCompositeOperation = 'source-over';
       g.clearRect(0, 0, W, H);
       if (any) {
@@ -88,14 +89,15 @@ export function Fog({ map, dm, wet, layer, nudge }) {
     let busy = {};
     const after = (state) => {
       busy = state;
-      if (still.matches || !state.any) { cancelAnimationFrame(frame); frame = 0; } else frame ||= requestAnimationFrame(run);
+      if (still() || !state.any) { cancelAnimationFrame(frame); frame = 0; } else frame ||= requestAnimationFrame(run);
     };
     // Nothing was moving, so the fade starts now and not from the last time the fog was drawn.
     nudge.current = () => { const now = performance.now(); if (!frame) last = now - 16; after(paint(Math.max(now, last))); };
     const flip = () => nudge.current?.();
     nudge.current();
-    still.addEventListener('change', flip);
-    return () => { cancelAnimationFrame(frame); still.removeEventListener('change', flip); nudge.current = null; };
+    const device = matchMedia('(prefers-reduced-motion: reduce)');
+    device.addEventListener('change', flip);
+    return () => { cancelAnimationFrame(frame); device.removeEventListener('change', flip); nudge.current = null; };
   }, []);
   return html`<canvas class=${`fog ${dm ? 'fog--dm' : ''}`} ref=${canvas} width=${map.cols * R} height=${map.rows * R}></canvas>`;
 }

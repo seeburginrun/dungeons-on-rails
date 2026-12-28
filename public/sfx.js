@@ -1,6 +1,6 @@
 // Sound effects, made live in the browser like the music. `soundsFor` decides what to play by comparing the game before and after a change, and `momentsFor` finds the big moments the same way.
 import { band, effectsBus } from './music.js';
-import { fightWon, storyWords } from './rules.js';
+import { feet, fightWon, storyWords, wayTo } from './rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), times = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 /** How long the dice tumble on screen, in seconds. What a roll did must not be heard before the dice land. */
@@ -135,10 +135,10 @@ export function momentsFor(before, after) {
   // A screen that was asleep does not replay old news.
   if (rolls.length > 3) return [];
   const wait = (r) => (r && !r.manual && r.dice?.length ? TUMBLE : 0), hero = (r) => ({ ...after.heroes[r.who.heroId], ...r.who }), won = after.encounter?.won && !before.encounter?.won;
-  for (const r of rolls) if (r.kept === 20 && after.heroes[r.who.heroId]) out.push({ title: 'Natural 20!', text: `${r.who.name}: ${r.label}`, who: hero(r), wait: wait(r) });
+  for (const r of rolls) if (r.kept === 20 && after.heroes[r.who.heroId]) out.push({ title: 'Natural 20!', text: `${r.who.name}: ${r.label}`, who: hero(r), acted: true, wait: wait(r) });
   if (won) {
     const blow = rolls.findLast((r) => r.kind === 'damage' && after.heroes[r.who.heroId]);
-    out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
+    out.push(blow ? { title: `${blow.who.name} wins the fight!`, text: `The last blow: ${blow.label}.`, who: hero(blow), acted: true, wait: wait(blow) + 0.4 } : { title: 'The fight is won!', text: 'Well played, everyone.', wait: 0 });
   }
   if (after.story?.done && !before.story?.done && before.map?.id === after.map?.id) out.push({ story: true, party: true, title: after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of} is finished!` : 'This place is finished!', text: storyWords(after.story, null, after.kidsMove), wait: 0 });
   // Like the title page of a chapter.
@@ -147,6 +147,55 @@ export function momentsFor(before, after) {
     const fresh = Object.values(after.map.tokens).filter((t) => !t.heroId && t.status !== 'Down' && !before.map.tokens[t.id]), names = [...new Set(fresh.map((t) => plain(t.name)))];
     if (names.length) out.push({ title: names.length > 2 ? `${fresh.length} monsters!` : `${names.map((n) => { const many = fresh.filter((t) => plain(t.name) === n).length; return many > 1 ? `${n} x ${many}` : n; }).join(' and ')}!`, text: 'What do you do?', who: fresh[0], wait: 0 });
   }
+  return out;
+}
+
+/** What to act out: [{ kind, at (seconds), ... }]. Pieces are named by their token. Both games are what the players may see. */
+export function playsFor(before, after) {
+  const a = before?.map, b = after.map;
+  if (!a || !b || a.id !== b.id || before.name !== after.name || before.world !== after.world) return [];
+  const known = new Map(before.rolls.map((r) => [r.id, r])), fresh = after.rolls.filter((r) => !known.has(r.id)), out = [];
+  // A screen that was asleep does not replay old news.
+  if (fresh.length > 3) return [];
+  const all = Object.values(b.tokens), of = (who) => (who.heroId ? all.find((t) => t.heroId === who.heroId) : b.tokens[who.tokenId]), wait = (r) => (!r.manual && r.dice?.length ? TUMBLE : 0);
+  let hit = 0, type = null;
+  const strike = (r, at) => {
+    const from = of(r.who), to = b.tokens[r.target?.tokenId];
+    if (!from || !to || from === to) return;
+    const far = feet(from, to) > 10, sound = swingSound(r), how = sound === 'cast' ? 'bolt' : far || sound === 'zap' || sound === 'shot' ? 'dart' : 'lunge';
+    out.push({ kind: 'strike', from: from.id, to: to.id, how, type: r.damageType ?? r.type, at });
+    hit = Math.max(hit, at + 0.3);
+  };
+  for (const r of fresh) {
+    const at = wait(r);
+    if (r.kind === 'attack') { strike(r, at); if (r.outcome === 'miss' && b.tokens[r.target?.tokenId]) out.push({ kind: 'miss', on: r.target.tokenId, at: at + 0.3 }); }
+    if (r.kind === 'cast' && of(r.who)) out.push({ kind: 'glow', on: of(r.who).id, at: 0 });
+    if (r.kind === 'damage' && r.save) strike(r, at);
+    if (r.kind === 'heal') hit = Math.max(hit, at);
+  }
+  // Damage lands when it is taken off, which can be later than the roll.
+  for (const r of after.rolls) for (const id of r.applied ?? []) {
+    if (known.get(r.id)?.applied?.includes(id) || !b.tokens[id]) continue;
+    const at = Math.max(hit, known.has(r.id) ? 0 : wait(r));
+    type = r.type;
+    hit = at;
+    if (!b.tokens[id].heroId) out.push({ kind: 'hurt', on: id, n: r.took ?? r.total, type: r.type, crit: !!r.crit, at });
+  }
+  for (const t of all) {
+    const was = a.tokens[t.id], h = after.heroes[t.heroId], old = before.heroes[t.heroId];
+    if (!was) { out.push({ kind: 'arrive', on: t.id, at: 0 }); continue; }
+    if (h && old && h.level === old.level) {
+      const n = h.hp + h.tempHp - old.hp - old.tempHp;
+      if (n < 0) out.push({ kind: 'hurt', on: t.id, n: -n, type, at: hit });
+      if (h.hp > old.hp) out.push({ kind: 'heal', on: t.id, n: h.hp - old.hp, at: hit });
+    }
+    if (h && old ? h.hp <= 0 && old.hp > 0 : isDown(t) && !isDown(was)) out.push({ kind: 'fall', on: t.id, at: hit + 0.25 });
+    if (t.x !== was.x || t.y !== was.y) {
+      const steps = wayTo(b, was, t).reverse();
+      out.push({ kind: 'walk', on: t.id, path: [was, ...steps, t].map(({ x, y }) => ({ x, y })), at: 0 });
+    }
+  }
+  if (after.encounter?.won && !before.encounter?.won) for (const t of all) if (t.heroId && after.heroes[t.heroId]?.hp > 0) out.push({ kind: 'cheer', on: t.id, at: hit + 0.7 });
   return out;
 }
 

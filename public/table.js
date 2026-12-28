@@ -1,17 +1,28 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
 import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, connect, knockOn, LevelUp, loadSrd, StoryLine, useGame, useMusic, useSounds } from './ui.js';
+import { act, connect, knockOn, LevelUp, loadSrd, StoryLine, toast, useGame, useMusic, useSounds } from './ui.js';
 import * as R from './rules.js';
 import { Tray } from './turn.js';
 import { MapView } from './map.js';
 import { Ending, Moments, TableRoll } from './moments.js';
+import { Stage } from './stage.js';
 import { OpenThing } from './things.js';
 
 // Browsers only allow this over HTTPS. Without it, the tablet's own Auto-Lock setting decides.
 const stayAwake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
 
+// The table is a show for everybody, so its pieces move unless somebody turns that off here.
+const page = document.documentElement;
+page.dataset.motion = localStorage.getItem('dor.motion') ?? 'on';
+/** Whether the page fills the screen. An iPhone cannot do it, and there the button stays away. */
+const big = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement), canBig = !!(page.requestFullscreen ?? page.webkitRequestFullscreen) && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled);
+const grow = async () => {
+  try { await (big() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (page.requestFullscreen ?? page.webkitRequestFullscreen).call(page)); } catch { toast('This browser would not open the full screen. Try Add to Home Screen instead.'); }
+};
+
 function App({ srd }) {
-  const { game, online } = useGame(), [sound, setSound] = useState(() => localStorage.getItem('dor.sound') === 'on'), [thing, setThing] = useState(null);
+  const { game, online } = useGame(), [sound, setSound] = useState(() => localStorage.getItem('dor.sound') === 'on'), [thing, setThing] = useState(null), [motion, setMotion] = useState(page.dataset.motion === 'on'), [full, setFull] = useState(big);
+  useEffect(() => { const look = () => setFull(big()), names = ['fullscreenchange', 'webkitfullscreenchange']; names.forEach((n) => document.addEventListener(n, look)); return () => names.forEach((n) => document.removeEventListener(n, look)); }, []);
   useMusic(game?.music.mood ?? null, sound);
   useSounds(srd, sound);
   useEffect(() => { stayAwake(); document.addEventListener('visibilitychange', stayAwake); }, []);
@@ -26,9 +37,10 @@ function App({ srd }) {
   // Whoever stands nearest is the one who looks inside.
   const closest = (to) => Object.values(map.tokens).filter((t) => t.heroId && game.heroes[t.heroId].hp > 0).sort((a, b) => R.feet(a, to) - R.feet(b, to))[0], seen = map?.props?.[thing], nearest = seen && closest(seen);
   const flip = () => { localStorage.setItem('dor.sound', sound ? 'off' : 'on'); setSound(!sound); };
+  const flipMotion = () => { page.dataset.motion = motion ? 'off' : 'on'; localStorage.setItem('dor.motion', page.dataset.motion); setMotion(!motion); };
   // The strip on the far side is upside down, for whoever sits there.
   return html`<main class="table-map">${!online && html`<p class="offline" role="alert">Lost the game. Trying to get back in.</p>`}<h1 class="visually-hidden">Table map</h1>${strip(true)}${!e && html`<${StoryLine} story=${game.story} walk=${game.kidsMove} />`}
-    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Sound on' : 'Sound off'}</button>${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} exit=${!e && game.story?.exit && { ...game.story.exit, name: game.story.next }} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.heroes[t.heroId].hp > 0 && game.kidsMove && (!e?.started || e.turn === t.id)} focus=${R.frame(map, [...Object.values(map.tokens).filter((t) => t.status !== 'Down' && (e || t.heroId)), ...(game.story?.done && game.story.exit ? [game.story.exit] : [])], e ? 2 : 6)} walker=${game.kidsMove && now?.heroId && game.heroes[now.heroId].hp > 0 ? now : null} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') { const who = closest({ x: cell % map.cols, y: Math.floor(cell / map.cols) }); if (who) knockOn(game.heroes[who.heroId], cell); } }} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${now?.heroId && game.heroes[now.heroId].hp > 0 && html`<${Tray} t=${R.turnLeft(e, map, now, R.reachNow(game.heroes[now.heroId], srd, e), R.heroHits(game.heroes[now.heroId], srd))} plain />`}${strip(false)}${seen && nearest && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${game.heroes[nearest.heroId]} me=${nearest} onClose=${() => setThing(null)} />`}<${TableRoll} game=${game} /><${Moments} game=${game} /><${LevelUp} game=${game} /><${Ending} game=${game} /></main>`;
+    <div class="map-spot"><div class="table-tools"><button type="button" class="btn" onClick=${flip}>${sound ? 'Turn sound off' : 'Turn sound on'}</button><button type="button" class="btn" onClick=${flipMotion}>${motion ? 'Stop the moving' : 'Make it move'}</button>${canBig && html`<button type="button" class="btn" onClick=${grow}>${full ? 'Leave full screen' : 'Full screen'}</button>`}</div>${map ? html`<${MapView} key=${`${game.world} ${motion}`} map=${map} heroes=${game.heroes} exit=${!e && game.story?.exit && { ...game.story.exit, name: game.story.next }} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.heroes[t.heroId].hp > 0 && game.kidsMove && (!e?.started || e.turn === t.id)} focus=${R.frame(map, [...Object.values(map.tokens).filter((t) => t.status !== 'Down' && (e || t.heroId)), ...(game.story?.done && game.story.exit ? [game.story.exit] : [])], e ? 2 : 6)} walker=${game.kidsMove && now?.heroId && game.heroes[now.heroId].hp > 0 ? now : null} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') { const who = closest({ x: cell % map.cols, y: Math.floor(cell / map.cols) }); if (who) knockOn(game.heroes[who.heroId], cell); } }} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}<${Stage} game=${game} on=${motion} /></div>${now?.heroId && game.heroes[now.heroId].hp > 0 && html`<${Tray} t=${R.turnLeft(e, map, now, R.reachNow(game.heroes[now.heroId], srd, e), R.heroHits(game.heroes[now.heroId], srd))} plain />`}${strip(false)}${seen && nearest && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${game.heroes[nearest.heroId]} me=${nearest} onClose=${() => setThing(null)} />`}<${TableRoll} game=${game} /><${Moments} game=${game} on=${motion} /><${LevelUp} game=${game} /><${Ending} game=${game} /></main>`;
 }
 
 const root = document.getElementById('app');

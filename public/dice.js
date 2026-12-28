@@ -1,5 +1,6 @@
 // Rolling dice, drawn as real solid shapes: d4, d6, d8, d10, d12 and d20. They always land on the numbers the game already rolled.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import { still } from './motion.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const sub = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const n = Math.hypot(...a); return a.map((v) => v / n); }, mean = (list) => [0, 1, 2].map((i) => list.reduce((n, p) => n + p[i], 0) / list.length);
@@ -81,7 +82,7 @@ function Dice({ dice, onLand }) {
     let frame, done = false;
     const land = () => { if (done) return; done = true; cancelAnimationFrame(frame); draw(1); onLand(); }, began = performance.now();
     stop.current = land;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { land(); return; }
+    if (still()) { land(); return; }
     const step = (now) => { const t = (now - began) / TIME; if (t >= 1) return land(); draw(Math.max(0, t)); frame = requestAnimationFrame(step); };
     frame = requestAnimationFrame(step);
     // A screen that is not showing gets no frames, but the roll must still finish.

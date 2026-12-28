@@ -6,7 +6,7 @@ import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, painted, partOf, usePainted } from './ground.js';
 
-const CELL = 48;
+export const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
 
@@ -302,7 +302,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       setTimeout(() => { for (const c of cells) wet.current.delete(c); if (canvas.current) redrawLatest.current(); }, 200);
     } else if (!g.moved) { if (!cancelled && g.kind !== 'pinch' && !g.token && walker && g.from) stroll({ x: Math.floor(g.from.x), y: Math.floor(g.from.y) }); if (!cancelled && g.kind !== 'pinch') onPick?.(g.token ?? null, g.from && Math.floor(g.from.y) * map.cols + Math.floor(g.from.x)); } else if (g.kind === 'token') {
       if (cancelled || (g.to.x === g.token.x && g.to.y === g.token.y)) setDrag(null);
-      else settle(g.token, g.to.x, g.to.y);
+      else { port.current.dataset.dropped = g.token.id; settle(g.token, g.to.x, g.to.y); }
     }
   };
   const redrawLatest = useRef(redraw);
@@ -342,6 +342,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
           <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : ''}`}</span></button>`;
       })}
+      <div class="fx" aria-hidden="true" style=${{ zIndex: map.rows + 2 }}></div>
     </div>
     ${exit && html`<div class="way-arrow" ref=${arrow} hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" /><path d="M13 24h20M25 15l9 9-9 9" /></svg><span class="token-name">${exit.name ? 'This way' : 'Goal'}</span></div>`}
     <div class="map-tools"><button type="button" class="btn" aria-label="Zoom in" onClick=${() => zoom(1.3)}>+</button><button type="button" class="btn" aria-label="Zoom out" onClick=${() => zoom(1 / 1.3)}>−</button><button type="button" class="btn" data-tip=${focus ? 'Everything you have seen. Press again to go back to the action.' : 'Show the whole map.'} onClick=${() => { const all = !!focus && !view.current.touched; fit(all); view.current.touched = all; }}>${focus ? 'See it all' : 'Fit'}</button></div>

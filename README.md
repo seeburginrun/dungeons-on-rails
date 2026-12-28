@@ -172,7 +172,9 @@ In a fight, the turn order runs along the top of the map. Press a name to see th
 
 To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move.
 
-In Safari, use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
+The pieces act out what happens: they walk, lunge, throw, cast, dodge, fall over and cheer, with the damage in large numbers. This works even on a device set to show less motion. To turn it off, press **Stop the moving**. **Full screen** hides the browser's bars. An iPhone does not have it.
+
+In Safari, you can also use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
 
 ## Telling the story
 
@@ -189,7 +191,7 @@ In Safari, use **Share** > **Add to Home Screen** to open it without the browser
 
 Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.
 
-It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Sound off** on that tablet to turn it on, then clear **Play on this screen** in the **Music** box.
+It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Turn sound on** on that tablet, then clear **Play on this screen** in the **Music** box.
 
 Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Dungeon Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet at the bottom of its **Hero** page.
 

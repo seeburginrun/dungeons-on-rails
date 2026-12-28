@@ -15,7 +15,7 @@ import * as G from '../public/grow.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
-import { attackFrom, itemsFrom, monsterFrom } from '../open5e.js';
+import { attackFrom, itemsFrom, monsterFrom, spellFrom } from '../open5e.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -1524,4 +1524,31 @@ test('every spell has a picture, and magic items share the ones that look alike'
   const ids = (d) => readdirSync(new URL(`../art/${d}`, import.meta.url)).map((f) => f.replace(/\.\w+$/, '')), items = ids('items').filter((k) => !/^(space|cyber|epic)-/.test(k)), pic = (name) => R.itemPicture(name, items);
   assert.deepEqual(Object.keys(srd.spells).filter((k) => !ids('spells').includes(k)), []);
   assert.deepEqual(['Periapt of Health', 'Slippers of Spider Climbing', 'Wand of Fear', 'Healing Potion', 'Quarterstaff', 'Rope'].map(pic), ['amulet', 'boots', 'wand', 'healing-potion', 'quarterstaff', 'rope']);
+});
+
+test('Open5e spells can be learned and cast, and stay on the sheet when their book goes', () => {
+  const raw = { key: 'deepmx_cold-snap', name: 'Cold Snap', level: 1, classes: [{ key: 'srd_wizard' }, { key: 'x_artificer' }], casting_time: 'action', range_text: 'Self (15-foot cone)', duration: '1 minute', concentration: true, attack_roll: false, saving_throw_ability: 'dexterity', damage_roll: '2d8 + 1d4', damage_types: [{ key: 'cold' }], school: { key: 'evocation' },
+    desc: 'Deep Magic: clockwork **Brr.** Each creature takes 2d8 _cold_ damage, or half as much on a success.\n| A | B |\n|---|---|\n<h3>Cold</h3><b>Snap</b>', higher_level: 'More.\n> _Why we changed it._' };
+  const s = spellFrom(raw, 'deepmx');
+  assert.deepEqual(s, { name: 'Cold Snap', level: 1, classes: ['wizard'], time: 'Action', range: 'Self (15-foot cone)', duration: 'up to 1 minute', conc: true, attack: false, dice: '2d8+1d4', type: 'Cold', save: 'dex', half: true, text: 'Brr. Each creature takes 2d8 cold damage, or half as much on a success.\nA, B\nCold\nSnap\nMore.', from: 'Deep Magic Extended', like: 'cone-of-cold', reach: 15 });
+  assert.equal(R.spellReach(s), 15);
+  assert.equal(spellFrom({ ...raw, classes: [] }, 'deepmx'), null);
+  assert.equal(spellFrom({ ...raw, level: 0 }, 'deepmx').dice, '2d8');
+  assert.deepEqual([spellFrom({ ...raw, damage_roll: '77' }, 'deepmx').dice, spellFrom({ ...raw, damage_roll: 'd', damage_types: [] }, 'deepmx').type], [null, null]);
+  // On the shelf, and off it again.
+  const KEY = 'deepmx-cold-snap', more = { ...srd, spells: { ...srd.spells, [KEY]: s } };
+  let state = newState();
+  const run = (rules, type, a) => { const out = act(state, { type, ...a }, { dm: true, srd: rules, monsters }); state = JSON.parse(JSON.stringify(out.state)); return out.result; };
+  const { hero: id } = run(more, 'createHero', hero({ class: 'wizard', skills: ['arcana', 'insight'], spells: ['fire-bolt', KEY] }));
+  assert.ok(R.attacks(state.heroes[id], more).some((a) => a.id === KEY && a.save === 'dex' && a.half));
+  run(more, 'attack', { hero: id, attack: KEY });
+  assert.equal(R.attacks(state.heroes[id], srd).some((a) => a.id === KEY), false);
+  run(srd, 'updateHero', { hero: id, patch: { spells: [...state.heroes[id].spells, 'light'] } });
+  assert.deepEqual(state.heroes[id].spells, ['fire-bolt', KEY, 'light']);
+  assert.throws(() => run(srd, 'castSpell', { hero: id, spell: KEY }), Refused);
+  assert.throws(() => run(srd, 'updateHero', { hero: id, patch: { spells: ['nope'] } }), Refused);
+  assert.throws(() => run(srd, 'bringHero', { file: { format: 'dor-hero', hero: state.heroes[id] } }), /extra book/);
+  // The easy picks at a new level stay with the spells everyone has.
+  state.heroes[id].rise = true;
+  assert.ok(!Object.values(G.readyPicks(state.heroes[id], more)).flat().includes(KEY));
 });

@@ -208,7 +208,8 @@ function heroFields(h, srd) {
     name, player: (v) => str(v, 40), colour: (v) => oneOf(v, R.COLOURS, 'colour'), portrait: file, notes: (v) => str(v, 5000, 'note'), ...Object.fromEntries(Object.keys(R.HEART).map((k) => [k, (v) => str(v, 80)])),
     gear: gearList, gold: (v) => int(v, 0, 999999, 'gold'), tempHp: (v) => int(v, 0, 500),
     weapons: (v) => ids(v, srd.weapons, 20, 'weapon'), armor: (v) => (v === null ? null : (own(srd.armors, v, 'armour'), v)), shield: (v) => !!v,
-    spells: (v) => ids(v, srd.spells, 60, 'spell'),
+    // A spell from a book that was taken off the shelf stays on the sheet, out of sight, until the book comes back.
+    spells: (v) => ids(v, { ...Object.fromEntries((h.spells ?? []).map((k) => [k, true])), ...srd.spells }, 60, 'spell'),
     slotsUsed: (v) => (Array.isArray(v) && v.length === 9 ? v.map((n, i) => int(n, 0, R.slots(h, srd)[i])) : refuse('Those spell slots do not add up.')),
   };
   const dmFields = {
@@ -250,6 +251,7 @@ const everyone = {
     own(srd.classes, f.class, 'class'); own(srd.backgrounds, f.background, 'background');
     const kinds = Object.keys(own(srd.species, f.species, 'species').kinds);
     const h = { id: id(), species: f.species, kind: kinds.length ? oneOf(f.kind, kinds, 'kind') : null, class: f.class, background: f.background, hp: 1, tempHp: 0, hpBonus: 0, acBonus: 0, slotsUsed: Array(9).fill(0), conditions: [], notes: '', player: '', play: 'adult', portrait: file(a.portrait ?? null), styles: ids(f.styles ?? [], G.STYLES, 10, 'fighting style') };
+    if (Array.isArray(f.spells) && f.spells.some((k) => /^(spells-that-dont-suck|deepmx)-/.test(k) && !Object.hasOwn(srd.spells, k))) refuse('This hero knows spells from an extra book. Add it under More from Open5e, on the Monsters tab, then try again.');
     const check = Object.assign({}, ...heroFields(h, srd));
     for (const k of ['name', 'level', 'abilities', 'skills', 'expertise', 'colour', 'gear', 'gold', 'weapons', 'armor', 'shield', 'spells']) h[k] = check[k](f[k]);
     for (const k of ['player', 'play', 'notes', 'acBonus', 'hpBonus', ...Object.keys(R.HEART)]) if (f[k] != null) h[k] = check[k](f[k]);

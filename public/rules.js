@@ -124,7 +124,7 @@ export function attacks(h, srd) {
       const [n, sides] = dice.split('d').map(Number);
       dice = `${n * (h.level < 5 ? 1 : h.level < 11 ? 2 : h.level < 17 ? 3 : 4)}d${sides}`;
     }
-    out.push({ id, name: s.name, by: spellAbility(h, srd), spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && /\bhalf\b/i.test(s.text) }) });
+    out.push({ id, name: s.name, by: spellAbility(h, srd), spell: true, ...(s.level > 0 && { slot: slotFor(h, srd, s.level) }), dice, type: s.type, ...(s.attack ? { bonus: spellAttack(h, srd) } : { save: s.save, dc: spellDc(h, srd), half: s.level > 0 && (s.half ?? /\bhalf\b/i.test(s.text)) }) });
   }
   return out;
 }
@@ -196,7 +196,8 @@ export function missText(r) {
   return `You needed ${need}. ${close ? 'So close!' : r.kind === 'attack' ? MISSES[r.kept % MISSES.length] : 'It was a hard one.'}`;
 }
 /** How far a spell gets, in feet. Many that say Self still throw something, or fill a cone from the caster. */
-export function spellReach({ range, attack, text = '' }) {
+export function spellReach({ range, attack, text = '', reach }) {
+  if (reach) return reach;
   const plain = /^(\d+) feet/.exec(range), own = !plain && /^self/i.test(range) && (attack ? /ranged spell attack/i.test(text) && /within (\d+) feet/i.exec(text) : /(\d+)-foot(?:-long| Cone| Cube| Emanation)/i.exec(text));
   return Number((plain || own)?.[1] ?? 5);
 }

@@ -1,6 +1,6 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
 import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, connect, Face, Ideas, knockOn, LevelUp, loadSrd, Logo, StoryLine, toast, useGame, useMusic, useSounds } from './ui.js';
+import { act, connect, Face, Ideas, knockOn, LevelUp, loadSrd, Logo, StoryLine, toast, useGame, useMusic, useSounds, useSrd } from './ui.js';
 import * as R from './rules.js';
 import { Tray } from './turn.js';
 import { MapView } from './map.js';
@@ -21,8 +21,8 @@ const grow = async () => {
   try { await (big() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (page.requestFullscreen ?? page.webkitRequestFullscreen).call(page)); } catch { toast('This browser would not open the full screen. Try Add to Home Screen instead.'); }
 };
 
-function App({ srd }) {
-  const { game, online } = useGame(), [sound, setSound] = useState(() => localStorage.getItem('dor.sound') === 'on'), [thing, setThing] = useState(null), [motion, setMotion] = useState(page.dataset.motion === 'on'), [full, setFull] = useState(big);
+function App({ srd: plain }) {
+  const { game, online } = useGame(), srd = useSrd(plain, game), [sound, setSound] = useState(() => localStorage.getItem('dor.sound') === 'on'), [thing, setThing] = useState(null), [motion, setMotion] = useState(page.dataset.motion === 'on'), [full, setFull] = useState(big);
   useEffect(() => { const look = () => setFull(big()), names = ['fullscreenchange', 'webkitfullscreenchange']; names.forEach((n) => document.addEventListener(n, look)); return () => names.forEach((n) => document.removeEventListener(n, look)); }, []);
   useMusic(game?.music.mood ?? null, sound);
   useSounds(srd, sound);

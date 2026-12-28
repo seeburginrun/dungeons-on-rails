@@ -90,7 +90,9 @@ When a hero falls, their screen asks for a death save on each of their turns, an
 
 DoR comes with every monster and all 760 magic items in the free 2024 rules. To hide a magic item, press a chest on the map, then open **Magic items**. Players can read what an item does in their bag. A `+1`, `+2` or `+3` weapon, suit of armour or shield adds its bonus by itself while the hero uses it.
 
-For more, open the **Monsters** tab and press **More from Open5e**. It adds whole books from [Open5e](https://open5e.com), a free library: four of monsters, about 1,700 in all, and one of about 1,000 magic items. Each is fetched when you add it, and stays in `data/books`. These monsters have drawn faces, and they were written for the 2014 rules.
+For more, open the **Monsters** tab and press **More from Open5e**. It adds whole books from [Open5e](https://open5e.com), a free library: four of monsters, about 1,700 in all, one of about 1,000 magic items, and two of spells, 241 in all. Each is fetched when you add it, and stays in `data/books`. These monsters have drawn faces, and they were written for the 2014 rules.
+
+When you add a book of spells, players find them under **Magic** > **Choose spells**, each with the name of its book. They borrow pictures from spells that look alike. **Pick good ones for me** chooses from the free 2024 rules first. If you take the book off, its spells disappear from the heroes who know them, and come back when you add it again.
 
 ## Growing into the full game
 

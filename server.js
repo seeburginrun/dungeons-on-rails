@@ -17,7 +17,7 @@ const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
-const srd = readJson(join(PUBLIC, 'srd.json')), bookMagic = readJson(join(HERE, 'magic.json'));
+const core = readJson(join(PUBLIC, 'srd.json')), bookMagic = readJson(join(HERE, 'magic.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 /** Splits a picture name such as space-giant-rat into its world and the rest. No world means fantasy. */
@@ -44,12 +44,14 @@ export function createApp(dataDir) {
   const library = join(dataDir, 'books');
   mkdirSync(library, { recursive: true });
   const ownBooks = () => Object.keys(BOOKS).flatMap((key) => { try { return existsSync(join(library, `${key}.json`)) ? [readJson(join(library, `${key}.json`))] : []; } catch { console.log(`Not used: books/${key}.json is damaged. Add the book again.`); return []; } });
-  let magic, pictures, monsters, stock, items, ground, props, decor, spells;
+  let srd = core, magic, pictures, monsters, stock, items, ground, props, decor, spells;
   function loadPictures() {
     pictures = Object.fromEntries(FOLDERS.map((f) => [f, scan(f)]));
     const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
     const books = ownBooks();
     monsters = structuredClone(Object.assign({}, ...books.map((b) => b.monsters), bookMonsters));
+    const more = Object.assign({}, ...books.map((b) => b.spells ?? {})), names = books.filter((b) => Object.keys(b.spells ?? {}).length).map((b) => b.key).join();
+    srd = names ? { ...core, books: names, spells: { ...core.spells, ...more } } : core;
     magic = [bookMagic, ...books.map((b) => b.magic)].flatMap(({ texts, items }) => items.map(([name, kind, rare, bond, text]) => ({ name, kind, rare, bond: !!bond, text: texts[text] })));
     for (const [key, { url }] of Object.entries(pictures.monsters)) {
       const [world, own] = split(key);
@@ -68,6 +70,7 @@ export function createApp(dataDir) {
     // Pictures for each world's map, such as space-floor, and for things heroes carry, such as longsword.
     [items, ground, props, decor] = ['items', 'ground', 'props', 'decor'].map(byWorld);
     spells = byWorld('spells').fantasy ?? {};
+    for (const [k, s] of Object.entries(more)) if (spells[s.like]) spells[k] ??= spells[s.like];
   }
   loadPictures();
   // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
@@ -84,7 +87,7 @@ export function createApp(dataDir) {
   const inWorld = (all, world) => ({ ...(WORLDS[world].plain ? {} : all.fantasy), ...all[world] });
   const view = (dm) => {
     const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock);
-    return { ...v, tracks, art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
+    return { ...v, tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state;
@@ -301,6 +304,8 @@ export function createApp(dataDir) {
       else if (req.method === 'POST') { await json(req); backUp('mine'); }
       return send(res, 200, listBackups());
     }
+    // With extra spells on the shelf, the rules are more than the file.
+    if (req.method === 'GET' && path === '/srd.json' && srd !== core) return send(res, 200, srd);
     // Everyone can read what a magic item does, because the players carry them.
     if (req.method === 'GET' && path === '/api/magic') return send(res, 200, magic);
     if (path.startsWith('/api/books')) {
@@ -316,6 +321,7 @@ export function createApp(dataDir) {
           renameSync(`${at}.tmp`, at);
         } else throw httpError(405, 'Not allowed.');
         loadPictures();
+        broadcast();
       }
       return send(res, 200, Object.entries(BOOKS).map(([k, b]) => ({ key: k, ...b, have: existsSync(join(library, `${k}.json`)) })));
     }

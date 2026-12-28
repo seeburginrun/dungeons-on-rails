@@ -38,6 +38,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## Next
 
+- From Open5e: backgrounds and species from Tome of Heroes, changed to fit the 2024 rules.
 - Still to come at a new level: feats instead of ability points, and the epic boons at level 19.
 - Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Before the repository goes public: choose a licence for DoR's own code and pictures, and add screenshots to the README.
@@ -69,7 +70,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Maps with torchlight, water, weather, small creatures and things to find.
 - Heroes in a file of their own, and backups of the whole game that you can go back to.
 - Maps from One Page Dungeon, donjon and Universal VTT, and stories pasted in as words.
-- Magic items as treasure, and extra books of monsters and items from Open5e.
+- Magic items as treasure, and extra books of monsters, items and spells from Open5e.
 - A DoR badge, and an About box with credits.
 - Badges for players and the Dungeon Master, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 

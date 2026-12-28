@@ -76,7 +76,7 @@ export function SpellPicker({ cls, srd, level, chosen, onToggle, max, brief, ski
   const n = options.filter(([k]) => chosen.includes(k)).length;
   return html`<ul class="spell-list">${options.map(([k, s]) => html`<li key=${k}><details><summary><${Thing} id=${k} spell />${s.name}</summary><${SpellText} s=${s} brief=${brief} /></details><button type="button" class="pill" aria-pressed=${chosen.includes(k)} aria-label=${`${chosen.includes(k) ? 'Remove' : 'Learn'} ${s.name}`} disabled=${max != null && n >= max && !chosen.includes(k)} onClick=${() => onToggle(k)}>${chosen.includes(k) ? 'Learned' : 'Learn'}</button></li>`)}</ul>`;
 }
-const SpellText = ({ s, brief }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}</p><${Rules} text=${s.text} brief=${brief} />`;
+const SpellText = ({ s, brief }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}${s.from ? `. From ${s.from}` : ''}</p><${Rules} text=${s.text} brief=${brief} />`;
 
 export function HeroMagic({ h, srd, dm, startRoll }) {
   // Spells that hit or heal start their roll. The rest are cast at once.

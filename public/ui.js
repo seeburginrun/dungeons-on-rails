@@ -322,3 +322,9 @@ export function LevelUp({ game, mine }) {
 
 let book;
 export const loadSrd = async () => (book ??= await api('/srd.json'));
+/** The rules, fetched again when the Dungeon Master adds or takes off a book of spells. */
+export function useSrd(first, now) {
+  const [srd, setSrd] = useState(first);
+  useEffect(() => { if (now && (srd.books ?? '') !== (now.books ?? '')) api('/srd.json').then((s) => { book = s; setSrd(s); }, () => {}); }, [now?.books]);
+  return srd;
+}

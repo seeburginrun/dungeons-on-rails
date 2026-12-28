@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, Ideas, loadSrd, Logo, More, Motion, NumberField, Pills, post, Rich, RollFlow, RollLine, Star, Theme, toast, uploadPicture, useGame, useMusic, useSounds } from './ui.js';
+import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, Ideas, loadSrd, Logo, More, Motion, NumberField, Pills, post, Rich, RollFlow, RollLine, Star, Theme, toast, uploadPicture, useGame, useMusic, useSounds, useSrd } from './ui.js';
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import { LESSONS } from './lessons.js';
@@ -257,7 +257,7 @@ function Rest({ game, onClose, stop }) {
 
 const TOOLS = [['move', 'Move', 'Drag pieces and look around the map. Press a door to open or shut it.'], ['reveal', 'Clear fog', 'Rub away the fog, so the players can see.'], ['cover', 'Add fog', 'Hide part of the map from the players again.'], ['paint', 'Paint', 'Draw walls, water, grass and more.']];
 function App({ srd: plain, me }) {
-  const { game, online } = useGame(), srd = dress(plain, game?.world), centre = useRef(() => ({ x: 1, y: 1 }));
+  const { game, online } = useGame(), srd = dress(useSrd(plain, game), game?.world), centre = useRef(() => ({ x: 1, y: 1 }));
   const [tools, setTools] = useState(false), [mapId, setMapId] = useState(() => sessionStorage.getItem('dor.map')), [mode, setMode] = useState('move'), [size, setSize] = useState(3), [ground, setGround] = useState('#'), [tab, setTab] = useState('table'), [pickedId, setPicked] = useState(null);
   // A refresh keeps the map the Dungeon Master was looking at.
   useEffect(() => { if (mapId) sessionStorage.setItem('dor.map', mapId); else sessionStorage.removeItem('dor.map'); }, [mapId]);

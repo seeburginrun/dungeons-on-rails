@@ -52,7 +52,7 @@ export function readyPicks(h, srd) {
   // Both points go into what the class needs most, until that reaches 20.
   const boost = [], now = { ...h.abilities };
   while (boost.length < need.boost) { const k = best.find((x) => now[x] < 20); boost.push(k); now[k]++; }
-  const heals = new Set(R.heals({ ...h, level: h.level + 1, spells: from.spells, slotsUsed: Array(9).fill(0) }, srd).map((x) => x.id)), worth = (k) => srd.spells[k].level * 10 + (srd.spells[k].dice && (srd.spells[k].attack || srd.spells[k].save) ? 6 : 0) + (heals.has(k) ? 7 : 0);
+  const heals = new Set(R.heals({ ...h, level: h.level + 1, spells: from.spells, slotsUsed: Array(9).fill(0) }, srd).map((x) => x.id)), worth = (k) => (srd.spells[k].from ? -100 : 0) + srd.spells[k].level * 10 + (srd.spells[k].dice && (srd.spells[k].attack || srd.spells[k].save) ? 6 : 0) + (heals.has(k) ? 7 : 0);
   const top = (list, n) => [...list].sort((a, b) => worth(b) - worth(a) || srd.spells[a].name.localeCompare(srd.spells[b].name)).slice(0, n), bow = h.weapons.some((k) => srd.weapons[k]?.ranged) && h.abilities.dex > h.abilities.str;
   return { boost, expertise: [...from.expertise].sort((a, b) => R.skillBonus(h, srd, b) - R.skillBonus(h, srd, a)).slice(0, need.expertise), styles: [...from.styles].sort((a, b) => (b === 'archery') * bow - (a === 'archery') * bow).slice(0, need.styles), cantrips: top(from.cantrips, need.cantrips), spells: top(from.spells, need.spells) };
 }

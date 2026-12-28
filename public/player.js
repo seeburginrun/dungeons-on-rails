@@ -1,6 +1,6 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { BringHero } from './keep.js';
-import { act, connect, DiceTray, Face, Hp, Ideas, knockOn, LevelUp, loadSrd, Logo, Motion, Pills, RollFlow, RollLine, StoryLine, Theme, toast, useGame, useSounds } from './ui.js';
+import { act, connect, DiceTray, Face, Hp, Ideas, knockOn, LevelUp, loadSrd, Logo, Motion, Pills, RollFlow, RollLine, StoryLine, Theme, toast, useGame, useSounds, useSrd } from './ui.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
@@ -21,7 +21,7 @@ import { dress } from './worlds.js';
 const KEY = 'questboard.hero', wideQuery = matchMedia('(min-width: 56rem)');
 
 function App({ srd: plain }) {
-  const { game, online } = useGame(), srd = dress(plain, game?.world);
+  const { game, online } = useGame(), srd = dress(useSrd(plain, game), game?.world);
   const [heroId, setHeroId] = useState(() => localStorage.getItem(KEY)), [making, setMaking] = useState(false), [tab, setTab] = useState('hero');
   const [flow, setFlow] = useState(null), [later, setLater] = useState([]), [wide, setWide] = useState(wideQuery.matches);
   const [ownTips, setTips] = useState(() => localStorage.getItem('dor.tips') !== 'off'), [step, setStep] = useState('ask'), [thing, setThing] = useState(null);

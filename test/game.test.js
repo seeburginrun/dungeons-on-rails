@@ -1558,9 +1558,9 @@ test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a her
   const folk = speciesFrom([
     { key: 'toh_catfolk', name: 'Catfolk', traits: [raise, trait('Speed', 'Your base walking speed is 35 feet.'), trait('Cat\'s Claws', 'You have **claws**. Ask your GM.')] },
     { key: 'toh_malkin', name: 'Malkin', traits: [raise, trait('Curiously Clever', 'Clever.')] }, { key: 'toh_pantheran', name: 'Pantheran', traits: [trait('Pounce', 'You pounce.')] },
-    { key: 'toh_minotaur', name: 'Minotaur', traits: [] }, { key: 'toh_darakhul', name: 'Darakhul', traits: [trait('Hunger for Flesh', 'No.')] },
+    { key: 'toh_minotaur', name: 'Minotaur', traits: [] }, { key: 'toh_drow', name: 'Drow', traits: [] },
   ], 'toh');
-  // A species with a kind missing is left out, and so is one that does not suit a family table.
+  // A species with a kind missing is left out, and so are the drow, who are elves here.
   assert.deepEqual(Object.keys(folk.species), ['toh-catfolk']);
   assert.deepEqual([folk.species['toh-catfolk'].speed, folk.species['toh-catfolk'].traits, folk.traits['toh-catfolk-cat-s-claws'].text], [35, ['toh-catfolk-cat-s-claws'], 'You have claws. Ask your Dungeon Master.']);
   const part = (type, desc, name = type) => ({ type, name, desc });
@@ -1575,6 +1575,8 @@ test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a her
   assert.equal(R.speedNow(h, more), 35);
   assert.deepEqual(R.traitsOf(h, more).map((t) => t.name), ["Cat's Claws", 'Curiously Clever', 'I Know Someone']);
   assert.equal(Object.values(h.abilities).reduce((a, b) => a + b) - Object.values(hero({}).abilities).reduce((a, b) => a + b), 3);
+  // Somebody who was a dwarf keeps a dwarf's extra health.
+  assert.equal(R.maxHp({ ...h, level: 3, kind: 'toh-dwarf-heritage' }, more) - R.maxHp({ ...h, level: 3 }, more), 3);
   const file = { format: 'dor-hero', hero: h };
   assert.throws(() => run(newState(), srd, 'bringHero', { file }), /Tome of Heroes/);
   assert.equal(Object.keys(run(newState(), more, 'bringHero', { file }).state.heroes).length, 1);

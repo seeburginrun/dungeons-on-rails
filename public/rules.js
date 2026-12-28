@@ -82,7 +82,7 @@ export function boostAbilities(scores, background) {
 
 export const maxHp = (h, srd) => {
   const die = srd.classes[h.class].hitDie, con = mod(h.abilities.con);
-  const tough = srd.species[h.species].traits.includes('dwarven-toughness') ? h.level : 0;
+  const tough = srd.species[h.species].traits.includes('dwarven-toughness') || h.kind === 'toh-dwarf-heritage' ? h.level : 0;
   return Math.max(1, die + con + (h.level - 1) * Math.max(1, die / 2 + 1 + con) + tough + h.hpBonus);
 };
 /** The bonus of the best magic one of these in the bag: "Longsword (+2)" gives 2. */

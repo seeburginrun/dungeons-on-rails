@@ -10,7 +10,7 @@ export const BOOKS = {
   vom: { name: 'Vault of Magic', by: 'Kobold Press', licence: OGL, monsters: 0, items: 1063 },
   'spells-that-dont-suck': { name: 'Spells That Don’t Suck', by: 'Somanyrobots', licence: 'Creative Commons Attribution 4.0 (CC BY)', monsters: 0, items: 0, spells: 180 },
   deepmx: { name: 'Deep Magic Extended', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, spells: 61 },
-  toh: { name: 'Tome of Heroes', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, species: 7, backgrounds: 19 },
+  toh: { name: 'Tome of Heroes', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, species: 9, backgrounds: 19 },
 };
 /** What a book holds that heroes are made of. */
 export const heroParts = (b) => ({ spells: b.spells ?? {}, species: b.species ?? {}, backgrounds: b.backgrounds ?? {}, traits: b.traits ?? {} });
@@ -76,10 +76,12 @@ export function spellFrom(s, book) {
   };
 }
 // The peoples DoR takes from Tome of Heroes: a line for the card, and what each kind is called.
-// Left out: darakhul (undead who eat people), derro (built on madness), shade (Open5e has none of its traits), and drow, who are already a kind of elf in the 2024 rules.
+// Left out: shade (Open5e has none of its traits) and drow, who are already a kind of elf in the 2024 rules.
 const PEOPLES = {
   alseid: ['Half person, half deer, and very fast.'], erina: ['A small, spiny hedgehog person who digs.'], satarre: ['Tall, strange and full of secrets from other worlds.'],
   catfolk: ['A cat person with claws and quiet feet.', { malkin: 'Malkin, the clever cats', pantheran: 'Pantheran, the wild cats' }],
+  darakhul: ['Someone who became undead, and is still themselves. Always hungry for meat.', Object.fromEntries([['human', 'humanhalf-elf'], ['elf', 'elfshadow-fey'], 'dwarf', 'halfling', 'gnome', 'dragonborn', 'tiefling', 'drow', 'derro', 'kobold', 'trollkin', ['ravenfolk', null]].map((x) => [x].flat()).map(([name, key = name]) => [key ? `${key}-heritage` : name, `Once ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`]))],
+  derro: ['Small cave folk who hear strange voices from another world.', { 'far-touched': 'Far-Touched, who listen to the voices', mutated: 'Mutated, changed by strange powers', uncorrupted: 'Uncorrupted, who shut the voices out' }],
   gearforged: ['A living machine with a soul inside.', { 'dwarf-chassis': 'Built like a dwarf', 'gnome-chassis': 'Built like a gnome', 'human-chassis': 'Built like a human', 'kobold-chassis': 'Built like a kobold' }],
   minotaur: ['Big, strong and horned, and never lost.', { 'bhain-kwai': 'Bhain Kwai, from the marshes', boghaid: 'Boghaid, from the cold hills' }],
   mushroomfolk: ['A walking, talking mushroom.', { 'acid-cap': 'Acid Cap, the guards', favored: 'Favored, the leaders', morel: 'Morel, the scouts' }],
@@ -111,7 +113,7 @@ const forTable = (v) => tidy(str(v, 8000).split(/\n+#/)[0]).replace(/\bGM\b/g, '
 /** Species, in the shape of srd.json. Their ability scores are left behind, because in the 2024 rules those come from the background. */
 export function speciesFrom(list, book) {
   const traits = {}, species = {}, at = (key) => list.find((s) => s.key === `${book}_${key}`);
-  const keep = (s) => (s.traits ?? []).filter((t) => !/^(Ability Score Increase|Age|Alignment|Size|Speed|Languages|Subrace|Race Chassis)$/.test(t.name)).map((t) => { const id = slug(`${s.key}-${t.name}`); traits[id] = { name: str(t.name, 80), text: forTable(t.desc) }; return id; });
+  const keep = (s) => (s.traits ?? []).filter((t) => !/^(Ability Score Increase|Age|Alignment|Size|Speed|Languages|(Heritage )?Subrace|Race Chassis)$/.test(t.name)).map((t) => { const id = slug(`${s.key}-${t.name}`); traits[id] = { name: str(t.name, 80), text: forTable(t.desc) }; return id; });
   for (const [key, [blurb, kinds = {}]] of Object.entries(PEOPLES)) {
     const s = at(key), found = Object.entries(kinds).filter(([k]) => at(k));
     if (!s || found.length < Object.keys(kinds).length) continue;

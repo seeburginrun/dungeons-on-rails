@@ -34,8 +34,6 @@ export const tipsFor = (upTo = 'adult', play = 'adult') => Object.keys(PLAY).ind
 /** Ideas for a hero's name in each world. */
 export const NAMES = {
   fantasy: ['Fern', 'Bram', 'Wren', 'Orla', 'Pip', 'Tamsin', 'Rook', 'Isolde', 'Hob', 'Marigold', 'Corin', 'Thistle', 'Garrick', 'Nettle', 'Osric', 'Willa'],
-  space: ['Nova', 'Jax', 'Orbit', 'Lyra', 'Dash', 'Comet', 'Vega', 'Bolt', 'Zia', 'Rigel', 'Pixel', 'Juno'],
-  cyber: ['Glitch', 'Neon', 'Ziggy', 'Echo', 'Kilo', 'Vex', 'Static', 'Roxy', 'Chrome', 'Dot', 'Blaze', 'Sprocket'],
   epic: ['Astra', 'Torvald', 'Ember', 'Leif', 'Sunniva', 'Halvor', 'Iris', 'Bjorn', 'Freya', 'Kestrel', 'Orion', 'Solveig'],
 };
 /** What makes a hero somebody, with a few to pick from. */

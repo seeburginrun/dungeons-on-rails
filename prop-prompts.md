@@ -27,56 +27,6 @@ The nine, left to right, top row first:
 9. A small wooden hand cart with two wheels and sacks in it.
 ```
 
-## Prop 02: Space
-
-<!-- space-chest space-chest-open space-barrel space-table space-campfire space-bookshelf space-bed space-statue space-cart -->
-
-```text
-Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of things to stand on the map of a family tabletop game.
-
-Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
-
-Each picture: only the one thing, whole and centred, with clear space all round it so that nothing touches the edge of its square. Seen from high above at a slight tilt, like a piece in a board game. No floor, no shadow, no people. The background of all nine squares is one completely flat, even, pure magenta, exactly #FF00FF, with no texture. Nothing in the pictures is magenta.
-
-Style, the same in all nine: hand-painted storybook science fiction, soft teal and white light, cool blue-grey colours with bright touches, thick clear dark outline, easy to recognise when it is very small. Suitable for an 8-year-old: no blood, gore or nudity, and nobody holds a gun. Use original designs, and do not copy any published artwork, film, game or real person.
-
-The nine, left to right, top row first:
-1. A closed white and teal metal cargo locker with a glowing latch.
-2. The same cargo locker, open and empty, with a soft light inside.
-3. A round metal fuel drum with a yellow stripe.
-4. A square metal table with a glowing screen in its top.
-5. A round heat lamp glowing orange on the floor.
-6. A tall rack of computers with small blinking lights.
-7. A neat spaceship bunk bed with a teal blanket.
-8. A see-through blue hologram of an astronaut on a round base.
-9. A small floating trolley loaded with crates.
-```
-
-## Prop 03: Neon City
-
-<!-- cyber-chest cyber-chest-open cyber-barrel cyber-table cyber-campfire cyber-bookshelf cyber-bed cyber-statue cyber-cart -->
-
-```text
-Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of things to stand on the map of a family tabletop game.
-
-Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
-
-Each picture: only the one thing, whole and centred, with clear space all round it so that nothing touches the edge of its square. Seen from high above at a slight tilt, like a piece in a board game. No floor, no shadow, no people. The background of all nine squares is one completely flat, even, pure magenta, exactly #FF00FF, with no texture. Nothing in the pictures is magenta.
-
-Style, the same in all nine: hand-painted storybook future city at night, pink and yellow-green neon light, plum and grey colours, thick clear dark outline, easy to recognise when it is very small. Suitable for an 8-year-old: no blood, gore or nudity, and nobody holds a gun. Use original designs, and do not copy any published artwork, film, game or real person.
-
-The nine, left to right, top row first:
-1. A closed black and pink metal strongbox with a keypad.
-2. The same strongbox, open and empty, with pink light inside.
-3. A dented oil drum with stickers on it.
-4. A small folding noodle-bar table with two stools.
-5. A metal bin with a warm fire burning in it.
-6. A tall server rack with pink and green lights.
-7. A worn sofa bed with a colourful blanket.
-8. A statue of a lucky waving cat, outlined in pink neon.
-9. A small three-wheeled delivery cart full of parcels.
-```
-
 ## Prop 04: Epic Quest
 
 <!-- epic-chest epic-chest-open epic-barrel epic-table epic-campfire epic-bookshelf epic-bed epic-statue epic-cart -->

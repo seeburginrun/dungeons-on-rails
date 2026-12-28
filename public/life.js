@@ -21,8 +21,8 @@ export function drawClutter(g, map) {
   }
 }
 
-const GLOW = { fantasy: '255,170,70', space: '110,235,225', cyber: '255,90,190', epic: '255,190,95' }, DARK = { fantasy: '18,8,4', space: '4,8,28', cyber: '14,2,22', epic: '6,12,30' };
-const LIGHTS = { fantasy: ['campfire'], space: ['campfire', 'bookshelf', 'table'], cyber: ['campfire', 'bookshelf'], epic: ['campfire'] };
+const GLOW = { fantasy: '255,170,70', epic: '255,190,95' }, DARK = { fantasy: '18,8,4', epic: '6,12,30' };
+const LIGHTS = { fantasy: ['campfire'], epic: ['campfire'] };
 const glow = (g, x, y, r, rgb, a) => { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, `rgba(${rgb},${a})`); f.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); };
 
 /** The moving layer. It sits on the ground and under the fog. poke: a ref that receives (x, y) in squares when somebody presses the map. */
@@ -137,7 +137,7 @@ export function Life({ map, dm, poke }) {
         if (!calm && (w === 'fantasy' || w === 'epic') && rnd() < (f.big ? 0.22 : 0.05)) spawn(1, () => ({ kind: 'dot', x: f.x + (rnd() - 0.5) * 0.25, y: f.y - 0.1, vx: (rnd() - 0.5) * 0.3, vy: -0.5 - rnd() * 0.7, life: 0.8 + rnd() * 0.8, size: 1 + rnd() * 1.6, rgb }));
       });
       // The air: snow, rain, drifting leaves and fireflies outside, dust in the light inside.
-      const sky = s.inside ? 'dust' : { cyber: 'rain', epic: 'snow', space: 'spore' }[w] ?? 'leaf', many = { dust: 0.09, rain: 0.35, snow: 0.3, spore: 0.12, leaf: 0.08 }[sky];
+      const sky = s.inside ? 'dust' : { epic: 'snow' }[w] ?? 'leaf', many = { dust: 0.09, rain: 0.35, snow: 0.3, spore: 0.12, leaf: 0.08 }[sky];
       if (motes?.sky !== sky) motes = { sky, list: Array.from({ length: Math.min(180, Math.round(cols * rows * many)) }, (_, n) => ({ x: rnd() * cols, y: rnd() * rows, n, v: 0.5 + rnd() })) };
       g.globalCompositeOperation = sky === 'dust' || sky === 'spore' ? 'lighter' : 'source-over';
       for (const o of motes.list) {

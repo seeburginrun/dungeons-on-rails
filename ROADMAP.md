@@ -22,7 +22,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 ## 3. Other worlds (built)
 
 - A world pack swaps the peoples, classes, skills, gear, monsters, map terrain, words and colours. The d20 rules underneath stay the same.
-- First packs: standard fantasy (today's data), space exploration, cyberpunk, epic quest.
+- In DoR now: Fantasy and Epic Quest. Space and Neon City came out on 28 December 2026, because the main game has more to build first. Everything they had is in git, under the tag `space-and-neon-city`.
 - Packs shipped with the app use original names. Star Trek, Lord of the Rings and similar names stay in the family's own packs, outside this repository.
 - A world renames things and changes the colours. Every rule, number and rule description comes from the fantasy data.
 - Still to come: loading a family's own world from a file, and rule descriptions in each world's words.

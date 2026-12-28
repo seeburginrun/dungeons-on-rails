@@ -9,7 +9,7 @@ import { act, bothCoaches, newState, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
 import { BOOKS, fetchBook, heroParts } from './open5e.js';
-import { dress, dressMonsters, WORLDS } from './public/worlds.js';
+import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
@@ -20,7 +20,7 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const core = readJson(join(PUBLIC, 'srd.json')), bookMagic = readJson(join(HERE, 'magic.json'));
 const adventures = readdirSync(join(HERE, 'adventures')).filter((f) => f.endsWith('.json')).sort().map((f) => readJson(join(HERE, 'adventures', f)));
 const sha = (t) => createHash('sha256').update(t).digest('hex');
-/** Splits a picture name such as space-giant-rat into its world and the rest. No world means fantasy. */
+/** Splits a picture name such as epic-wolf into its world and the rest. No world means fantasy. */
 const split = (key = '') => { const world = Object.keys(WORLDS).find((w) => key.startsWith(`${w}-`)); return world ? [world, key.slice(world.length + 1)] : [null, key]; };
 const VERSION = readJson(join(HERE, 'package.json')).version;
 const httpError = (status, message) => Object.assign(new Error(message), { status });
@@ -69,7 +69,7 @@ export function createApp(dataDir) {
       delete all[key];
       console.log(`Not used: uploads/heroes has ${key} (${world}), which does not match a class and species.`);
     }
-    // Pictures for each world's map, such as space-floor, and for things heroes carry, such as longsword.
+    // Pictures for each world's map, such as epic-floor, and for things heroes carry, such as longsword.
     [items, ground, props, decor] = ['items', 'ground', 'props', 'decor'].map(byWorld);
     spells = byWorld('spells').fantasy ?? {};
     for (const [k, s] of Object.entries(more)) if (spells[s.like]) spells[k] ??= spells[s.like];
@@ -98,7 +98,7 @@ export function createApp(dataDir) {
   // Monsters already on a map get today's portraits.
   const dressTokens = (s) => { for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, s.world)[t.monster])); };
   // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
-  const catchUp = (s) => { dressTokens(s); for (const map of [s, ...Object.values(s.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
+  const catchUp = (s) => { for (const c of [s, s.practice?.saved, ...Object.values(s.shelf ?? {})]) if (c) c.world = worldOf(c.world); dressTokens(s); for (const map of [s, ...Object.values(s.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
     const same = map.scene?.read && (map.scene.goal === undefined || !map.exit) && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
     if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
   } };
@@ -107,7 +107,7 @@ export function createApp(dataDir) {
   // Adventures made here are plain files, so they can be copied, shared and backed up.
   const shelf = join(dataDir, 'adventures');
   mkdirSync(shelf, { recursive: true });
-  const ownAdventures = () => readdirSync(shelf).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { try { const a = readJson(join(shelf, f)); if (a.format === 'dor-adventure' && Array.isArray(a.scenes)) return [{ ...a, own: f }]; } catch { /* Said below. */ } { console.log(`Not used: adventures/${f} is damaged.`); return []; } });
+  const ownAdventures = () => readdirSync(shelf).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { try { const a = readJson(join(shelf, f)); if (a.format === 'dor-adventure' && Array.isArray(a.scenes)) return [{ ...a, world: worldOf(a.world), own: f }]; } catch { /* Said below. */ } { console.log(`Not used: adventures/${f} is damaged.`); return []; } });
   function saveAdventure({ adventure, remove }) {
     if (remove) {
       if (!ownAdventures().some((a) => a.own === remove)) throw httpError(404, 'That adventure is not here any more.');

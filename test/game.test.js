@@ -692,7 +692,7 @@ test('every world renames things that exist, and changes no rules', () => {
 
 test('a home-made adventure comes back the same', () => {
   const t = table();
-  t.dm('settings', { world: 'space' });
+  t.dm('settings', { world: 'epic' });
   const a = t.dm('addMap', { name: 'Dock', cols: 6, rows: 5, fogOn: true }).map, b = t.dm('addMap', { name: 'Bridge', cols: 7, rows: 5 }).map;
   t.dm('paint', { map: a, layer: 'terrain', value: '#', cells: [0, 1, 2] });
   t.dm('addMonster', { map: a, monster: 'skeleton', count: 2, x: 4, y: 3 });
@@ -703,15 +703,15 @@ test('a home-made adventure comes back the same', () => {
   assert.throws(() => t.dm('updateScene', { map: a, scene, next: a }), /itself/);
   assert.throws(() => t.dm('updateScene', { map: a, scene: { ...scene, rolls: [{ key: 'skill:nope' }] } }), Refused);
   assert.throws(() => t.kid('updateScene', { map: a, scene }), /Only the Dungeon Master/);
-  const adventure = JSON.parse(JSON.stringify(toAdventure([t.s.maps[a], t.s.maps[b]], { name: 'Beep', about: 'Beeping', levels: 'Level 1', world: 'space' }))), t2 = table();
+  const adventure = JSON.parse(JSON.stringify(toAdventure([t.s.maps[a], t.s.maps[b]], { name: 'Beep', about: 'Beeping', levels: 'Level 1', world: 'epic' }))), t2 = table();
   t2.dm('importAdventure', { adventure });
   const [a2, b2] = Object.values(t2.s.maps), old = t.s.maps[a], pieces = (m) => Object.values(m.tokens).map(({ id, name, ...x }) => x);
-  assert.equal(t2.s.world, 'space');
+  assert.equal(t2.s.world, 'epic');
   assert.deepEqual([a2.scene, a2.terrain, a2.start, a2.next, b2.terrain], [old.scene, old.terrain, { x: 2, y: 2 }, b2.id, t.s.maps[b].terrain]);
   assert.deepEqual(pieces(a2), pieces(old));
   const [chest] = Object.values(a2.props);
   assert.deepEqual([chest.kind, chest.x, chest.y, chest.hidden, chest.open, chest.gold, chest.items], ['chest', 3, 3, true, false, 9, [{ name: 'Med Patch', qty: 1 }]]);
-  assert.equal(pieces(a2)[0].base, 'Rusted Repair Bot');
+  assert.equal(pieces(a2)[0].base, dressMonsters(monsters, 'epic').skeleton.name);
 });
 
 test('a chest is opened from the next square, and what is inside goes to the heroes', () => {
@@ -795,10 +795,16 @@ test('ready-made treasure is a sensible size', () => {
   assert.equal(at(0.999).items.length, 1);
 });
 
+test('a story from a world that was taken out plays as fantasy', () => {
+  const t = table();
+  t.dm('importAdventure', { adventure: { format: 'dor-adventure', v: 1, world: 'space', name: 'Beep', scenes: [{ name: 'Dock', start: { x: 2, y: 2 }, map: ['#####', '#fff#', '#fff#', '#fff#', '#####'] }] } });
+  assert.equal(t.s.world, 'fantasy');
+});
+
 test('campaigns wait on the shelf untouched', () => {
   const { t, h } = fight(), before = structuredClone(t.s);
-  t.dm('newCampaign', { name: 'Moon trip', world: 'space', heroes: true });
-  assert.deepEqual([t.s.name, t.s.world, Object.keys(t.s.maps).length, Object.keys(t.s.heroes)], ['Moon trip', 'space', 0, [h]]);
+  t.dm('newCampaign', { name: 'Moon trip', world: 'epic', heroes: true });
+  assert.deepEqual([t.s.name, t.s.world, Object.keys(t.s.maps).length, Object.keys(t.s.heroes)], ['Moon trip', 'epic', 0, [h]]);
   const [first] = viewFor(t.s, true).shelf;
   assert.equal(first.name, before.name);
   assert.ok(!('shelf' in viewFor(t.s, false)) && !JSON.stringify(viewFor(t.s, true)).includes('goblin'));
@@ -1521,7 +1527,7 @@ test('badges: players and the Dungeon Master earn them, practice does not count,
 });
 
 test('every spell has a picture, and magic items share the ones that look alike', () => {
-  const ids = (d) => readdirSync(new URL(`../art/${d}`, import.meta.url)).map((f) => f.replace(/\.\w+$/, '')), items = ids('items').filter((k) => !/^(space|cyber|epic)-/.test(k)), pic = (name) => R.itemPicture(name, items);
+  const ids = (d) => readdirSync(new URL(`../art/${d}`, import.meta.url)).map((f) => f.replace(/\.\w+$/, '')), items = ids('items').filter((k) => !/^epic-/.test(k)), pic = (name) => R.itemPicture(name, items);
   assert.deepEqual(Object.keys(srd.spells).filter((k) => !ids('spells').includes(k)), []);
   assert.deepEqual(['Periapt of Health', 'Slippers of Spider Climbing', 'Wand of Fear', 'Healing Potion', 'Quarterstaff', 'Rope'].map(pic), ['amulet', 'boots', 'wand', 'healing-potion', 'quarterstaff', 'rope']);
 });

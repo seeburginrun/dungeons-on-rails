@@ -140,8 +140,6 @@ Each step on the **Table** tab comes with a short lesson, such as when to ask fo
 A world changes the names, colours and monsters. The rules underneath stay the same, so heroes and saved games work in all of them. Pick one in **Settings**:
 
 - **Fantasy**: swords, spells and dragons.
-- **Space**: starships, robots and strange planets.
-- **Neon City**: rain, rooftops and hackers.
 - **Epic Quest**: myths, giants and the fate of the world.
 
 Adding an adventure from another world switches the table to it. Rule descriptions keep the wording of the fantasy rules.
@@ -255,7 +253,7 @@ To use your own track, save it in `data/uploads/music` with a mood as its name, 
 
 ## Life on the map
 
-Torches glow, water moves, and small creatures run from the heroes. Outside there is weather: leaves in the woods, snow in the north, rain in Neon City. Press the map to make a splash or scare a mouse.
+Torches glow, water moves, and small creatures run from the heroes. Outside there is weather: leaves in the woods and snow in the north. Press the map to make a splash or scare a mouse.
 
 Something twinkles on most maps. A hero who stops there picks up an odd little thing, which goes in their bag. To turn that off, open **Settings** and clear **Small things to find on maps**.
 
@@ -263,7 +261,7 @@ Each screen follows its own device's motion setting. If your maps stand still, a
 
 ## Pictures
 
-DoR comes with about 1,450 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the four worlds. They are in [art](art).
+DoR comes with about 980 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the two worlds. They are in [art](art).
 
 ### Use your own
 
@@ -289,7 +287,7 @@ Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pic
 | `props` | World and thing, with a see-through background | `fantasy-chest-open.png` |
 | `decor` | World and decoration, with a see-through background | `fantasy-flowers.png` |
 
-A species from Tome of Heroes has one picture for every class, such as `toh-catfolk.jpg`. For another world's monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `epic-longsword.jpg`. Space and Neon City never borrow fantasy pictures. Where they have none of their own, they show a drawn icon.
+A species from Tome of Heroes has one picture for every class, such as `toh-catfolk.jpg`. For another world's monster, hero or item, put the world first: `epic-owlbear.jpg`, `epic-wizard-elf.jpg` or `epic-longsword.jpg`. Where Epic Quest has none of its own, it borrows the fantasy one.
 
 ### Paint a new set
 

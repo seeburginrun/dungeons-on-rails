@@ -36,24 +36,6 @@
   --hide: var(--grain), linear-gradient(var(--leather), var(--leather-deep));
 }
 /* Worlds. Each changes only colours and lettering. Papers stay light, so every pair of colours keeps the contrast of the first set. */
-:root[data-world="space"] {
-  --color-paper: oklch(93% 0.012 235); --color-paper-2: oklch(90.5% 0.016 235); --color-paper-3: oklch(86% 0.022 235); --color-card: oklch(97% 0.008 235); --color-fringe: oklch(99.4% 0.003 235);
-  --color-ink: oklch(24% 0.035 250); --color-ink-2: oklch(30% 0.04 250); --color-muted: oklch(41% 0.035 245); --color-rule: oklch(80% 0.022 235); --color-edge: oklch(66% 0.04 235);
-  --color-accent: oklch(82% 0.12 190); --color-accent-deep: oklch(55% 0.095 200); --color-accent-ink: oklch(24% 0.035 250); --color-accent-2: oklch(43% 0.13 20); --color-kraft: oklch(60% 0.05 235); --color-sand: oklch(70% 0.04 235);
-  --leather: oklch(30% 0.05 255); --leather-deep: oklch(21% 0.045 260); --on-leather: oklch(93% 0.02 220); --gilt: oklch(83% 0.11 190); --blotch: none; --color-scrim: oklch(16% 0.04 260 / 0.68);
-  --font-display: "Avenir Next", "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif; --font-body: "Avenir Next", "Segoe UI", system-ui, sans-serif; --display-weight: 600; --tracking-display: -0.02em;
-  --map-void: oklch(20% 0.04 262); --map-floor: oklch(76% 0.014 240); --map-grass: oklch(73% 0.09 165); --map-dirt: oklch(74% 0.05 45); --map-water: oklch(72% 0.1 200); --map-lava: oklch(65% 0.2 330);
-  --map-wall: oklch(30% 0.035 255); --map-wall-top: oklch(47% 0.035 250); --map-door: oklch(55% 0.1 195); --map-tree: oklch(52% 0.11 165); --map-line: oklch(24% 0.035 250 / 0.14); --map-fog: oklch(19% 0.045 265); --map-mist: oklch(52% 0.08 280 / 0.42); --view-sky: oklch(20% 0.05 265); --map-reach: oklch(82% 0.13 190 / 0.32);
-}
-:root[data-world="cyber"] {
-  --color-paper: oklch(92.5% 0.01 330); --color-paper-2: oklch(90% 0.014 330); --color-paper-3: oklch(85.5% 0.02 330); --color-card: oklch(97% 0.006 330); --color-fringe: oklch(99.4% 0.003 330);
-  --color-ink: oklch(22% 0.025 330); --color-ink-2: oklch(29% 0.03 330); --color-muted: oklch(41% 0.03 335); --color-rule: oklch(79% 0.02 330); --color-edge: oklch(64% 0.04 335);
-  --color-accent: oklch(87% 0.17 112); --color-accent-deep: oklch(58% 0.12 115); --color-accent-ink: oklch(22% 0.025 330); --color-accent-2: oklch(45% 0.18 0); --color-kraft: oklch(58% 0.05 330); --color-sand: oklch(69% 0.04 330);
-  --leather: oklch(25% 0.03 335); --leather-deep: oklch(17% 0.025 335); --on-leather: oklch(94% 0.015 330); --gilt: oklch(76% 0.17 355); --blotch: none; --color-scrim: oklch(14% 0.03 335 / 0.7);
-  --font-display: "Arial Narrow", "Avenir Next Condensed", "Roboto Condensed", "Segoe UI", sans-serif; --font-body: "Avenir Next", "Segoe UI", system-ui, sans-serif; --display-weight: 700; --tracking-display: -0.01em;
-  --map-void: oklch(18% 0.03 335); --map-floor: oklch(71% 0.012 330); --map-grass: oklch(72% 0.09 150); --map-dirt: oklch(62% 0.012 300); --map-water: oklch(68% 0.09 225); --map-lava: oklch(70% 0.2 355);
-  --map-wall: oklch(26% 0.025 335); --map-wall-top: oklch(43% 0.03 335); --map-door: oklch(56% 0.15 355); --map-tree: oklch(52% 0.1 150); --map-line: oklch(22% 0.025 330 / 0.15); --map-fog: oklch(18% 0.03 335); --map-mist: oklch(50% 0.1 350 / 0.38); --view-sky: oklch(26% 0.05 330); --map-reach: oklch(87% 0.17 112 / 0.34);
-}
 :root[data-world="epic"] {
   --color-paper: oklch(93.5% 0.012 215); --color-paper-2: oklch(91% 0.017 215); --color-paper-3: oklch(86.5% 0.024 215); --color-card: oklch(97.5% 0.008 215); --color-rule: oklch(80% 0.022 215); --color-edge: oklch(66% 0.04 220);
   --color-ink: oklch(25% 0.035 245); --color-ink-2: oklch(31% 0.04 245); --color-muted: oklch(41% 0.035 240); --color-accent-ink: oklch(25% 0.035 245);
@@ -69,6 +51,4 @@
   --color-accent-2: oklch(77% 0.11 32); --color-mint-deep: oklch(44% 0.09 138); --color-focus: oklch(78% 0.12 250); --color-error: oklch(58% 0.19 27); --color-sand: oklch(35% 0.035 var(--tone)); --color-kraft: oklch(40% 0.04 var(--tone));
   --blotch: none; --shadow-card: 0 12px 28px -10px oklch(5% 0.01 60 / 0.7);
 }
-:root[data-theme="dark"][data-world="space"] { --tone: 245; }
-:root[data-theme="dark"][data-world="cyber"] { --tone: 335; }
 :root[data-theme="dark"][data-world="epic"] { --tone: 235; }

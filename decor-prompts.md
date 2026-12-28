@@ -27,56 +27,6 @@ The nine, left to right, top row first:
 9. A small brown mouse, whole body, running to the right.
 ```
 
-## Decor 02: Space
-
-<!-- space-light space-growth space-relic space-pots space-rug space-web space-flowers space-rocks space-critter -->
-
-```text
-Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of things to stand on the map of a family tabletop game.
-
-Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
-
-Each picture: only the one thing, whole and centred, with clear space all round it so that nothing touches the edge of its square, unless its line says so. Seen from high above at a slight tilt, like a piece in a board game. No floor, no shadow, no people. The background of all nine squares is one completely flat, even, pure magenta, exactly #FF00FF, with no texture. Nothing in the pictures is magenta.
-
-Style, the same in all nine: hand-painted storybook science fiction, soft teal and white light, cool blue-grey colours with bright touches, thick clear dark outline, easy to recognise when it is very small. Suitable for an 8-year-old: no blood, gore or nudity, and nobody holds a gun. Use original designs, and do not copy any published artwork, film, game or real person.
-
-The nine, left to right, top row first:
-1. A glowing teal wall lamp in a metal frame, seen from the front.
-2. A small cluster of glowing alien plants.
-3. A broken gadget with loose wires.
-4. Three small supply crates, stacked.
-5. A round metal floor grate with a soft light below, lying flat, seen from directly above.
-6. A bundle of hanging cables that fills the top left corner.
-7. A small patch of purple alien grass with glowing dots.
-8. A few grey moon rocks with crystals.
-9. A small round cleaning robot, whole body, rolling to the right.
-```
-
-## Decor 03: Neon City
-
-<!-- cyber-light cyber-growth cyber-relic cyber-pots cyber-rug cyber-web cyber-flowers cyber-rocks cyber-critter -->
-
-```text
-Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of things to stand on the map of a family tabletop game.
-
-Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
-
-Each picture: only the one thing, whole and centred, with clear space all round it so that nothing touches the edge of its square, unless its line says so. Seen from high above at a slight tilt, like a piece in a board game. No floor, no shadow, no people. The background of all nine squares is one completely flat, even, pure magenta, exactly #FF00FF, with no texture. Nothing in the pictures is magenta.
-
-Style, the same in all nine: hand-painted storybook future city at night, pink and yellow-green neon light, plum and grey colours, thick clear dark outline, easy to recognise when it is very small. Suitable for an 8-year-old: no blood, gore or nudity, and nobody holds a gun. Use original designs, and do not copy any published artwork, film, game or real person.
-
-The nine, left to right, top row first:
-1. A glowing pink neon wall lamp shaped like a star, seen from the front.
-2. A small potted plant with bright leaves.
-3. A squashed noodle box and chopsticks.
-4. Three tied rubbish bags.
-5. A round street cover with a yellow-green glow at its edge, lying flat, seen from directly above.
-6. A tangle of hanging wires with tiny lights that fills the top left corner.
-7. Weeds and small flowers growing through a crack.
-8. Two striped traffic cones, one fallen over.
-9. A small grey street cat, whole body, walking to the right.
-```
-
 ## Decor 04: Epic Quest
 
 <!-- epic-light epic-growth epic-relic epic-pots epic-rug epic-web epic-flowers epic-rocks epic-critter -->

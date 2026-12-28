@@ -7,7 +7,7 @@ import { STYLES } from './public/practice.js';
 import { DM_BADGES, HERO_BADGES } from './public/badges.js';
 import { CONCEPTS } from './public/concepts.js';
 import { LESSONS } from './public/lessons.js';
-import { dress, dressMonsters, WORLDS } from './public/worlds.js';
+import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
 
 export class Refused extends Error {}
 const refuse = (msg) => { throw new Refused(msg); };
@@ -693,7 +693,7 @@ const dmOnly = {
   importAdventure(s, a, ctx) {
     const adv = a.adventure, list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That adventure has a problem with its ${what}.`));
     if (adv?.format !== 'dor-adventure' || adv.v !== 1) refuse('That is not a DoR adventure file.');
-    s.world = oneOf(adv.world, Object.keys(WORLDS), 'world');
+    s.world = oneOf(adv.world && worldOf(adv.world), Object.keys(WORLDS), 'world');
     delete s.ending;
     ctx = { ...ctx, srd: dress(ctx.srd, s.world), monsters: dressMonsters(ctx.book, s.world) };
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {

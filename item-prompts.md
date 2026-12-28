@@ -278,31 +278,6 @@ The nine, left to right, top row first:
 9. Giant’s handkerchief: a huge, crumpled, spotted red handkerchief.
 ```
 
-## Item 29
-
-<!-- space-door-card space-jet-pack space-medal space-helmet space-snack-tube cyber-scooter-key cyber-grappling-hook cyber-tower-pass cyber-recipe -->
-
-```text
-Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of items for a family science-fiction tabletop game.
-
-Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
-
-Each picture: only the item, whole and centred, filling most of its square, with a little space around it. Turn long items corner to corner so they fit. No hands, people or creatures. The background is plain, pale, softly painted parchment, exactly the same colour in all nine.
-
-Style, the same in all nine: hand-painted storybook science fiction, warm light from the upper left, rich earthy colours, thick clear outline, easy to recognise when it is very small. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
-
-The nine, left to right, top row first:
-1. Door card: a glowing plastic card with a door symbol.
-2. Jet pack: a small silver jet pack with two round engines and straps.
-3. Medal for bravery: a star-shaped medal on a blue ribbon.
-4. Space helmet: a round white helmet with a gold visor.
-5. Snack tube: a squeezy silver tube of space food with a green cap.
-6. Scooter key: a neon-pink key fob with a tiny scooter charm.
-7. Grappling hook: a folding metal hook on a coil of glowing cord.
-8. Tower pass: a clip-on visitor badge with a skyscraper symbol.
-9. Soup recipe: a stained old card with a drawing of a noodle bowl.
-```
-
 ## Item 30
 
 <!-- potion wand staff rod amulet boots gloves belt bag -->

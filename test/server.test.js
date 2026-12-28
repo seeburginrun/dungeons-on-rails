@@ -173,11 +173,13 @@ test('server: home-made adventures are kept as files', { timeout: 20000 }, async
   assert.equal((await list()).length, 0);
 });
 
-test('map and item pictures reach the players, and fantasy items stay out of Space', { timeout: 20000 }, async (t) => {
+test('map and item pictures reach the players, and fantasy items stay out of a world that looks different', { timeout: 20000 }, async (t) => {
+  WORLDS.moon = { ...WORLDS.epic, plain: true };
+  t.after(() => { delete WORLDS.moon; });
   const seen = async (world) => {
     const dir = mkdtempSync(join(tmpdir(), 'dor-'));
     writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...newState(), world }));
-    for (const f of ['ground/fantasy-floor.jpg', 'ground/space-floor.jpg', 'items/longsword.jpg', 'items/space-longsword.jpg', 'props/fantasy-chest.png', 'props/space-chest.png']) { mkdirSync(join(dir, 'uploads', f.split('/')[0]), { recursive: true }); writeFileSync(join(dir, 'uploads', f), 'x'); }
+    for (const f of ['ground/fantasy-floor.jpg', 'ground/moon-floor.jpg', 'items/longsword.jpg', 'items/moon-longsword.jpg', 'props/fantasy-chest.png', 'props/moon-chest.png']) { mkdirSync(join(dir, 'uploads', f.split('/')[0]), { recursive: true }); writeFileSync(join(dir, 'uploads', f), 'x'); }
     const app = createApp(dir);
     t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
     await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
@@ -186,20 +188,20 @@ test('map and item pictures reach the players, and fantasy items stay out of Spa
     await reader.cancel();
     return art;
   };
-  const [fantasy, space] = await Promise.all([seen('fantasy'), seen('space')]);
+  const [fantasy, moon] = await Promise.all([seen('fantasy'), seen('moon')]);
   assert.match(fantasy.ground.floor, /^ground\/fantasy-floor\.jpg\?v=\d+$/);
   assert.match(fantasy.items.longsword, /^items\/longsword\.jpg/);
-  assert.match(space.ground.floor, /^ground\/space-floor\.jpg/);
-  assert.ok(Object.values(space.items).every((url) => url.startsWith('items/space-')));
-  assert.match(space.items.longsword, /space-longsword/);
-  assert.match(space.props.chest, /space-chest/);
+  assert.match(moon.ground.floor, /^ground\/moon-floor\.jpg/);
+  assert.ok(Object.values(moon.items).every((url) => url.startsWith('items/moon-')));
+  assert.match(moon.items.longsword, /moon-longsword/);
+  assert.match(moon.props.chest, /moon-chest/);
   assert.match(fantasy.props.chest, /fantasy-chest/);
 });
 
 test('there is a prompt for every world, weapon, armour and piece of starting gear', () => {
   const ids = (f) => [...readFileSync(join(import.meta.dirname, '..', f), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
   const items = ids('item-prompts.md'), ground = ids('map-prompts.md'), srd = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'srd.json'), 'utf8'));
-  assert.equal(new Set(items).size, 126);
+  assert.equal(new Set(items).size, 117);
   // ChatGPT would not paint the sheet with the guns in it, so those two have no picture.
   for (const id of [...Object.keys(srd.weapons).filter((k) => !['musket', 'pistol'].includes(k)), ...Object.keys(srd.armors), 'shield']) assert.ok(items.includes(id), id);
   for (const x of [...Object.values(srd.classes), ...Object.values(srd.backgrounds)]) for (const g of x.kit.gear) assert.ok(itemPicture(g.name, items), g.name);

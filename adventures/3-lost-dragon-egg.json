@@ -34,21 +34,21 @@
       "notes": "Dunk the ogre charges one shiny thing each to cross. He is bored and lonely more than mean.\nHe saw the thieves: hobgoblins with a covered cart.\nHe can be paid, beaten in an arm wrestle, out-riddled or fought.",
       "rolls": [
         {
-          "label": "Arm wrestle Dunk",
+          "label": "Arm wrestle Dunk", "when": "meet",
           "key": "skill:athletics",
           "dc": 15,
           "success": "THUMP! Dunk stares at his hand. \"Best day ever,\" he says.",
           "fail": "THUMP! You now know what a pancake feels like."
         },
         {
-          "label": "Tell Dunk a riddle",
+          "label": "Tell Dunk a riddle", "when": "meet",
           "key": "ability:int",
           "dc": 13,
           "success": "Dunk thinks so hard that he sits down. You can walk right past.",
           "fail": "\"Is it a potato?\" It was a potato."
         },
         {
-          "label": "Cross the river another way",
+          "label": "Cross the river another way", "when": "before",
           "key": "skill:survival",
           "dc": 13,
           "success": "You find stepping stones hidden under the water.",
@@ -278,21 +278,21 @@
       "notes": "This fight is hard on purpose. Let the players rest first.\nAfter round 3, the egg hatches. The baby copies the first hero it sees.\nIf the heroes are losing, the mother breaks through the roof.\nReward: 200 gold each, and a dragon scale that protects against fire once.",
       "rolls": [
         {
-          "label": "Carry the egg safely",
+          "label": "Carry the egg safely", "when": "after",
           "key": "skill:sleight-of-hand",
           "dc": 13,
           "success": "Gently, gently. The egg purrs in your arms.",
           "fail": "It slips! You catch it with your knees."
         },
         {
-          "label": "Calm the baby dragon",
+          "label": "Calm the baby dragon", "when": "after",
           "key": "skill:animal-handling",
           "dc": 12,
           "success": "It climbs onto your shoulder and sneezes a tiny spark.",
           "fail": "It bites your nose. That means hello."
         },
         {
-          "label": "Scare the hobgoblins",
+          "label": "Scare the hobgoblins", "when": "meet",
           "key": "skill:intimidation",
           "dc": 15,
           "success": "\"Nobody said there would be heroes!\" One of them drops his sword.",

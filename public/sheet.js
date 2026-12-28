@@ -1,7 +1,7 @@
 // The hero sheet, split into the parts both screens show.
 import { html, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act, Confirm, Face, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
+import { act, Confirm, DeathSaves, Face, Hp, More, NumberField, Pills, Rules, Thing, toast, uploadPicture, useGame } from './ui.js';
 
 const save = (h, patch) => act('updateHero', { hero: h.id, patch });
 export const heroLine = (h, srd) => `${srd.species[h.species].name} ${srd.classes[h.class].name.toLowerCase()}, level ${h.level}`;
@@ -33,7 +33,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
   return html`<div class="sheet">
     <header class="sheet-head"><${Face} who=${h} size="face--l" /><div><h1>${h.name}</h1><p>${heroLine(h, srd)}</p>${h.player && html`<p class="muted">Played by ${h.player}</p>`}</div></header>
     <section class="block" data-tour="hp" data-help="HP is your health. At 0 you fall down."><${Hp} hp=${h.hp} max=${max} temp=${h.tempHp} />
-      ${h.hp <= 0 && html`<p class="note">${h.name} is down. A friend can help, or the Dungeon Master will ask for a death save.</p>`}
+      ${h.hp <= 0 && html`<p class="note">${h.name} is down. A friend can help. On your turn you roll a death save.</p><${DeathSaves} h=${h} />`}
       <div class="row hp-row"><button type="button" class="btn" data-tip="Take this many HP away." onClick=${() => act('hp', { hero: h.id, delta: -amount })}>Ouch</button>
         <div class="stepper" role="group" aria-label="How many HP"><button type="button" class="btn" aria-label="One less" onClick=${() => setAmount(Math.max(1, amount - 1))}>−</button><output>${amount}</output><button type="button" class="btn" aria-label="One more" onClick=${() => setAmount(Math.min(200, amount + 1))}>+</button></div>
         <button type="button" class="btn btn--heal" data-tip="Get this many HP back." onClick=${() => act('hp', { hero: h.id, delta: amount })}>Heal</button></div>

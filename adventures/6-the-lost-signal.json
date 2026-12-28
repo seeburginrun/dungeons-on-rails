@@ -35,7 +35,7 @@
       "notes": "The station’s garden has woken up and is eating the power. The repair robots have not had orders for a month, so they \"repair\" everything they see. That includes visitors.\nA hero who gives a robot a clear order, in a boss voice, can send it to tidy a cupboard.\nThe control desk in the north-east room shows where the crew are: all in the garden.\nReward: a med patch, 10 gold and a door card in the south-east locker.",
       "rolls": [
         {
-          "label": "Give the robots an order",
+          "label": "Give the robots an order", "when": "meet",
           "key": "skill:intimidation",
           "dc": 12,
           "success": "\"Yes. Captain,\" it beeps, and rolls off to sweep the wall.",
@@ -63,7 +63,7 @@
           "y": 7
         },
         {
-          "monster": "skeleton",
+          "monster": "giant-rat",
           "x": 15,
           "y": 12
         },
@@ -174,14 +174,14 @@
       "notes": "The plants are not evil. They were alone, so they are keeping the crew safe and warm. They think visitors want to steal their friends.\nWatering them, singing to them or saying thank you calms them down.\nThe crew wake up when the leaves are peeled off. Captain Okoro is the one who is snoring.\nReward: the captain gives them 30 gold and a jet pack that works once.",
       "rolls": [
         {
-          "label": "Calm the plants",
+          "label": "Calm the plants", "when": "meet",
           "key": "skill:nature",
           "dc": 12,
           "success": "You pat the nearest leaf. A shiver goes round the whole room, and the vines let go.",
           "fail": "A vine pats you back. Quite hard."
         },
         {
-          "label": "Free the crew",
+          "label": "Free the crew", "when": "after",
           "key": "skill:medicine",
           "dc": 10,
           "success": "They yawn and stretch. \"Is it Tuesday?\" says one. It is not Tuesday.",
@@ -308,7 +308,7 @@
       "notes": "The roots are giving the robot bad orders. Pulling them off, instead of hitting it, turns it back into a friend.\nTouching plasma does 2d6 fire damage. Tell the players that before anyone goes near it.\nThe three switches must be pressed in rainbow order: red, green, blue. Say that they are glowing.\nReward: 50 gold, a medal each, and Halo Nine paints their names on the airlock.",
       "rolls": [
         {
-          "label": "Pull off the roots",
+          "label": "Pull off the roots", "when": "meet",
           "key": "skill:athletics",
           "dc": 13,
           "success": "Snap! The robot’s eyes turn blue. \"OH DEAR,\" it says. \"HAVE I BEEN RUDE?\"",

@@ -183,14 +183,14 @@
           "fail": "You catch the edge by your fingers. Who is going to pull you up?"
         },
         {
-          "label": "Hack a drone",
+          "label": "Hack a drone", "when": "meet",
           "key": "skill:arcana",
           "dc": 13,
           "success": "Its light turns green, and it follows you like a duckling.",
           "fail": "Its light turns even redder."
         },
         {
-          "label": "Charm Mr Finch",
+          "label": "Charm Mr Finch", "when": "meet",
           "key": "skill:persuasion",
           "dc": 10,
           "success": "\"In my day, we knocked,\" he says. Then he smiles, and shows you a hidden ladder.",
@@ -304,21 +304,21 @@
       "notes": "The recipe is in the north-east room. The live wires in the south-east room do 1d10 lightning damage. Tell the players that they are sparking.\nThe guard robot has to obey anyone who gives it an order in rhyme. The staff find this very annoying.\nMr Smile, the boss, is only a hologram. Behind the curtain is a tired cook, who would much rather work for Granny.\nReward: the recipe, 40 gold, and the best soup anyone has ever had. Everyone gets their HP back.",
       "rolls": [
         {
-          "label": "Sneak past the cameras",
+          "label": "Sneak past the cameras", "when": "before",
           "key": "skill:stealth",
           "dc": 12,
           "success": "You move when the cameras blink. They never see you.",
           "fail": "\"SMILE,\" say the cameras. \"YOU ARE ON SCREEN.\""
         },
         {
-          "label": "Swap the chip for a biscuit",
+          "label": "Swap the chip for a biscuit", "when": "after",
           "key": "skill:sleight-of-hand",
           "dc": 14,
           "success": "One smooth move. The cushion does not even wobble.",
           "fail": "The cushion says: \"That is a biscuit.\""
         },
         {
-          "label": "Order the robot in rhyme",
+          "label": "Order the robot in rhyme", "when": "meet",
           "key": "skill:performance",
           "dc": 12,
           "success": "It bows. \"A rhyme so fine! The door is thine.\"",

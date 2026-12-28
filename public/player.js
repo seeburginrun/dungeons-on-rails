@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
-import { act, connect, DiceTray, Face, loadSrd, RollFlow, RollLine, toast, useGame } from './ui.js';
+import { act, connect, DiceTray, Face, knockOn, LevelUp, loadSrd, RollFlow, RollLine, toast, useGame } from './ui.js';
 import { HelpButton, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
@@ -60,12 +60,12 @@ function App({ srd: plain }) {
   const coach = tips && myTurn && html`<${TurnCoach} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
   const todo = playerNext(game, h, mine?.id, waiting);
   const guide = (t) => (myTurn ? { from: R.walkStart(map, t, e.from), reach: R.reachNow(h, srd, e.did), show: tips } : { from: t });
-  const free = game.kidsMove && (!e?.started || myTurn);
-  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${coach}${tips && !myTurn && !wide && map && html`<p class="map-hint">${e ? todo.text : game.kidsMove ? 'Drag your hero to walk. Walls and shut doors stop you.' : todo.text}</p>`}
+  const free = h.hp > 0 && game.kidsMove && (!e?.started || myTurn);
+  const mapPart = html`<section class="map-part" aria-label="Map" data-tour="map">${coach}${tips && !myTurn && !wide && map && html`<p class="map-hint">${e ? todo.text : game.kidsMove ? 'Drag your hero to walk. Next to a shut door? Press it.' : todo.text}</p>`}
     ${e && html`<div class=${`turns ${myTurn ? 'is-mine' : ''}`}><p role="status"><strong>${!e.started ? 'A fight is starting!' : myTurn ? 'Your turn!' : e.turn ? `${nameOf(e.turn)}'s turn` : 'Something is happening'}</strong></p>
       <ol>${e.order.filter((o) => o.ready).map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(o.tokenId)}</li>`)}</ol>
       ${myTurn && !tips && html`<button type="button" class="btn" data-tip="Ends your turn, so the next one can play." onClick=${() => act('endTurn', { hero: h.id })}>I am done</button>`}</div>`}
-    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onPick=${(t) => t?.kind && setThing(t.id)} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
+    ${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => t.heroId === h.id && free} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') knockOn(h, cell); }} onMove=${(t, x, y) => act('moveToken', { hero: h.id, token: t.id, x, y })} />${mine && !map.image && html`<${Eye} key=${`${map.id} ${game.world}`} map=${map} piece=${mine} heroes=${game.heroes} onWalk=${free ? (x, y) => act('moveToken', { hero: h.id, token: mine.id, x, y }) : null} />`}` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</section>`;
 
   return html`<div class=${`player tab-${at}`}>
     ${game.practice && html`<p class="practice-bar">The Dungeon Master is practising. Nothing here is kept.</p>`}
@@ -83,6 +83,7 @@ function App({ srd: plain }) {
     ${flow && html`<${RollFlow} key=${flow.request?.id ?? flow.check ?? flow.attack?.id} flow=${flow} onClose=${() => { if (flow.request) setLater([...later, flow.request.id]); setFlow(null); }} />`}
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring} />
+    <${LevelUp} game=${game} mine=${h.id} />
     ${touring && !flow && html`<${Tour} steps=${playerTour(h, { magic: tabs.some(([k]) => k === 'magic'), next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
 }
 

@@ -44,7 +44,7 @@
           "fail": "You win nothing. The stall laughs at you. The stall!"
         },
         {
-          "label": "Pretend to have fun",
+          "label": "Pretend to have fun", "when": "meet",
           "key": "skill:performance",
           "dc": 13,
           "success": "The ticket men clap their metal hands, and let you pass.",
@@ -298,21 +298,21 @@
       "notes": "Saying BEDTIME loudly makes the Ringmaster stop for one round. Three different heroes saying it, on three turns, turns it off for good.\nIt is not evil. It is doing what it was told, and it is worn out too.\nThe flying swords are the knife act. They stop at once if someone takes a bow.\nReward: Tilda wakes up. She gives them 60 gold, free rides for life and the Ringmaster’s hat.",
       "rolls": [
         {
-          "label": "Swing on the trapeze",
+          "label": "Swing on the trapeze", "when": "meet",
           "key": "skill:acrobatics",
           "dc": 13,
           "success": "You fly over the ring, and land by the big brass key in its back.",
           "fail": "You swing out, and back, and out, and back. It is quite nice up here, but you are stuck."
         },
         {
-          "label": "Find the wind-up key",
+          "label": "Find the wind-up key", "when": "meet",
           "key": "skill:perception",
           "dc": 12,
           "success": "There! Between its shoulders, a golden key is slowly turning.",
           "fail": "There are so many cogs. One of them must matter."
         },
         {
-          "label": "Give it a new order",
+          "label": "Give it a new order", "when": "meet",
           "key": "skill:arcana",
           "dc": 15,
           "success": "You find the little card with its orders on. You cross out FUN, and write REST.",

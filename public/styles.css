@@ -333,3 +333,30 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .plain > legend { padding: 0; font-weight: 700; }
 .roll-edit { display: grid; gap: var(--space-sm); padding-block: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule); }
+
+/* Death saves */
+.saves { display: flex; gap: var(--space-md); margin: 0; }
+.saves div { display: flex; align-items: center; gap: var(--space-xs); }
+.saves dd { display: flex; gap: var(--space-2xs); margin: 0; }
+.saves i { width: 1rem; height: 1rem; border: 2px solid currentColor; border-radius: 50%; }
+.saves .is-good { background: var(--hero-green); }
+.saves .is-bad { background: var(--hero-red); }
+
+/* Levelling up: paper flies out of two poppers, and balloons float past. Only transform and opacity move. */
+.party-time { position: fixed; inset: 0; z-index: var(--z-toast); display: grid; place-items: center; padding: var(--space-md); overflow: clip; pointer-events: none; }
+.party-card { display: grid; justify-items: center; gap: var(--space-sm); max-width: 26rem; padding: var(--space-lg); color: var(--color-ink); background: var(--color-paper); border: 3px solid var(--gilt); border-radius: var(--radius-stock); text-align: center; pointer-events: auto; position: relative; animation: party-in 400ms ease-out; }
+.party-card h2 { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.party-card ul { padding: 0; margin: 0; list-style: none; }
+.popper { position: absolute; bottom: 30%; left: 18%; }
+.popper--1 { left: 82%; }
+.popper i { position: absolute; width: 10px; height: 16px; opacity: 0; animation: paper 2600ms var(--wait) cubic-bezier(.1, .7, .3, 1) 2 backwards; }
+.balloon { position: absolute; left: var(--at); top: 100%; width: clamp(44px, 9vmin, 84px); aspect-ratio: 4 / 5; background: var(--balloon); border: 2px solid var(--color-ink); border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; animation: float-up 6s var(--wait) linear 2 both; }
+.balloon::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: 90%; background: var(--color-ink); }
+@keyframes party-in { from { transform: scale(.7); opacity: 0; } }
+@keyframes paper { 0% { transform: none; opacity: 1; } 45% { transform: translate(var(--x), var(--y)) rotate(var(--turn)); opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 60vmin)) rotate(calc(var(--turn) * 2)); opacity: 0; } }
+@keyframes float-up { from { transform: none; } 50% { transform: translate(14px, -70vh) rotate(4deg); } to { transform: translate(-6px, calc(-100vh - 220px)) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .party-card, .popper i, .balloon { animation: none; }
+  .popper { display: none; }
+  .balloon { top: 6%; }
+}

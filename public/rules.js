@@ -156,11 +156,26 @@ export function fightLevel(levels, ratings) {
   const xp = ratings.reduce((n, cr) => n + XP[cr], 0), [low, moderate, high] = [0, 1, 2].map((i) => levels.reduce((n, l) => n + BUDGET[l - 1][i], 0));
   return { xp, high, word: xp <= low ? 'Easy' : xp <= moderate ? 'Medium' : xp <= high ? 'Hard' : 'Too hard' };
 }
+/** When a scene's roll fits. No value means any time. */
+export const WHEN = { before: 'Before they meet the monsters', meet: 'When they meet the monsters', after: 'After the monsters are gone' };
+/** The heroes on a map, or every hero when none are on it yet. */
+export const partyOn = (game, map) => { const here = Object.values(map.tokens).filter((t) => t.heroId).map((t) => game.heroes[t.heroId]); return here.length ? here : Object.values(game.heroes); };
+/** The monsters that would fight now: the ones in the open, or the hidden ones when nobody else is left. */
+export const wave = (map) => { const up = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0), open = up.filter((t) => !t.hidden); return open.length ? open : up; };
+/** Monsters to set aside so a fight suits the party, weakest first. Small heroes are swamped when there are more monsters than heroes, whatever the XP says. */
+export function tooMany(levels, foes, list) {
+  if (!levels.length) return [];
+  const xp = (t) => XP[list?.[t.monster]?.cr] ?? 0, stay = [...foes].sort((a, b) => xp(a) - xp(b)), out = [], most = levels.length * (Math.max(...levels) <= 2 ? 1 : 2), budget = levels.reduce((n, l) => n + BUDGET[l - 1][1], 0);
+  while (stay.length > 1 && (stay.length > most || stay.reduce((n, t) => n + xp(t), 0) > budget)) out.push(stay.shift());
+  return out;
+}
+/** Whether a hero who is down has finished rolling death saves: safe, or lost. */
+export const deathDone = (h) => h.hp <= 0 && (h.death?.good >= 3 || h.death?.bad >= 3);
 export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 5;
 
 /** Conditions that stop a hero from moving. */
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
-export const speedNow = (h, srd) => (h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
+export const speedNow = (h, srd) => (h.hp <= 0 || h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
 export const reachNow = (h, srd, did) => speedNow(h, srd) * (did === 'dash' ? 2 : 1);
 /** Things that can stand on a map. Any of them can have treasure inside. */
 export const PROPS = { chest: 'Treasure chest', barrel: 'Barrel', table: 'Table', campfire: 'Campfire', bookshelf: 'Bookshelf', bed: 'Bed', statue: 'Statue', cart: 'Cart' };

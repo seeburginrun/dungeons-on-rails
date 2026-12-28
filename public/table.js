@@ -1,6 +1,6 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
 import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, connect, loadSrd, useGame, useMusic } from './ui.js';
+import { act, connect, knockOn, LevelUp, loadSrd, useGame, useMusic } from './ui.js';
 import * as R from './rules.js';
 import { MapView } from './map.js';
 import { OpenThing } from './things.js';
@@ -20,11 +20,11 @@ function App({ srd }) {
     ${!far && now?.heroId && html`<button type="button" class="btn" onClick=${() => act('endTurn', { hero: now.heroId })}>${nameOf(now)} is done</button>`}</div>`;
   const guide = (t) => (e?.turn === t.id && game.heroes[t.heroId] ? { from: R.walkStart(map, t, e.from), reach: R.reachNow(game.heroes[t.heroId], srd, e.did), show: true } : { from: t });
   // Whoever stands nearest is the one who looks inside.
-  const seen = map?.props?.[thing], nearest = seen && Object.values(map.tokens).filter((t) => t.heroId && game.heroes[t.heroId].hp > 0).sort((a, b) => R.feet(a, seen) - R.feet(b, seen))[0];
+  const closest = (to) => Object.values(map.tokens).filter((t) => t.heroId && game.heroes[t.heroId].hp > 0).sort((a, b) => R.feet(a, to) - R.feet(b, to))[0], seen = map?.props?.[thing], nearest = seen && closest(seen);
   const flip = () => { localStorage.setItem('dor.sound', sound ? 'off' : 'on'); setSound(!sound); };
   // The strip on the far side is upside down, for whoever sits there.
   return html`<main class="table-map">${!online && html`<p class="offline" role="alert">Lost the game. Trying to get back in.</p>`}<h1 class="visually-hidden">Table map</h1>${strip(true)}
-    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Music on' : 'Music off'}</button>${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.kidsMove && (!e?.started || e.turn === t.id)} guide=${guide} onPick=${(t) => t?.kind && setThing(t.id)} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${strip(false)}${seen && nearest && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${game.heroes[nearest.heroId]} me=${nearest} onClose=${() => setThing(null)} />`}</main>`;
+    <div class="map-spot"><button type="button" class="btn table-sound" aria-pressed=${sound} onClick=${flip}>${sound ? 'Music on' : 'Music off'}</button>${map ? html`<${MapView} key=${game.world} map=${map} heroes=${game.heroes} turn=${e?.turn} canMove=${(t) => !!t.heroId && game.heroes[t.heroId].hp > 0 && game.kidsMove && (!e?.started || e.turn === t.id)} guide=${guide} onPick=${(t, cell) => { if (t?.kind) setThing(t.id); else if (!t && map.terrain[cell] === 'D') { const who = closest({ x: cell % map.cols, y: Math.floor(cell / map.cols) }); if (who) knockOn(game.heroes[who.heroId], cell); } }} onMove=${(t, x, y) => act('moveToken', { hero: t.heroId, token: t.id, x, y })} />` : html`<div class="empty"><h2>No map yet</h2><p>It shows up here when the Dungeon Master opens one.</p></div>`}</div>${strip(false)}${seen && nearest && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${game.heroes[nearest.heroId]} me=${nearest} onClose=${() => setThing(null)} />`}<${LevelUp} game=${game} /></main>`;
 }
 
 const root = document.getElementById('app');

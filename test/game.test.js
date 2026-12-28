@@ -232,7 +232,7 @@ test('doing what the guide says plays every adventure to the end', () => {
     assert.equal(nextSteps(viewFor(t.s, true), null)[0].go.dialog, 'adventures');
     at = t.dm('importAdventure', { adventure }).map;
     for (let n = 0; n < 1500; n++) {
-      const game = viewFor(t.s, true), step = nextSteps(game, game.maps[at], monsters)[0];
+      const game = viewFor(t.s, true), steps = nextSteps(game, game.maps[at], monsters), step = steps[0].learn === 'explore' ? steps[1] : steps[0];
       assert.ok(step?.title && ideasFor(game, game.maps[at]).length, 'there is always something to do');
       if (step.go?.dialog) break;
       if (step.do?.[0] === 'startEncounter') { fights++; [...game.maps[at].terrain].forEach((c, cell) => c === 'D' && t.dm('door', { map: at, cell })); }
@@ -248,7 +248,7 @@ test('doing what the guide says plays every adventure to the end', () => {
       seen.push(step.title);
     }
     assert.equal(seen.filter((x) => x === 'Tell the story').length, adventure.scenes.length, seen.join(' > '));
-    assert.equal(fights, adventure.scenes.length);
+    assert.ok(fights >= adventure.scenes.length, seen.join(' > '));
     assert.ok(hits, 'monsters are told to attack');
     assert.equal(at, Object.keys(t.s.maps).at(-1));
   }
@@ -265,8 +265,132 @@ test('the guide copes with trouble', () => {
   assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 5);
   t.kid('hp', { hero: h, delta: -99 });
   assert.equal(step().title, 'Every hero is down');
+  t.dm('endEncounter');
+  assert.equal(step().title, 'The heroes are out cold');
+  t.dm(...step().do);
+  assert.match(step().title, /attacked/);
   t.dm('deleteMap', { map });
   assert.equal(nextSteps(viewFor(t.s, true), null)[0].button, 'Pick an adventure');
+});
+
+const cellar = (heroes) => {
+  const t = table(), ids = Array.from({ length: heroes }, (_, i) => t.kid('createHero', hero({ name: `H${i}` })).hero), map = t.dm('importAdventure', { adventure: adventures[0] }).map;
+  t.dm('showMap', { map });
+  t.dm('addHeroes', { map, x: 2, y: 2 });
+  return { t, ids, map, steps: () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters, srd); }, foes: () => Object.values(t.s.maps[map].tokens).filter((x) => !x.heroId) };
+};
+test('a small party gets a smaller fight, and the extras can come back', () => {
+  for (const [n, left] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
+    const { t, map, steps, foes } = cellar(n), first = steps()[0];
+    assert.equal(first.learn === 'fit', n < 4, `${n} heroes`);
+    if (n < 4) t.dm(...first.do);
+    assert.equal(foes().filter((x) => !x.hidden).length, left);
+    assert.ok(foes().some((x) => x.hidden), 'the surprise is left alone');
+    if (n < 4) t.dm('fitFight', { map, back: true });
+    assert.equal(foes().length, 5);
+    t.dm('updateMap', { map, skip: 'fit' });
+    assert.notEqual(steps()[0].learn, 'fit');
+  }
+});
+
+test('the guide waits until they meet, and forgets what is skipped', () => {
+  const { t, map, ids, steps, foes } = cellar(4), has = (w) => steps().some((s) => w.test(s.title + s.button));
+  t.dm('updateMap', { map, told: true });
+  assert.equal(steps()[0].button, 'Ask: Listen at the door');
+  assert.ok(!has(/Make friends with a rat/), 'no rat to befriend yet');
+  t.dm('updateMap', { map, skip: steps()[0].skip });
+  assert.ok(!has(/Listen at the door/));
+  t.dm('updateMap', { map, skip: 'roll:Climb over the barrels' });
+  t.dm('updateMap', { map, skip: steps().find((s) => s.skip?.startsWith('letter'))?.skip ?? 'x' });
+  assert.equal(steps()[0].title, 'Let them explore');
+  assert.match(steps()[1].button, /^Open the door to the (east|south)$/);
+  t.dm('door', { map, cell: 3 * 18 + 6 });
+  assert.ok(!has(/Open the door/), 'the way to the rats is open, so no other door is pushed');
+  t.dm('updateMap', { map, fogAll: true });
+  assert.equal(steps()[0].title, 'They have met');
+  assert.ok(has(/Make friends with a rat/));
+  t.dm('startEncounter', { map });
+  assert.ok(!t.s.encounter.order.some((o) => t.s.maps[map].tokens[o.tokenId].hidden), 'the hidden swarm stays out');
+  const swarm = foes().find((x) => x.hidden).id;
+  t.dm('updateToken', { token: swarm, hidden: false });
+  assert.ok(t.s.encounter.order.some((o) => o.tokenId === swarm), 'it joins when it is shown');
+  t.dm('updateToken', { token: swarm, hidden: true });
+  t.dm('endEncounter');
+  for (const f of foes()) if (!f.hidden) t.dm('updateToken', { token: f.id, delta: -99 });
+  assert.ok(!has(/Make friends with a rat/), 'no rat left to befriend');
+  t.dm('hp', { hero: ids[0], delta: -99 });
+  assert.match(steps()[0].title, /H0 is still down/);
+  t.dm(...steps()[0].do);
+  assert.ok(has(/Something is still hiding/));
+  t.dm('updateMap', { map, skip: 'hiding' });
+  assert.ok(!has(/hiding/) && steps().some((s) => s.learn === 'end'));
+});
+
+test('a player knocks, and the Dungeon Master answers', () => {
+  const { t, ids: [h], map, steps } = cellar(1), door = 3 * 18 + 6, me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId).id;
+  t.dm('updateMap', { map, fogAll: true });
+  assert.throws(() => t.kid('knock', { hero: h, cell: door }), /Walk up/);
+  t.dm('moveToken', { token: me, x: 5, y: 3 });
+  assert.throws(() => t.kid('knock', { hero: h, cell: 0 }), /no shut door/);
+  t.kid('knock', { hero: h, cell: door });
+  t.kid('knock', { hero: h, cell: door });
+  assert.equal(t.s.maps[map].knocks.length, 1);
+  assert.ok(!('knocks' in viewFor(t.s, false).map));
+  assert.match(steps()[0].title, /wants to open a door/);
+  t.dm(...steps()[1].do);
+  assert.equal(t.s.maps[map].knocks.length, 0);
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [1] });
+  assert.equal(t.s.maps[map].terrain[door], 'D');
+  t.kid('knock', { hero: h, cell: door });
+  t.dm(...steps()[1].do);
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [20] });
+  assert.equal(t.s.maps[map].terrain[door], 'O');
+  assert.throws(() => t.dm('askRoll', { heroIds: [h], key: 'none', door: { map, cell: 9999 } }), /door|square|number|from/);
+});
+
+test('a hero who is down rolls death saves, and the app counts them', () => {
+  const { t, h, map, heroToken, goblin } = fight();
+  t.dm('settings', { gentle: false });
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [20] });
+  t.dm('setInitiative', { token: goblin, init: 1 });
+  t.dm('endTurn');
+  t.dm('hp', { hero: h, delta: -99 });
+  const roll = (die) => { while (!t.s.requests.length) t.dm('endTurn'); t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [die] }); return t.s.heroes[h]; };
+  assert.throws(() => t.kid('moveToken', { hero: h, token: heroToken, x: 1, y: 1 }), /down/);
+  assert.deepEqual(roll(10).death, { good: 1, bad: 0 });
+  assert.match(t.last().text, /1 of 3/);
+  assert.deepEqual(roll(1).death, { good: 1, bad: 2 });
+  assert.equal(roll(20).hp, 1);
+  assert.ok(!t.s.heroes[h].death);
+  t.dm('hp', { hero: h, delta: -9 });
+  for (const _ of [1, 2, 3]) roll(12);
+  assert.ok(R.deathDone(t.s.heroes[h]));
+  for (let i = 0; i < 4; i++) { t.dm('endTurn'); assert.equal(t.s.requests.length, 0); assert.equal(t.s.encounter.turn, goblin); }
+  assert.throws(() => t.dm('askRoll', { heroIds: [h], key: 'death' }), /still in danger/);
+  t.dm('hp', { hero: h, delta: 5 });
+  assert.ok(!t.s.heroes[h].death);
+  t.dm('hp', { hero: h, delta: -9 });
+  while (!t.s.requests.length) t.dm('endTurn');
+  t.dm('hp', { hero: h, delta: 3 });
+  assert.equal(t.s.requests.length, 0, 'healed, so no roll is needed');
+});
+
+test('the gentle start keeps everyone up in round one only', () => {
+  const { t, h, map, heroToken, goblin } = fight();
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [1] });
+  const bite = () => { do t.dm('attack', { token: goblin, attack: 0, target: heroToken, dice: [20] }); while (t.last().outcome !== 'hit'); t.dm('damage', { roll: t.last().id, total: 50 }); };
+  bite();
+  bite();
+  assert.equal(t.s.heroes[h].hp, 1);
+  assert.equal(t.last().spared, 'Mia');
+  assert.ok(!('spared' in viewFor(t.s, false).rolls.at(-1)));
+  while (t.s.encounter.round === 1) t.dm('endTurn');
+  bite();
+  assert.equal(t.s.heroes[h].hp, 0);
+  bite();
+  assert.equal(t.s.heroes[h].death.bad, 2, 'a critical hit on someone who is down counts twice');
 });
 
 test('a broken adventure adds nothing', () => {

@@ -37,7 +37,7 @@
       "notes": "Winter is a person: a giant queen called Hrimra. She stole spring because it always leaves, and she was tired of being left.\nThe wolves are under her spell. The ember’s light breaks it. Holding it up counts as the one thing a hero does that turn.\nWhoever carries the ember is never cold. They also cannot tell a lie. Do not say so. Let them find out.\nReward: a warm cloak each, and the old woman’s blessing: one roll they may take again.",
       "rolls": [
         {
-          "label": "Hear what the wolves sing",
+          "label": "Hear what the wolves sing", "when": "meet",
           "key": "skill:animal-handling",
           "dc": 12,
           "success": "It is not a hunting song. It is a sad one. They are asking for help.",
@@ -183,7 +183,7 @@
       "notes": "The giant is Bolli, Hrimra’s son. He is bored and lonely, and he has a cold. He would love somebody to play with.\nIf they win a game, tell him a story or make him laugh, he carries them across.\nThe bridge joins in with music. A hero who sings makes it wider for one round.\nA hero who falls lands on a ledge, takes 2d6 damage and has to climb.\nReward: Bolli’s lucky pebble. It is as big as a shield, and works as one.",
       "rolls": [
         {
-          "label": "Make Bolli laugh",
+          "label": "Make Bolli laugh", "when": "meet",
           "key": "skill:performance",
           "dc": 13,
           "success": "He laughs so hard that snow falls off three mountains.",
@@ -330,7 +330,7 @@
           "fail": "The ice creaks. Every head in the hall turns."
         },
         {
-          "label": "Break the ice on the pool",
+          "label": "Break the ice on the pool", "when": "meet",
           "key": "ability:str",
           "dc": 13,
           "success": "Crack! Something golden shines at the bottom. The Barrow King stops where he is.",

@@ -1,7 +1,7 @@
 // Asks a player what they want to do on their turn, and helps with whatever they pick. They can do things in any order, as in the rules.
 import { html } from './vendor/preact-htm.js';
 import * as R from './rules.js';
-import { act } from './ui.js';
+import { act, DeathSaves } from './ui.js';
 
 /** What to show when a turn starts, or when the hero has just done something. */
 export const firstStep = (did) => (did === 'dash' ? 'move' : 'ask');
@@ -19,7 +19,7 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(did && x.action));
 
   let body;
-  if (h.hp <= 0) body = html`<p>You are down, so you cannot do much. The Dungeon Master may ask for a death save. A friend can heal you.</p>${done}`;
+  if (h.hp <= 0) body = html`<p>You are down. Roll your death save when it pops up: 10 or more is good. Three good ones and you are safe. A friend can heal you.</p><${DeathSaves} h=${h} />${done}`;
   else if (step === 'move') body = html`<p role="status">${lost ? lost : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left} feet too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved} feet. You can go ${left} more.` : `Drag your hero to a gold square. You can go ${reach} feet, which is ${reach / 5} squares.`}</p>
       <div class="row">${toMap && btn('Go to the map', () => go('map'), main)}${moved ? btn('Next', () => setStep('ask'), toMap ? 'btn' : main) : back}</div>`;
   else if (step === 'attack') body = html`<p>Pick one. Swords and axes only reach the next square. Bows and many spells go further.</p>
@@ -31,6 +31,6 @@ export function TurnCoach({ h, srd, game, piece, magic, at, wide, step, setStep,
   else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : left < 0 ? `You moved ${-left} feet too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left} feet${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ' You have Extra Attack, so you can attack again.' : ''}${brief ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>
       <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${!did && magic && btn('Cast a spell', () => { setStep('cast'); go('magic'); })}${heals.length > 0 && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
 
-  const title = h.hp <= 0 ? 'Your turn!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);
+  const title = h.hp <= 0 ? 'Hold on!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);
   return html`<section class="coach" aria-label="Your turn"><div class="row row--between"><h2>${title}</h2>${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div>${body}</section>`;
 }

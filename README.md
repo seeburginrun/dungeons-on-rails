@@ -63,6 +63,16 @@ Hits and heals count by themselves, for heroes and monsters. The nearest target 
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
+## Fights that fit your party
+
+The ready-made adventures are made for three or four heroes. With fewer, or with small heroes against a crowd, **What next?** offers to set the weakest monsters aside until the fight is fair. **Bring back** on the **Table** tab puts them on the map again. Hidden monsters stay out of a fight until you show them, or until they are the only ones left.
+
+**Gentle start to fights** is on from the beginning. In round one, a hit that would drop a hero leaves them on 1 HP, so everyone gets a turn. Turn it off in **Settings**.
+
+When a hero falls, their screen asks for a death save on each of their turns, and DoR counts the good and bad rolls. After three bad ones, you decide what happens to them.
+
+When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, they stay still.
+
 ## Treasure, letters and rests
 
 - **Treasure:** open the **Things** tab and press a chest, a barrel or anything else to put it on the map. Drag it into place, then type what is inside or press **Fill it for me**. A player opens it by standing next to it and pressing it. Then everyone can see what is inside, share out the gold and put things in their bags.
@@ -124,7 +134,7 @@ If Ollama runs on another computer, type its address under **AI players**, such 
 
 ## Doors and walls
 
-Players walk round walls and stop at shut doors, in a fight or out of one. To open or shut a door, press it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
+Players walk round walls and stop at shut doors, in a fight or out of one. To open a door, a player stands next to it and presses it. You then choose: open it, leave it shut, or say it is stuck and ask for a roll. If the roll works, the door opens by itself. You can also open or shut any door by pressing it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
 
 ## My view
 

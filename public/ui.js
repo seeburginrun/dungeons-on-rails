@@ -240,7 +240,30 @@ export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.ou
   <div class="roll-top"><${Face} who=${{ ...game.heroes[r.who.heroId], ...r.who }} size="face--s" /><div class="roll-words"><strong>${r.who.name}</strong> ${r.label}${r.kind === 'damage' ? ' damage' : ''}${r.target ? ` ${r.kind === 'heal' ? 'for' : 'on'} ${r.target.name}` : ''}
     <div class="muted">${r.save && r.kind === 'attack' ? outcomeText(r) : `${sums(r)}${r.manual ? ' (real dice)' : ''}`}</div></div>
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
-  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${children}</li>`;
+  ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
+
+/** A player asks to open a shut door. The Dungeon Master answers. */
+export const knockOn = async (h, cell) => { if (await act('knock', { hero: h.id, cell })) toast(`${h.name} asks to open the door.`); };
+
+/** Death saves so far, as dots to fill. */
+export const DeathSaves = ({ h }) => html`<dl class="saves">${[['good', 'Good'], ['bad', 'Bad']].map(([k, name]) => html`<div key=${k}><dt>${name}</dt><dd role="img" aria-label=${`${h.death?.[k] ?? 0} of 3`}>${[1, 2, 3].map((n) => html`<i class=${n <= (h.death?.[k] ?? 0) ? `is-${k}` : ''}></i>`)}</dd></div>`)}</dl>`;
+
+// The same party every time, so nothing jumps about when the screen draws again.
+const PAPER = Array.from({ length: 60 }, (_, i) => { const a = (i * 137.5 * Math.PI) / 180; return { x: Math.cos(a) * (12 + (i * 7) % 34), y: Math.sin(a) * (10 + (i * 11) % 26) - 14, turn: (i * 97) % 720, wait: (i % 5) * 40, colour: R.COLOURS[i % R.COLOURS.length], side: i % 2 }; });
+/** Party poppers and balloons when a hero goes up a level. mine: only celebrate this hero. No mine means everyone, for the table. */
+export function LevelUp({ game, mine }) {
+  const before = useRef(null), [who, setWho] = useState([]), heroes = Object.values(game.heroes).filter((h) => !mine || h.id === mine), now = heroes.map((h) => `${h.id}:${h.level}`).join();
+  useEffect(() => {
+    const up = before.current ? heroes.filter((h) => before.current[h.id] && h.level > before.current[h.id]).map((h) => h.id) : [];
+    before.current = Object.fromEntries(heroes.map((h) => [h.id, h.level]));
+    if (up.length) setWho((was) => [...new Set([...was, ...up])]);
+  }, [now]);
+  const shown = who.map((id) => game.heroes[id]).filter(Boolean);
+  if (!shown.length) return null;
+  return html`<div class="party-time"><div aria-hidden="true">${[0, 1].map((side) => html`<div class=${`popper popper--${side}`} key=${side}>${PAPER.filter((p) => p.side === side).map((p, i) => html`<i key=${i} style=${{ '--x': `${p.x}vmin`, '--y': `${p.y}vmin`, '--turn': `${p.turn}deg`, '--wait': `${p.wait}ms`, background: `var(--hero-${p.colour})` }}></i>`)}</div>`)}
+    ${R.COLOURS.map((c, i) => html`<span class="balloon" key=${c} style=${{ '--at': `${4 + i * 12.5}%`, '--wait': `${(i * 370) % 1500}ms`, '--balloon': `var(--hero-${c})` }}></span>`)}</div>
+    <div class="party-card" role="status"><h2>${shown.length === 1 ? `${shown[0].name} is level ${shown[0].level}!` : 'Level up!'}</h2>${shown.length > 1 && html`<ul>${shown.map((h) => html`<li key=${h.id}>${h.name} is level ${h.level}</li>`)}</ul>`}<p>${mine ? 'You are stronger now. Look at your Hero page to see what is new.' : 'Well played, everyone.'}</p><button type="button" class="btn btn--primary" onClick=${() => setWho([])}>Hooray!</button></div></div>`;
+}
 
 let book;
 export const loadSrd = async () => (book ??= await api('/srd.json'));

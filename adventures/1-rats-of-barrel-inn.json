@@ -28,17 +28,17 @@
         "##################"
       ],
       "read": "Marta the innkeeper holds up a lantern. \"Something is eating my cheese,\" she whispers. \"All of it. Even the smelly one.\" The cellar steps creak. Below, something squeaks. Then a lot of things squeak.",
-      "notes": "The rats are not bad, only hungry. They dug in from the old drain at the bottom of the map.\nThe swarm hides behind the south door. Move it out if the first fight is too easy.\nKind heroes can lead the rats away with cheese. Count that as winning.\nReward: 10 gold and free pies for life.",
+      "notes": "The rats are not bad, only hungry. They dug in from the old drain at the bottom of the map.\nThe rats are behind the east door. The south door is only a storeroom, with a chest in it.\nThe swarm hides behind the far door, south of the rats. Bring it out if the first fight is too easy.\nKind heroes can lead the rats away with cheese. Count that as winning.\nReward: 10 gold and free pies for life.",
       "rolls": [
         {
-          "label": "Listen at the door",
+          "label": "Listen at the door", "when": "before",
           "key": "skill:perception",
           "dc": 10,
-          "success": "You hear scratching behind the south door. There are more of them!",
+          "success": "Scritch, scratch. It comes from behind the east door, and there is a lot of it!",
           "fail": "All you can hear is your own tummy rumbling."
         },
         {
-          "label": "Make friends with a rat",
+          "label": "Make friends with a rat", "when": "meet",
           "key": "skill:animal-handling",
           "dc": 13,
           "success": "The rat sniffs your hand, takes the cheese and sits on your boot.",

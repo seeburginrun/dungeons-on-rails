@@ -44,6 +44,10 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Done: treasure and furniture on maps, letters to the players, and short rests.
 - Done: tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.
 
+- Done: fights sized to the party, a gentle first round, death saves that count themselves, and doors that players can ask to open.
+- Done: party poppers and balloons when a hero goes up a level.
+
+- Printable maps and character sheets, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Search Open5e monsters.
 
 ## Open questions

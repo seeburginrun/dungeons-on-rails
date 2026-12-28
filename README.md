@@ -289,7 +289,7 @@ Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pic
 | `props` | World and thing, with a see-through background | `fantasy-chest-open.png` |
 | `decor` | World and decoration, with a see-through background | `fantasy-flowers.png` |
 
-For another world's monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `epic-longsword.jpg`. Space and Neon City never borrow fantasy pictures. Where they have none of their own, they show a drawn icon.
+A species from Tome of Heroes has one picture for every class, such as `toh-catfolk.jpg`. For another world's monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `epic-longsword.jpg`. Space and Neon City never borrow fantasy pictures. Where they have none of their own, they show a drawn icon.
 
 ### Paint a new set
 

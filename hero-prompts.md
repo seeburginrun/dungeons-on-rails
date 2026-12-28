@@ -343,3 +343,32 @@ The nine, left to right, top row first:
 8. Orc wizard: Big and strong, with green-grey skin, small tusks and a warm, confident look.
 9. Tiefling wizard: Curling horns, a long tail, and red or purple skin. Mischievous, not evil.
 ```
+
+One picture for each species, whatever the class. They show when the family adds the book.
+
+## Hero 37: species from Tome of Heroes
+
+<!-- toh-alseid toh-erina toh-satarre toh-catfolk toh-darakhul toh-derro toh-gearforged toh-minotaur toh-mushroomfolk -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square portraits of fantasy heroes for a family tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+All nine are ready to travel, in practical clothes that any adventurer could wear: cloaks, scarves, belts, satchels and a little light armour. Show no weapons, spell books or musical instruments, because the same picture stands for a fighter, a wizard or any other hero. Vary the outfits and colours so that no two look alike. Mix women and men across the nine, all adults, with varied colours of fur, skin and hair.
+
+Each portrait: one hero, head and shoulders, centred with a little space around the head so it still looks right when cropped to a circle. Hands and gear may show if they fit. Plain, softly painted background in a dark, muted colour that contrasts with the hero.
+
+Style, the same in all nine: hand-painted storybook fantasy, warm lantern light from the upper left, rich earthy colours, clear outline, easy to recognise at thumbnail size. Heroic and friendly, suitable for an 8-year-old: no blood, gore or nudity, and everyone fully dressed. Use original designs, and do not copy any published artwork or show any real person.
+
+The nine, left to right, top row first:
+1. A deer-person: a graceful human-like face, a deer’s ears, small antlers and short, dappled fur.
+2. A small hedgehog-person with a pointed snout, bright black eyes and a crest of spines for hair.
+3. A tall, thin, mysterious stranger from another world: smooth, dark violet, scaly skin, ridged plates on the neck, and pale glowing eyes. Strange but calm and wise.
+4. A cat-person with a cat’s head, striped fur, long whiskers and a clever, curious look.
+5. A friendly undead person: grey skin, sunken amber eyes, a strong jaw with pointed teeth, and neat, well-kept clothes. A little spooky and still kind. No wounds.
+6. A small cave-dweller with pale blue skin, wild white hair, very large milky eyes and a faraway look, as if listening to a voice nobody else can hear.
+7. A living clockwork person of brass and copper, with a kind metal face, visible gears and a glowing gem in the chest.
+8. A bull-person with a bull’s head, big curved horns, shaggy brown fur and a gentle, confident look.
+9. A mushroom-person with a wide red and cream mushroom cap for a head-top, a soft, friendly face beneath it, and pale stem-like skin.
+```

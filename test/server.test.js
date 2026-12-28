@@ -8,6 +8,7 @@ import { newState } from '../game.js';
 import { CLASS_BLURB, PROPS, SPECIES_BLURB } from '../public/rules.js';
 import { itemPicture } from '../public/rules.js';
 import { WORLDS } from '../public/worlds.js';
+import { BOOKS } from '../open5e.js';
 import { createApp } from '../server.js';
 
 test('server: PIN, roles, uploads, live updates, saving', { timeout: 20000 }, async (t) => {
@@ -108,7 +109,8 @@ test('the family can swap a picture, and put the first one back', { timeout: 200
 
 test('the hero prompts cover every class and species once', () => {
   const ids = [...readFileSync(join(import.meta.dirname, '..', 'hero-prompts.md'), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
-  assert.deepEqual(ids.sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
+  assert.equal(new Set(ids.filter((k) => k.startsWith('toh-'))).size, BOOKS.toh.species);
+  assert.deepEqual(ids.filter((k) => !k.startsWith('toh-')).sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
 });
 
 test('server: AI players talk through Ollama, only for the Dungeon Master', { timeout: 20000 }, async (t) => {
@@ -270,6 +272,10 @@ test('a book that heroes come from stays on the shelf, and a backup asks for it'
   const { hero } = await made.json();
   assert.equal(made.status, 200);
   const [mine] = await (await send('/api/backups', {}, cookie)).json();
+  // One picture does for every class.
+  const faces = await (await fetch(`${base}/api/faces`)).json();
+  assert.match(faces['fighter-toh-catfolk'], /^heroes\/toh-catfolk\.jpg/);
+  assert.equal(faces['wizard-toh-catfolk'], faces['fighter-toh-catfolk']);
   // Practice puts the real heroes out of sight, but they still count.
   assert.equal((await send('/api/action', { type: 'startPractice', party: 'ready' }, cookie)).status, 200);
   const kept = await send('/api/books/toh', null, cookie, 'DELETE');

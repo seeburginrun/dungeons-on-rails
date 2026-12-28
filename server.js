@@ -62,6 +62,8 @@ export function createApp(dataDir) {
     // Named class-species, such as wizard-elf, for heroes with no picture of their own.
     stock = byWorld('heroes');
     for (const [world, all] of Object.entries(stock)) for (const key of Object.keys(all)) {
+      // A species from an extra book has one picture for every class.
+      if (key.startsWith('toh-')) { for (const c of Object.keys(CLASS_BLURB)) all[`${c}-${key}`] = all[key]; delete all[key]; continue; }
       const [c, kind] = key.split('-');
       if (Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, kind ?? '')) continue;
       delete all[key];

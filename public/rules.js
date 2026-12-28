@@ -273,6 +273,8 @@ export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 
 /** Conditions that stop a hero from moving. */
 export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unconscious'];
+/** What comes with being this species, and with what they did before. */
+export const traitsOf = (h, srd) => [...srd.species[h.species].traits, ...(srd.species[h.species].kinds[h.kind]?.traits.filter((t) => t.level <= h.level).map((t) => t.id) ?? []), ...(srd.backgrounds[h.background].traits ?? [])].map((k) => srd.traits[k]).filter(Boolean);
 export const speedNow = (h, srd) => (h.hp <= 0 || h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
 /** How far they can go this turn, in feet. Running is one more go at moving, and so is running before an Action Surge. */
 export const reachNow = (h, srd, e) => speedNow(h, srd) * (1 + (e?.did === 'dash') + !!e?.dash);

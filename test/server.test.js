@@ -254,3 +254,32 @@ test('backups: made by hand and by themselves, taken away with pictures, and gon
   assert.equal((await send('/api/backups/restore', { file: '../state.json' }, cookie)).status, 404);
   assert.equal((await fetch(`${base}/api/backups/..%2f..%2fstate.json`, { headers: { cookie } })).status, 404);
 });
+
+test('a book that heroes come from stays on the shelf, and a backup asks for it', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), file = join(dir, 'books', 'toh.json'), none = { texts: [], items: [] };
+  const cat = { name: 'Catfolk', speed: 30, traits: ['toh-claws'], kinds: {}, blurb: 'A cat.', from: 'Tome of Heroes' };
+  mkdirSync(join(dir, 'books'));
+  writeFileSync(file, JSON.stringify({ key: 'toh', monsters: {}, magic: none, spells: {}, species: { 'toh-catfolk': cat }, backgrounds: {}, traits: { 'toh-claws': { name: 'Claws', text: 'Sharp.' } } }));
+  const app = createApp(dir);
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${app.address().port}`, send = (path, data, cookie = '', method = 'POST') => fetch(base + path, { method, headers: { 'content-type': 'application/json', cookie }, body: data && JSON.stringify(data) });
+  const cookie = (await send('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0], rules = await (await fetch(`${base}/srd.json`)).json();
+  assert.deepEqual([rules.books, rules.species['toh-catfolk'].name, rules.species.elf.name, rules.traits['toh-claws'].name], ['toh', 'Catfolk', 'Elf', 'Claws']);
+  const made = await send('/api/action', { type: 'createHero', name: 'Pip', player: '', species: 'toh-catfolk', kind: null, class: 'fighter', background: 'soldier', colour: 'red', abilities: { str: 15, dex: 14, con: 13, int: 8, wis: 10, cha: 12 }, skills: ['perception', 'survival'] });
+  const { hero } = await made.json();
+  assert.equal(made.status, 200);
+  const [mine] = await (await send('/api/backups', {}, cookie)).json();
+  // Practice puts the real heroes out of sight, but they still count.
+  assert.equal((await send('/api/action', { type: 'startPractice', party: 'ready' }, cookie)).status, 200);
+  const kept = await send('/api/books/toh', null, cookie, 'DELETE');
+  assert.equal(kept.status, 409);
+  assert.match((await kept.json()).error, /Pip comes from it/);
+  assert.equal((await send('/api/action', { type: 'endPractice' }, cookie)).status, 200);
+  assert.equal((await send('/api/action', { type: 'deleteHero', hero }, cookie)).status, 200);
+  assert.equal((await send('/api/books/toh', null, cookie, 'DELETE')).status, 200);
+  assert.equal((await (await fetch(`${base}/srd.json`)).json()).books, undefined);
+  const back = await send('/api/backups/restore', { file: mine.file }, cookie);
+  assert.equal(back.status, 409);
+  assert.match((await back.json()).error, /Tome of Heroes/);
+});

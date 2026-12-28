@@ -15,7 +15,7 @@ import * as G from '../public/grow.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
-import { attackFrom, itemsFrom, monsterFrom, spellFrom } from '../open5e.js';
+import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -1551,4 +1551,31 @@ test('Open5e spells can be learned and cast, and stay on the sheet when their bo
   // The easy picks at a new level stay with the spells everyone has.
   state.heroes[id].rise = true;
   assert.ok(!Object.values(G.readyPicks(state.heroes[id], more)).flat().includes(KEY));
+});
+
+test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a hero', () => {
+  const trait = (name, desc) => ({ name, desc }), raise = trait('Ability Score Increase', 'Your Dexterity score increases by 2.');
+  const folk = speciesFrom([
+    { key: 'toh_catfolk', name: 'Catfolk', traits: [raise, trait('Speed', 'Your base walking speed is 35 feet.'), trait('Cat\'s Claws', 'You have **claws**. Ask your GM.')] },
+    { key: 'toh_malkin', name: 'Malkin', traits: [raise, trait('Curiously Clever', 'Clever.')] }, { key: 'toh_pantheran', name: 'Pantheran', traits: [trait('Pounce', 'You pounce.')] },
+    { key: 'toh_minotaur', name: 'Minotaur', traits: [] }, { key: 'toh_darakhul', name: 'Darakhul', traits: [trait('Hunger for Flesh', 'No.')] },
+  ], 'toh');
+  // A species with a kind missing is left out, and so is one that does not suit a family table.
+  assert.deepEqual(Object.keys(folk.species), ['toh-catfolk']);
+  assert.deepEqual([folk.species['toh-catfolk'].speed, folk.species['toh-catfolk'].traits, folk.traits['toh-catfolk-cat-s-claws'].text], [35, ['toh-catfolk-cat-s-claws'], 'You have claws. Ask your Dungeon Master.']);
+  const part = (type, desc, name = type) => ({ type, name, desc });
+  const past = backgroundsFrom([{ key: 'toh_innkeeper', name: 'Innkeeper', benefits: [part('skill_proficiency', 'Insight plus one of your choice from among Intimidation or Persuasion'), part('equipment', 'a pouch containing 20 gp'), part('feature', 'You know people.\n### More\nNo.', 'I Know Someone')] }], 'toh');
+  const inn = past.backgrounds['toh-innkeeper'];
+  assert.deepEqual([inn.skills, inn.kit.gold, past.traits['toh-innkeeper-power'].text], [['insight', 'persuasion'], 20, 'You know people.']);
+  assert.ok(inn.feat in srd.feats && inn.abilities.length === 3 && inn.kit.weapons.every((k) => k in srd.weapons));
+
+  const more = { ...srd, species: { ...srd.species, ...folk.species }, backgrounds: { ...srd.backgrounds, ...past.backgrounds }, traits: { ...srd.traits, ...folk.traits, ...past.traits } };
+  const run = (state, rules, type, a) => act(state, { type, ...a }, { dm: true, srd: rules, monsters });
+  const made = run(newState(), more, 'createHero', hero({ species: 'toh-catfolk', kind: 'toh-malkin', background: 'toh-innkeeper' })), h = made.state.heroes[made.result.hero];
+  assert.equal(R.speedNow(h, more), 35);
+  assert.deepEqual(R.traitsOf(h, more).map((t) => t.name), ["Cat's Claws", 'Curiously Clever', 'I Know Someone']);
+  assert.equal(Object.values(h.abilities).reduce((a, b) => a + b) - Object.values(hero({}).abilities).reduce((a, b) => a + b), 3);
+  const file = { format: 'dor-hero', hero: h };
+  assert.throws(() => run(newState(), srd, 'bringHero', { file }), /Tome of Heroes/);
+  assert.equal(Object.keys(run(newState(), more, 'bringHero', { file }).state.heroes).length, 1);
 });

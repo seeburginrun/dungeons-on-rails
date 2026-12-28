@@ -8,7 +8,9 @@ import { PhotoButton, SpellPicker, toggle } from './sheet.js';
 const some = (list, n) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, x]) => x);
 const d6 = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
 const fourDice = () => { const d = [d6(), d6(), d6(), d6()].sort(); return d[1] + d[2] + d[3]; };
-const Cards = ({ options, value, onPick, blurbs, icons }) => html`<div class="cards">${Object.entries(options).map(([k, o]) => html`<button type="button" class=${`card ${icons ? 'card--icon' : ''}`} key=${k} aria-pressed=${value === k} onClick=${() => onPick(k)}>${icons && html`<${Icon} name=${k} />`}<strong>${o.name}</strong><span>${blurbs[k]}</span></button>`)}</div>`;
+/** The usual choices first, then a heading for each extra book. draw gets [id, thing] pairs. */
+const byBook = (options, draw) => html`<div class="stack">${[...new Set(Object.values(options).map((o) => o.from ?? ''))].sort().map((from) => [from && html`<h2>From ${from}</h2>`, draw(Object.entries(options).filter(([, o]) => (o.from ?? '') === from))])}</div>`;
+const Cards = ({ options, value, onPick, blurbs, icons }) => byBook(options, (list) => html`<div class="cards">${list.map(([k, o]) => html`<button type="button" class=${`card ${icons ? 'card--icon' : ''}`} key=${k} aria-pressed=${value === k} onClick=${() => onPick(k)}>${icons && html`<${Icon} name=${k} />`}<strong>${o.name}</strong><span>${blurbs[k]}</span></button>`)}</div>`);
 
 const blurbs = (table, plain) => Object.fromEntries(Object.entries(table).map(([k, x]) => [k, x.blurb ?? plain[k]]));
 
@@ -43,7 +45,7 @@ export function CreateHero({ srd, onDone, onCancel }) {
   const quick = [
     { title: 'Pick a hero', ok: () => (d.class ? null : 'Press the one you like.'), body: () => html`<div class="heroes heroes--faces">${Object.entries(srd.classes).map(([k, c]) => picture(k, R.READY_LOOK[k][0], c.name, c.blurb ?? R.CLASS_BLURB[k]))}</div>
         <button type="button" class="btn btn--quiet" data-tip="Choose every part yourself: what you are, what you did before, your scores, skills and spells." onClick=${() => { setSlow(true); setStep(0); scrollTo(0, 0); }}>I want to build my own, step by step</button>` },
-    { title: `Which ${cls?.name.toLowerCase()} are you?`, ok: () => null, body: () => html`<div class="heroes heroes--faces">${Object.entries(srd.species).map(([k, s]) => picture(d.class, k, s.name, s.blurb ?? R.SPECIES_BLURB[k]))}</div>` },
+    { title: `Which ${cls?.name.toLowerCase()} are you?`, ok: () => null, body: () => byBook(srd.species, (list) => html`<div class="heroes heroes--faces">${list.map(([k, s]) => picture(d.class, k, s.name, s.blurb ?? R.SPECIES_BLURB[k]))}</div>`) },
     who,
     heart,
   ];

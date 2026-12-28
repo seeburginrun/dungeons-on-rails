@@ -248,6 +248,7 @@ const everyone = {
   bringHero(s, a, { srd }) {
     const f = a.file?.format === 'dor-hero' && a.file.hero ? a.file.hero : refuse('That is not a DoR hero file.');
     if (Object.keys(s.heroes).length >= 20) refuse('The table is full.');
+    if ([[f.species, srd.species], [f.background, srd.backgrounds]].some(([k, known]) => /^toh-/.test(k) && !Object.hasOwn(known, k))) refuse('This hero comes from Tome of Heroes. Add it under More from Open5e, on the Monsters tab, then try again.');
     own(srd.classes, f.class, 'class'); own(srd.backgrounds, f.background, 'background');
     const kinds = Object.keys(own(srd.species, f.species, 'species').kinds);
     const h = { id: id(), species: f.species, kind: kinds.length ? oneOf(f.kind, kinds, 'kind') : null, class: f.class, background: f.background, hp: 1, tempHp: 0, hpBonus: 0, acBonus: 0, slotsUsed: Array(9).fill(0), conditions: [], notes: '', player: '', play: 'adult', portrait: file(a.portrait ?? null), styles: ids(f.styles ?? [], G.STYLES, 10, 'fighting style') };

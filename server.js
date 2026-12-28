@@ -8,7 +8,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { act, bothCoaches, newState, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
-import { BOOKS, fetchBook } from './open5e.js';
+import { BOOKS, fetchBook, heroParts } from './open5e.js';
 import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
@@ -50,8 +50,8 @@ export function createApp(dataDir) {
     const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
     const books = ownBooks();
     monsters = structuredClone(Object.assign({}, ...books.map((b) => b.monsters), bookMonsters));
-    const more = Object.assign({}, ...books.map((b) => b.spells ?? {})), names = books.filter((b) => Object.keys(b.spells ?? {}).length).map((b) => b.key).join();
-    srd = names ? { ...core, books: names, spells: { ...core.spells, ...more } } : core;
+    const parts = books.map((b) => [b.key, heroParts(b)]).filter(([, p]) => Object.values(p).some((x) => Object.keys(x).length)), more = Object.assign({}, ...parts.map(([, p]) => p.spells));
+    srd = parts.length ? { ...core, books: parts.map(([key]) => key).join(), ...Object.fromEntries(['spells', 'species', 'backgrounds', 'traits'].map((k) => [k, Object.assign({}, core[k], ...parts.map(([, p]) => p[k]))])) } : core;
     magic = [bookMagic, ...books.map((b) => b.magic)].flatMap(({ texts, items }) => items.map(([name, kind, rare, bond, text]) => ({ name, kind, rare, bond: !!bond, text: texts[text] })));
     for (const [key, { url }] of Object.entries(pictures.monsters)) {
       const [world, own] = split(key);
@@ -143,6 +143,8 @@ export function createApp(dataDir) {
     const saved = readBackup(f), names = new Set(JSON.stringify(saved).match(/[0-9a-f-]{36}\.(?:png|jpg|webp)/g));
     return { format: 'dor-backup', ...saved, pictures: Object.fromEntries([...names].filter((n) => existsSync(join(uploads, n))).map((n) => [n, readFileSync(join(uploads, n)).toString('base64')])) };
   }
+  /** Every hero in a game: at the table, in the campaigns on the shelf, and waiting while the Dungeon Master practises. */
+  const everyHero = (s) => [s, s.practice?.saved, ...Object.values(s.shelf ?? {}), ...Object.values(s.practice?.saved?.shelf ?? {})].flatMap((c) => Object.values(c?.heroes ?? {}));
   /** Goes back to a saved game. The game being played is backed up first, so this can be undone. */
   function goBack({ format, pictures = {}, ...saved }) {
     const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai, coach: bothCoaches(state.coach, saved.coach) }, files = [];
@@ -150,13 +152,15 @@ export function createApp(dataDir) {
       if (saved.v !== 1) throw new Error();
       catchUp(next);
       for (const dm of [true, false]) JSON.stringify(viewFor(next, dm));
-      for (const h of [next, ...Object.values(next.shelf ?? {})].flatMap((c) => Object.values(c.heroes))) if (!Number.isFinite(maxHp(h, srd))) throw new Error();
+      const heroes = everyHero(next), book = Object.keys(BOOKS).find((k) => BOOKS[k].species && heroes.some((h) => [h.species, h.background].some((x, n) => String(x).startsWith(`${k}-`) && !Object.hasOwn(n ? srd.backgrounds : srd.species, x))));
+      if (book) throw httpError(409, `A hero in this backup comes from ${BOOKS[book].name}. Add that book under More from Open5e, on the Monsters tab, then try again.`);
+      for (const h of heroes) if (!Object.hasOwn(srd.backgrounds, h.background) || !Number.isFinite(maxHp(h, srd))) throw new Error();
       for (const [n, data] of Object.entries(pictures)) {
         if (!/^[0-9a-f-]{36}\.(png|jpg|webp)$/.test(n)) throw new Error();
         files.push([n, Buffer.from(data, 'base64')]);
         if (!pictureKind(files.at(-1)[1])) throw new Error();
       }
-    } catch { throw httpError(400, 'That is not a DoR backup, or it is damaged. Nothing has changed.'); }
+    } catch (e) { throw e.status ? e : httpError(400, 'That is not a DoR backup, or it is damaged. Nothing has changed.'); }
     backUp('before');
     for (const [n, data] of files) if (!existsSync(join(uploads, n))) writeFileSync(join(uploads, n), data);
     save(next);
@@ -313,7 +317,12 @@ export function createApp(dataDir) {
       const key = path.slice(11), at = join(library, `${key}.json`);
       if (req.method !== 'GET') {
         if (!Object.hasOwn(BOOKS, key)) throw httpError(404, 'There is no book with that name.');
-        if (req.method === 'DELETE') rmSync(at, { force: true });
+        if (req.method === 'DELETE') {
+          // A hero can lose a spell, but not who they are.
+          const using = [...new Set(everyHero(state).filter((h) => BOOKS[key].species && [h.species, h.background].some((x) => x.startsWith(`${key}-`))).map((h) => h.name))];
+          if (using.length) throw httpError(409, `${BOOKS[key].name} has to stay for now. ${new Intl.ListFormat('en-GB').format(using)} ${using.length > 1 ? 'come' : 'comes'} from it.`);
+          rmSync(at, { force: true });
+        }
         else if (req.method === 'POST') {
           await json(req);
           const book = await fetchBook(key).catch((e) => { console.error(e.message); throw httpError(502, 'Open5e did not answer. Check the internet and try again.'); });

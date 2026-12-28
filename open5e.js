@@ -10,7 +10,10 @@ export const BOOKS = {
   vom: { name: 'Vault of Magic', by: 'Kobold Press', licence: OGL, monsters: 0, items: 1063 },
   'spells-that-dont-suck': { name: 'Spells That Don’t Suck', by: 'Somanyrobots', licence: 'Creative Commons Attribution 4.0 (CC BY)', monsters: 0, items: 0, spells: 180 },
   deepmx: { name: 'Deep Magic Extended', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, spells: 61 },
+  toh: { name: 'Tome of Heroes', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, species: 7, backgrounds: 19 },
 };
+/** What a book holds that heroes are made of. */
+export const heroParts = (b) => ({ spells: b.spells ?? {}, species: b.species ?? {}, backgrounds: b.backgrounds ?? {}, traits: b.traits ?? {} });
 const RANKS = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'];
 const SIZES = { large: 2, huge: 3, gargantuan: 4 }, STATS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 // A drawn face for each kind of creature, because these books come with no pictures.
@@ -72,6 +75,63 @@ export function spellFrom(s, book) {
     text, from: BOOKS[book].name, like: LOOKS[types[0]] ?? SCHOOLS[s.school?.key] ?? 'light', ...(around && { reach: Number(around) }),
   };
 }
+// The peoples DoR takes from Tome of Heroes: a line for the card, and what each kind is called.
+// Left out: darakhul (undead who eat people), derro (built on madness), shade (Open5e has none of its traits), and drow, who are already a kind of elf in the 2024 rules.
+const PEOPLES = {
+  alseid: ['Half person, half deer, and very fast.'], erina: ['A small, spiny hedgehog person who digs.'], satarre: ['Tall, strange and full of secrets from other worlds.'],
+  catfolk: ['A cat person with claws and quiet feet.', { malkin: 'Malkin, the clever cats', pantheran: 'Pantheran, the wild cats' }],
+  gearforged: ['A living machine with a soul inside.', { 'dwarf-chassis': 'Built like a dwarf', 'gnome-chassis': 'Built like a gnome', 'human-chassis': 'Built like a human', 'kobold-chassis': 'Built like a kobold' }],
+  minotaur: ['Big, strong and horned, and never lost.', { 'bhain-kwai': 'Bhain Kwai, from the marshes', boghaid: 'Boghaid, from the cold hills' }],
+  mushroomfolk: ['A walking, talking mushroom.', { 'acid-cap': 'Acid Cap, the guards', favored: 'Favored, the leaders', morel: 'Morel, the scouts' }],
+};
+// The 2014 rules give a background no ability scores and no feat, and the 2024 rules need both. DoR chose these: [three scores, feat, weapons, things to carry, a line for the card].
+const PASTS = {
+  'court-servant': [['dex', 'int', 'cha'], 'skilled', [], ["Artisan's Tools", 'Piece of jewellery', 'Clothes, Fine', 'Pipe'], 'You worked in a palace, and nobody noticed you.'],
+  'desert-runner': [['dex', 'con', 'wis'], 'alert', [], ["Clothes, Traveler's", 'Herbalism Kit', 'Waterskin'], 'You grew up crossing hot, empty sands.'],
+  destined: [['con', 'wis', 'cha'], 'magic-initiate', ['dagger'], ["Clothes, Traveler's", 'Keepsake of your destiny'], 'Somebody foretold that you would matter.'],
+  diplomat: [['int', 'wis', 'cha'], 'skilled', [], ['Clothes, Fine', 'Letter of passage'], 'You stopped arguments between important people.'],
+  'forest-dweller': [['str', 'dex', 'wis'], 'alert', ['quarterstaff'], ['Hunting Trap', 'Whetstone', "Explorer's Pack"], 'You lived deep in the woods.'],
+  'former-adventurer': [['str', 'dex', 'con'], 'savage-attacker', ['dagger'], ['Old souvenir', "Clothes, Traveler's", 'Rope'], 'You have done this before, long ago.'],
+  freebooter: [['str', 'dex', 'con'], 'savage-attacker', [], ['Pirate flag', 'Rope', "Clothes, Traveler's"], 'You sailed on a pirate ship.'],
+  gamekeeper: [['dex', 'wis', 'cha'], 'skilled', [], ["Leatherworker's Tools", 'Hunting Trap', 'Fishing tackle', "Clothes, Traveler's"], 'You trained hawks and hounds.'],
+  innkeeper: [['con', 'wis', 'cha'], 'skilled', ['dagger'], ["Cook's Utensils", "Clothes, Traveler's"], 'You ran an inn, and you know everybody.'],
+  'mercenary-company-scion': [['str', 'int', 'cha'], 'savage-attacker', [], ['Backpack', 'Signet ring', 'Musical Instrument', 'Mess kit', "Clothes, Traveler's"], 'Your family leads soldiers for hire.'],
+  'mercenary-recruit': [['str', 'con', 'cha'], 'savage-attacker', [], ['Letter from an old teacher', 'Playing cards', "Clothes, Traveler's"], 'You know every story about famous soldiers.'],
+  'monstrous-adoptee': [['str', 'con', 'wis'], 'alert', ['spear'], ['Trinket from before', 'Bones and shells', "Clothes, Traveler's"], 'Monsters brought you up.'],
+  'mysterious-origins': [['dex', 'con', 'cha'], 'alert', [], ['Mysterious trinket', 'Musical Instrument'], 'You do not remember who you were.'],
+  'northern-minstrel': [['dex', 'wis', 'cha'], 'skilled', [], ['Book of songs', 'Snowshoes', 'Musical Instrument', 'Fur-lined cloak'], 'You sang songs in the frozen north.'],
+  occultist: [['con', 'int', 'wis'], 'magic-initiate', [], ['Book of strange lore', 'Ink and quill', 'Journal', 'Lantern'], 'You went looking for spooky secrets.'],
+  parfumier: [['dex', 'int', 'wis'], 'skilled', [], ['Herbalism Kit', 'Perfume recipes', 'Perfume bottle', 'Clothes, Fine'], 'You made perfumes, and a few stinks.'],
+  scoundrel: [['str', 'dex', 'cha'], 'alert', [], ['Bag of ball bearings', 'Pet monkey in a tiny hat'], 'You grew up on city streets, with a monkey.'],
+  sentry: [['str', 'con', 'wis'], 'alert', [], ['Playing cards', 'Lantern', 'Signal whistle'], 'You stood guard through the night.'],
+  'trophy-hunter': [['str', 'con', 'wis'], 'savage-attacker', [], ['Mule', 'Warm clothes'], 'You tracked big beasts in wild places.'],
+};
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const forTable = (v) => tidy(str(v, 8000).split(/\n+#/)[0]).replace(/\bGM\b/g, 'Dungeon Master');
+/** Species, in the shape of srd.json. Their ability scores are left behind, because in the 2024 rules those come from the background. */
+export function speciesFrom(list, book) {
+  const traits = {}, species = {}, at = (key) => list.find((s) => s.key === `${book}_${key}`);
+  const keep = (s) => (s.traits ?? []).filter((t) => !/^(Ability Score Increase|Age|Alignment|Size|Speed|Languages|Subrace|Race Chassis)$/.test(t.name)).map((t) => { const id = slug(`${s.key}-${t.name}`); traits[id] = { name: str(t.name, 80), text: forTable(t.desc) }; return id; });
+  for (const [key, [blurb, kinds = {}]] of Object.entries(PEOPLES)) {
+    const s = at(key), found = Object.entries(kinds).filter(([k]) => at(k));
+    if (!s || found.length < Object.keys(kinds).length) continue;
+    const speed = /(\d+) feet/.exec(s.traits.find((t) => t.name === 'Speed')?.desc)?.[1];
+    species[slug(s.key)] = { name: str(s.name, 40), speed: Number(speed ?? 30), traits: keep(s), kinds: Object.fromEntries(found.map(([k, name]) => [slug(at(k).key), { name, traits: keep(at(k)).map((id) => ({ id, level: 1 })) }])), blurb, from: BOOKS[book].name };
+  }
+  return { species, traits };
+}
+/** Backgrounds, in the shape of srd.json. When the book lets you choose a skill, DoR takes the last one it names. */
+export function backgroundsFrom(list, book) {
+  const traits = {}, backgrounds = {};
+  for (const [key, [abilities, feat, weapons, gear, blurb]] of Object.entries(PASTS)) {
+    const b = list.find((x) => x.key === `${book}_${key}`), part = (type) => b?.benefits?.find((x) => x.type === type), power = part('feature'), id = `${book}-${key}-power`;
+    const words = str(part('skill_proficiency')?.desc, 300), known = ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception', 'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'].filter((k) => words.includes(k)).sort((x, y) => words.indexOf(x) - words.indexOf(y));
+    if (!power || known.length < 2) continue;
+    traits[id] = { name: str(power.name, 80), text: forTable(power.desc) };
+    backgrounds[`${book}-${key}`] = { name: str(b.name, 40), abilities, skills: [known[0], known.at(-1)].map(slug), feat, traits: [id], kit: { weapons, armor: null, shield: false, gear: gear.map((name) => ({ name, qty: 1 })), gold: Number(/(\d+) gp/.exec(part('equipment')?.desc)?.[1] ?? 10) }, blurb, from: BOOKS[book].name };
+  }
+  return { backgrounds, traits };
+}
 /** Every page of one list. The addresses are built here, so an answer cannot send DoR anywhere else. */
 export async function all(what, book, size = 100) {
   const out = [];
@@ -85,7 +145,8 @@ export async function all(what, book, size = 100) {
   return out;
 }
 export async function fetchBook(key) {
-  const b = BOOKS[key], slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const [creatures, things, magic] = await Promise.all([b.monsters ? all('creatures', key) : [], b.items ? all('magicitems', key, 500) : [], b.spells ? all('spells', key, 200) : []]);
-  return { format: 'dor-book', key, ...b, from: 'https://open5e.com', monsters: Object.fromEntries(creatures.map((c) => [slug(c.key), monsterFrom(c, key)]).filter(([k, m]) => k && m.name)), magic: itemsFrom(things), spells: Object.fromEntries(magic.map((x) => [slug(x.key), spellFrom(x, key)]).filter(([k, x]) => k && x)) };
+  const b = BOOKS[key];
+  const [creatures, things, magic, folk, pasts] = await Promise.all([b.monsters ? all('creatures', key) : [], b.items ? all('magicitems', key, 500) : [], b.spells ? all('spells', key, 200) : [], b.species ? all('species', key) : [], b.backgrounds ? all('backgrounds', key) : []]);
+  const who = speciesFrom(b.species ? folk : [], key), was = backgroundsFrom(b.backgrounds ? pasts : [], key);
+  return { format: 'dor-book', key, ...b, from: 'https://open5e.com', monsters: Object.fromEntries(creatures.map((c) => [slug(c.key), monsterFrom(c, key)]).filter(([k, m]) => k && m.name)), magic: itemsFrom(things), spells: Object.fromEntries(magic.map((x) => [slug(x.key), spellFrom(x, key)]).filter(([k, x]) => k && x)), species: who.species, backgrounds: was.backgrounds, traits: { ...who.traits, ...was.traits } };
 }

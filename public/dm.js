@@ -3,7 +3,7 @@ import { act, ADV, api, Confirm, connect, Dialog, DiceTray, Face, Hp, loadSrd, M
 import { HeroBag, HeroMagic, HeroMain, heroLine, toggle } from './sheet.js';
 import { MapView } from './map.js';
 import { LESSONS } from './lessons.js';
-import { nextMove, owed, playerIdea, reply, STYLES, suggest } from './practice.js';
+import { heard, nextMove, outing, owed, playerIdea, reply, STYLES, suggest } from './practice.js';
 import * as R from './rules.js';
 import { playSounds } from './sfx.js';
 import { dmTour, ideasFor, nextSteps } from './guide.js';
@@ -69,16 +69,19 @@ function Practice({ game, map, says, setSays, paused, setPaused, teach }) {
   // The box starts with words to say. said is null until the Dungeon Master changes them.
   const [typed, setSaid] = useState(null), [last, setLast] = useState(null), [chat, setChat] = useState([]), ready = teach && map ? suggest(game, map, last, chat) : '', said = typed ?? ready, roll = owed(game, map, last), [busy, setBusy] = useState(false), model = game.ai?.model;
   const askNow = async () => { const { who, open, ...ask } = roll; if (await act('askRoll', ask)) { setIdea(null); setSaid(null); } };
-  const show = (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: next.says }].slice(-40)); if (next.act) act(...next.act); };
+  const show = async (next, words) => { setLast({ ...next, map: map.id, since: game.rolls.at(-1)?.id }); setIdea(next); setSays(next.says); setChat([...chat, ...heard(words, next)].slice(-40)); for (const a of next.acts ?? []) if (!(await act(...a))) break; };
   // The AI does the talking. Walking about stays with the built-in rules, and so does everything when the AI does not answer.
   const speak = async (words) => {
     const own = words ? reply(game, map, words, words === ready, chat) : playerIdea(game, map, chat);
     // Nobody is there to hear it, so the story waits.
-    if (!own.how && !own.act) return toast(own.says);
+    if (!own.how) return toast(own.says);
     if (words) setSaid(null);
-    if (!model || own.act) return show(own, words);
+    if (!model || own.went) return show(own, words);
     setBusy(true); setIdea(null);
-    try { show(await post('/api/ai/talk', { map: map.id, said: words, chat: chat.slice(-10), ready: words === ready }), words); } catch (e) { toast(`${e.message} The built-in players answered instead.`); show(own, words); }
+    try {
+      const line = await post('/api/ai/talk', { map: map.id, said: words, chat, ready: words === ready }), me = Object.values(map.tokens).find((t) => t.heroId === line.hero), trip = line.goes && me && outing(game, map, me, chat, line.goes);
+      show({ ...line, ...(trip && { acts: trip.acts, went: trip.went }) }, words);
+    } catch (e) { toast(`${e.message} The built-in players answered instead.`); show(own, words); }
     setBusy(false);
   };
   // Asking for the roll is not a line for the players to answer: it puts the dice out, once.

@@ -6,7 +6,7 @@ import { monsters } from '../monsters.js';
 
 import { answer, question } from '../ai.js';
 import { ANSWERS, coach, LESSONS, LINES, RESULTS, TOPICS } from '../public/lessons.js';
-import { nextMove, owed, parrots, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
+import { heard, nextMove, owed, parrots, playerIdea, reply, STYLES, suggest } from '../public/practice.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const srd = load('../public/srd.json');
@@ -62,7 +62,7 @@ test('pretend players get through every fight in every adventure', () => {
       assert.ok(used.attack && used.endTurn, `${map.name}: ${JSON.stringify(used)}`);
       assert.deepEqual(left, [], `${map.name} after ${steps} steps, round ${t.s.encounter?.round}`);
       t.do('endEncounter');
-      for (let i = 0; i < 20; i++) { const idea = playerIdea(viewFor(t.s, true), t.s.maps[map.id]); assert.ok(idea.says); if (idea.act) t.do(...idea.act); }
+      for (let i = 0; i < 20; i++) { const idea = playerIdea(viewFor(t.s, true), t.s.maps[map.id]); assert.ok(idea.says); for (const a of idea.acts ?? []) t.do(...a); }
     }
   }
   assert.ok(walked > 0);
@@ -113,6 +113,9 @@ test('players react to the Dungeon Master, and the AI never sees secrets or gets
   assert.deepEqual(q.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
   const good = answer(JSON.stringify({ hero: 'Tansy', says: 'I sneak in.', roll: 'Stealth', target: 15, tip: 'Ask who sees her.' }), q.players, srd);
   assert.deepEqual([good.says, good.ask.label, good.ask.dc], ['Tansy: I sneak in.', 'Stealth', 15]);
+  assert.ok(q.spots.has('Wolf') && !q.spots.has('Owlbear'), 'they can walk up to what they see');
+  assert.equal(answer(JSON.stringify({ hero: 'Tansy', says: 'Hi.', goes: 'Wolf' }), q.players, srd, q.spots).goes, q.spots.get('Wolf'));
+  assert.ok(!('goes' in answer(JSON.stringify({ hero: 'Tansy', says: 'Hi.', goes: 'the moon' }), q.players, srd, q.spots)));
   t.do('askRoll', { heroIds: good.ask.heroIds, key: good.ask.key, label: good.ask.label, dc: good.ask.dc });
   assert.equal(answer(JSON.stringify({ hero: 'Nobody', says: 'Hi', roll: 'constructor', target: 9999 }), q.players, srd).ask, undefined);
   assert.throws(() => answer('not json', q.players, srd), /no sense/);
@@ -132,7 +135,8 @@ test('a practice does not go round in circles', () => {
     t.do('showMap', { map: map.id });
     t.do('addHeroes', { map: map.id, ...map.start });
     let last = null, chat = [];
-    const own = new Set(), spoke = [];
+    const movers = new Set();
+    const own = new Set(), spoke = [], fog = [...t.s.maps[map.id].fog].filter((c) => c === '1').length;
     for (let i = 0; i < 12; i++) {
       const view = () => [viewFor(t.s, true), t.s.maps[map.id]];
       if (owed(...view(), last)) {
@@ -149,8 +153,17 @@ test('a practice does not go round in circles', () => {
       for (const x of map.scene.ideas) if (words.includes(x)) own.add(x);
       last = { ...reply(...view(), words, true, chat), map: map.id, since: t.s.rolls.at(-1)?.id };
       spoke.push(last.says.split(':')[0]);
-      chat = [...chat, { who: 'dm', text: words }, { who: 'player', text: last.says }];
+      for (const a of last.acts ?? []) t.do(...a);
+      for (const [type, a] of last.acts ?? []) if (type === 'moveToken') movers.add(a.token);
+      // The Dungeon Master opens the door they ask about.
+      for (const k of t.s.maps[map.id].knocks ?? []) t.do('door', { map: map.id, cell: k.cell });
+      chat = [...chat, ...heard(words, last)];
     }
+    const lines = chat.filter((c) => c.who === 'player'), now = t.s.maps[map.id];
+    assert.ok(lines.filter((c) => c.went).length >= 3, `${f}: they walk about`);
+    assert.ok(!lines.some((c, i) => c.asked && lines[i + 1]?.asked), 'no two rolls in a row');
+    assert.ok(movers.size >= 3, `${f}: the party walks together`);
+    assert.ok([...now.fog].filter((c) => c === '1').length > fog, `${f}: they find new places`);
     assert.equal(own.size, map.scene.ideas.length, 'the story of this map gets told');
     assert.ok(!spoke.some((n, i) => n === spoke[i + 1] && n === spoke[i + 2]), 'everybody gets a go');
   }

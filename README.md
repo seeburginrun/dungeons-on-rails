@@ -126,7 +126,7 @@ To start from a ready-made adventure, add it, change it and save it under a new 
 To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.
 
 - In a fight, the heroes roll, move, attack, heal and end their turn by themselves. Press **Pause the players** to stop them.
-- Between fights, press **What do the players do?** One of them walks somewhere or asks you something.
+- Between fights, press **What do the players do?** They walk somewhere together, or one of them asks you something. They also walk by themselves after a little talk, and no two rolls come one after the other. When they ask to open a door, press **Open the door** to let them through.
 - The box **What do you say to them?** starts with words you can use: the scene first, then an answer to the last player. Change them, or press **Say it**. When a player needs a roll, **Say it** asks for it. Turn the lessons off to start with an empty box.
 - Say it in your own words when you can. One of them reacts, and you get a tip on what you said.
 - **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.

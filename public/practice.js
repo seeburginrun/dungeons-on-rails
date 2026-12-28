@@ -1,6 +1,7 @@
 // The pretend players for practice mode. They look at the game and pick what to do next, using only actions a tablet could send.
 import * as R from './rules.js';
 import { ANSWERS, coach, LINES, QUIET, RESULTS, TOPICS } from './lessons.js';
+import { propNames } from './worlds.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
@@ -91,13 +92,20 @@ function tries(map, chat) {
   return (map.scene?.rolls ?? []).filter((q) => !q.key.startsWith('save:') && !(q.when === 'after' && foes) && !said.some((s) => s.includes(flat(q.label))))
     .map(({ key, label, dc, success, fail }) => [`I want to try something: ${label[0].toLowerCase()}${label.slice(1)}.`, 'This is one of the rolls that came with this map, so it moves the story on. You can find them all under Rolls to ask for.', { key, label, dc, success, fail }]);
 }
+/** Something to say. Right after a roll it is something that needs none, when there is one. */
+function chatter(game, map, h, lines, chat) {
+  if (rested(chat)) return pick(unsaid([...lines, ...LINES[game.practice.styles[h.id] ?? 'helpful'], ...LINES.helpful].filter((l) => !l[2]), chat));
+  const own = tries(map, chat);
+  return own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(lines, chat));
+}
 const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, answer: ANSWERS[text], ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
 /** What a player says back to the Dungeon Master, without any AI: they pick up on a word they know, or say something in their own style. */
 export function reply(game, map, said, ready, chat = []) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const h = game.heroes[goes(game, here, chat).heroId], known = TOPICS.filter(([word]) => word.test(said)), own = tries(map, chat);
-  const out = line(h, own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful'], chat)));
+  const me = goes(game, here, chat), h = game.heroes[me.heroId], known = TOPICS.filter(([word]) => word.test(said)), last = turns(chat).slice(-2);
+  // Two lines of talk, and then they go somewhere.
+  const out = (last.length === 2 && !last.some((c) => c.went) && outing(game, map, me, chat)) || line(h, chatter(game, map, h, known.length ? pick(known)[1] : LINES[game.practice.styles[h.id] ?? 'helpful'], chat));
   return { ...out, how: ready ? out.how : `${coach(said)} ${out.how}` };
 }
 /** The roll that the last player still owes, or null. open: the dice are out, and we are waiting for them. */
@@ -126,22 +134,53 @@ export function suggest(game, map, last, chat = []) {
   const idea = said.length > 0 && said.length % 3 === 0 && ideas.find(fresh);
   return ask(idea ? `${body(words)} ${idea}`.trim() : words);
 }
-/** Something a player might do between fights: explore, ask about a door, or say what comes to mind. how: a hint for answering. ask: a roll that fits. */
+/** The places this hero could walk to that nobody has been to yet, best first: somebody they can see, then the nearest thing, shut door or dark corner, then the flag. */
+export function places(game, map, me, chat) {
+  if (map.id !== game.activeMap || !game.kidsMove || game.encounter) return [];
+  const { cols, rows, terrain } = map, h = game.heroes[me.heroId], been = new Set((Array.isArray(chat) ? chat : []).map((c) => c?.went).filter(Boolean)), clear = (i) => !map.fogOn || map.fog[i] === '1';
+  const at = (i) => ({ x: i % cols, y: Math.floor(i / cols) }), cell = (c) => c.y * cols + c.x, far = R.walk(map, me);
+  const near = (i, n = 1) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - n); y <= Math.min(rows - 1, c.y + n); y++) for (let x = Math.max(0, c.x - n); x <= Math.min(cols - 1, c.x + n); x++) out.push(y * cols + x); return out; };
+  const busy = taken(map, me), open = (i) => clear(i) && far[i] < Infinity && !busy.has(i), first = (cells) => cells.filter(open).sort((a, b) => far[a] - far[b])[0];
+  const look = 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.', list = [];
+  const add = (went, name, spot, says, how, answer, d = far[spot]) => { if (spot != null && !been.has(went)) list.push({ went, name, spot, says, how, answer, d }); };
+  for (const t of Object.values(map.tokens)) if (!t.heroId && t.hp > 0 && seen(map, t)) add(`who:${t.id}`, t.name, first(near(cell(t), 3).filter((i) => gap(at(i), t) >= 10)), `I walk up to ${t.name}, slowly.`, 'Say what it does when it sees them. They have not attacked, so it does not have to either.', `${t.name} stops, and looks straight at you.`, -1);
+  const names = propNames(R.PROPS, game.world);
+  for (const p of Object.values(map.props ?? {})) if (!p.open && !p.hidden && clear(cell(p))) add(`thing:${p.id}`, `the ${names[p.kind].toLowerCase()}`, first(near(cell(p))), `Let us look at the ${names[p.kind].toLowerCase()}.`, `Press it on the map to see what is inside. ${look}`, `You are right next to the ${names[p.kind].toLowerCase()}. Something about it looks odd.`);
+  terrain.split('').forEach((c, i) => { if (c === 'D' && clear(i)) add(`door:${i}`, 'the shut door', first(near(i).filter((j) => R.inReach(map, at(j), at(i)))), 'Can I open this door?', 'Press Open the door under What next, and then say this. If it is stuck, ask for a roll instead.', 'The door opens with a long creak. Cold air comes through, and it smells of something new.'); });
+  const dark = first(far.flatMap((d, i) => (d > 0 && near(i).some((j) => !clear(j)) ? [i] : [])));
+  add(`dark:${dark}`, 'further on', dark, STYLES_WALK[game.practice.styles[h.id]] ?? 'Come on, let us see what is further on.', look);
+  if (!list.length && map.exit && clear(cell(map.exit))) add('flag', 'the gold flag', first(near(cell(map.exit))), 'Let us go to the gold flag!', 'They are at the goal. If they have done what they came for, press They reached the goal.', 'You made it to the flag.');
+  return list.sort((a, b) => a.d - b.d);
+}
+/** The whole party walks to one of those places. went: which one, or the best. null when there is nowhere new. */
+export function outing(game, map, me, chat, went) {
+  const all = places(game, map, me, chat), to = went ? all.find((p) => p.went === went) : all[0];
+  if (!to) return null;
+  const { cols } = map, h = game.heroes[me.heroId], at = (i) => ({ x: i % cols, y: Math.floor(i / cols) }), cell = (c) => c.y * cols + c.x, clear = (i) => !map.fogOn || map.fog[i] === '1', start = cell(me);
+  // Everybody comes along, each to a free square of their own close by.
+  const back = R.walk(map, at(to.spot)), foes = Object.values(map.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)), full = new Set([to.spot]), acts = to.spot === start ? [] : [['moveToken', { hero: h.id, token: me.id, ...at(to.spot) }]];
+  for (const t of Object.values(map.tokens)) if (!t.heroId) for (let y = 0; y < t.size; y++) for (let x = 0; x < t.size; x++) full.add((t.y + y) * cols + t.x + x);
+  const crowd = talkers(game, map).filter((t) => t.id !== me.id);
+  for (const t of Object.values(map.tokens)) if (t.heroId && t.id !== me.id && !crowd.includes(t)) full.add(cell(t));
+  for (const t of crowd) {
+    const mine = R.walk(map, t), spot = back[cell(t)] <= 10 && !full.has(cell(t)) ? cell(t) : back.reduce((n, d, i) => (d < (back[n] ?? Infinity) && clear(i) && mine[i] < Infinity && !full.has(i) && foes.every((x) => gap(at(i), x) >= 10) ? i : n), -1);
+    full.add(spot < 0 ? cell(t) : spot);
+    if (spot >= 0 && spot !== cell(t)) acts.push(['moveToken', { hero: t.heroId, token: t.id, ...at(spot) }]);
+  }
+  if (to.went.startsWith('door:')) acts.push(['knock', { hero: h.id, cell: Number(to.went.slice(5)) }]);
+  return { acts, went: to.went, says: `${h.name}: ${to.says}`, how: to.how, answer: to.answer };
+}
+const STYLES_WALK = { careful: 'Quietly, everybody. Let us creep a bit further.', reckless: 'I run ahead! Keep up!', distracted: 'Ooh, what is over there?' };
+/** What goes in the record of what was said, for words from the Dungeon Master and what a player did next. */
+export const heard = (words, idea) => [...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: idea.says, ...(idea.went && { went: idea.went }), ...(idea.ask && { asked: true }) }];
+const turns = (chat) => (Array.isArray(chat) ? chat : []).filter((c) => c?.who === 'player');
+/** True after a line that needed a roll. The next one goes without, so that dice stay special. */
+export const rested = (chat) => turns(chat).at(-1)?.asked === true;
+
+/** Something a player might do between fights: explore, or say what comes to mind. how: a hint for answering. ask: a roll that fits. acts: what happens on the map. */
 export function playerIdea(game, map, chat = []) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
-  const me = goes(game, here, chat), h = game.heroes[me.heroId], style = game.practice.styles[h.id] ?? 'helpful', { cols, rows } = map, say = (text) => `${h.name}: ${text}`, talk = (l) => line(h, l);
-  const clear = (i) => !map.fogOn || map.fog[i] === '1', far = R.walk(map, me), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) });
-  const next = (i) => { const c = at(i), out = []; for (let y = Math.max(0, c.y - 1); y <= Math.min(rows - 1, c.y + 1); y++) for (let x = Math.max(0, c.x - 1); x <= Math.min(cols - 1, c.x + 1); x++) out.push(y * cols + x); return out; };
-  if (map.id === game.activeMap && Math.random() < 0.6) {
-    const edge = (i) => next(i).some((j) => !clear(j)), door = (i) => next(i).some((j) => clear(j) && map.terrain[j] === 'D');
-    if (door(me.y * cols + me.x) && !by(chat, 'player').some((t) => t.includes(LINES.door[0][0]))) return talk(LINES.door[0]);
-    const goals = far.flatMap((d, i) => (d > 0 && d < Infinity && clear(i) && (edge(i) || door(i)) ? [i] : [])).sort((a, b) => far[a] - far[b]);
-    if (goals.length) {
-      const back = R.walk(map, at(goals[0])), busy = taken(map, me), i = far.reduce((n, d, j) => (d <= 30 && !busy.has(j) && back[j] < back[n] ? j : n), me.y * cols + me.x), c = at(i);
-      if (c.x !== me.x || c.y !== me.y) return { act: ['moveToken', { hero: h.id, token: me.id, ...c }], says: say(style === 'reckless' ? 'I run ahead!' : pick(['I want to see what is over here.', 'I go and look over there.', 'I creep a bit further.'])), how: 'Say what they find in one or two sentences: something to see, something to hear, and something to touch. Then ask what they do.' };
-    }
-  }
-  const own = tries(map, chat);
-  return talk(own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(LINES[style], chat)));
+  const me = goes(game, here, chat), h = game.heroes[me.heroId];
+  return (!turns(chat).at(-1)?.went && outing(game, map, me, chat)) || line(h, chatter(game, map, h, LINES[game.practice.styles[h.id] ?? 'helpful'], chat));
 }

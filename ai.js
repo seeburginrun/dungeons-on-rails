@@ -2,7 +2,7 @@
 import * as R from './public/rules.js';
 import { coach } from './public/lessons.js';
 import { WORLDS } from './public/worlds.js';
-import { hogging, parrots, STYLES } from './public/practice.js';
+import { hogging, parrots, places, rested, STYLES } from './public/practice.js';
 
 export const DEFAULT_URL = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 const oops = (status, message) => Object.assign(new Error(message), { status });
@@ -34,7 +34,8 @@ export function question(state, srd, { map: mapId, said, chat }) {
   const others = everyone.filter((h) => h.name !== hogging(chat)), players = others.length ? others : everyone;
   if (!players.length) throw oops(400, 'Put the heroes on this map first.');
   const seen = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && t.hp > 0 && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1')).map((t) => t.name);
-  const rolls = [...rollsFor(srd).keys()], names = players.map((h) => h.name);
+  const piece = Object.values(map.tokens).find((t) => t.heroId === players[0].id), spots = new Map(places(state, map, piece, chat).reverse().map((p) => [p.name, p.went]));
+  const calm = rested(chat), rolls = calm ? [] : [...rollsFor(srd).keys()], names = players.map((h) => h.name);
   const system = `You play the players in a family tabletop game, so that a beginner Dungeon Master can rehearse. The person writing to you is the Dungeon Master.
 The world: ${WORLDS[state.world]?.story ?? WORLDS.fantasy.story}.
 The heroes you play:
@@ -48,30 +49,31 @@ ${map.scene?.goal ? `What they came to do: ${text(map.scene.goal, 300)}\n` : ''}
 - Never decide what happens, never add things to the place, never describe results, and never speak as the Dungeon Master or a monster.
 - Keep it friendly and funny, fit for an 8-year-old. Use plain British English.
 - "tries" is what the hero does, in a few words, such as "listens at the door", or "only talks".
+- "goes" is where the hero walks, from the places on offer. Pick one whenever they go, run, follow, cross, climb or have a closer look, and make "says" fit it. Use "stays" for talk.
 - "roll" is the check for what the hero tries. Looking, listening, sneaking, climbing, forcing, picking a lock, calming, persuading and working something out all need one: for example, listening is Perception, looking for traps is Investigation, sneaking is Stealth, a lock is Sleight of Hand and calming an animal is Animal Handling. Use "none" only for plain talk, a question or something that cannot fail. "target" is 10 for easy, 15 for tricky or 20 for hard.
-- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.
+${calm ? '- This time nobody rolls. The hero talks, plans or asks something, and "roll" is "none".\n' : ''}- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.
 - "answer" is what the Dungeon Master says back, in two short sentences. When there is a roll, "answer" is for a good roll, and "fail" is for a bad roll: the story still moves on, but with a new problem. With no roll, leave "fail" empty. Both must be about the thing the player tried. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
   const past = (Array.isArray(chat) ? chat : []).slice(-10).map((c) => ({ role: c?.who === 'dm' ? 'user' : 'assistant', content: text(c?.text, 400) })).filter((c) => c.content);
   return {
-    players, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
-    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' }, answer: { type: 'string' }, fail: { type: 'string' } }, required: ['hero', 'says', 'tries', 'roll', 'target', 'tip', 'answer', 'fail'] },
+    players, spots, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
+    format: { type: 'object', properties: { hero: { type: 'string', enum: names }, says: { type: 'string' }, tries: { type: 'string' }, goes: { type: 'string', enum: [...spots.keys(), 'stays'] }, roll: { type: 'string', enum: [...rolls, 'none'] }, target: { type: 'integer', enum: [10, 15, 20] }, tip: { type: 'string' }, answer: { type: 'string' }, fail: { type: 'string' } }, required: ['hero', 'says', 'tries', 'goes', 'roll', 'target', 'tip', 'answer', 'fail'] },
   };
 }
 
 /** Checks the answer before anyone sees it: models make things up. */
-export function answer(content, players, srd) {
+export function answer(content, players, srd, spots = new Map()) {
   let a;
   try { a = JSON.parse(content); } catch { a = null; }
   const h = players.find((x) => x.name === a?.hero) ?? players[0], says = text(a?.says, 300), key = rollsFor(srd).get(a?.roll);
   if (!says) throw oops(502, 'The AI gave an answer that made no sense.');
-  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), answer: text(a.answer, 400), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, success: text(a.answer, 400), fail: text(a.fail, 400), dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
+  return { says: `${h.name}: ${says}`, how: text(a.tip, 240), answer: text(a.answer, 400), hero: h.id, ...(spots.has(a.goes) && { goes: spots.get(a.goes) }), ...(key && { ask: { heroIds: [h.id], who: h.name, key, label: a.roll, success: text(a.answer, 400), fail: text(a.fail, 400), dc: [10, 15, 20].includes(a.target) ? a.target : 15 } }) };
 }
 
 export async function talk(state, srd, body) {
   if (!state.practice || !state.ai?.model) throw oops(400, 'Pick an AI model first.');
-  const { players, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 500 } };
+  const { players, spots, messages, format } = question(state, srd, body), ask = { model: state.ai.model, messages, format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 500 } };
   // The first answer is slow, because the model has to load. Some models refuse the think setting.
-  const go = async () => answer((await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; })).message?.content, players, srd);
+  const go = async () => answer((await ollama(state.ai.url, '/api/chat', { ...ask, think: false }, 180000).catch((e) => { if (e.ollama === 400) return ollama(state.ai.url, '/api/chat', ask, 180000); throw e; })).message?.content, players, srd, spots);
   const said = text(body.said, 1500), heard = [...(Array.isArray(body.chat) ? body.chat : []).slice(-10), { who: 'dm', text: said }], again = (a) => parrots(a.says.replace(/^[^:]*: /, ''), heard);
   let out = await go();
   // Small models get stuck on a line. They get one more try, and then the built-in players take over.

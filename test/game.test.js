@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, bothCoaches, newState, Refused, viewFor } from '../game.js';
-import { dmBadges, heroBadges, TEACH, teachNext } from '../public/badges.js';
+import { DM_BADGES, DM_SHELVES, dmBadges, HERO_BADGES, HERO_SHELVES, heroBadges, TEACH, teachNext } from '../public/badges.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
@@ -1580,4 +1580,8 @@ test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a her
   const file = { format: 'dor-hero', hero: h };
   assert.throws(() => run(newState(), srd, 'bringHero', { file }), /Tome of Heroes/);
   assert.equal(Object.keys(run(newState(), more, 'bringHero', { file }).state.heroes).length, 1);
+});
+
+test('every badge stands on one shelf of the trophy cabinet', () => {
+  for (const [shelves, badges] of [[HERO_SHELVES, HERO_BADGES], [DM_SHELVES, DM_BADGES]]) assert.deepEqual(shelves.flatMap(([, keys]) => keys).sort(), badges.map(([k]) => k).sort());
 });

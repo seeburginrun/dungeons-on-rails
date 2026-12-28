@@ -124,8 +124,8 @@ These steps on the **Party** tab lead to a night without screens:
 
 ## Badges
 
-- Players earn badges for learning the big ideas of D&D, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. The full list is on their hero's page, and it stays with a hero you save as a file.
-- You earn badges too, for lessons you finish and for good Dungeon Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. A practice game earns one badge, **Dress rehearsal**.
+- Players earn badges for learning the big ideas of D&D, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. They stand in a trophy cabinet, which opens from the hero's page. A badge they do not have yet is dim, and pressing it says how to win it. A full shelf wins a cup. On the table map, **Trophies** shows everyone's cabinet. The badges stay with a hero you save as a file.
+- You earn badges too, for lessons you finish and for good Dungeon Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. Open your cabinet, and each player's, from the **Party** tab. A practice game earns one badge, **Dress rehearsal**.
 - **Teach this next**, on the **Party** tab, names one idea that somebody has not met yet and tells you how to make it happen. Below it you see what each player has learned.
 
 ## Learning to be the Dungeon Master

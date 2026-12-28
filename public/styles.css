@@ -572,13 +572,24 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
 .name-ideas { align-items: center; }
 .learned-card { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-md); margin-bottom: var(--space-md); border-radius: var(--radius-stock); background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-edge), inset 0 0 0 4px var(--color-card), inset 0 0 0 5px var(--gilt); }
 .learned-lead { color: var(--color-muted); font-size: var(--text-sm); }
-.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
-.badges li { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
-.badges li > span:last-child { display: grid; min-width: 0; }
+/* The trophy cabinet: a leather-backed case with a plank under every row */
+.cabinet { --color-focus: var(--gilt); display: grid; gap: var(--space-md); padding: var(--space-sm); border: var(--space-xs) solid var(--color-kraft); border-radius: var(--radius-card); color: var(--on-leather); background: var(--hide); }
+.cabinet h2 { max-width: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0; font-size: var(--text-lg); }
+.cabinet h2 span { display: flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-body); font-size: var(--text-sm); }
+.cabinet .cup { color: var(--gilt); } .cabinet .cup .icon { width: 32px; height: 32px; }
+.cabinet ul { display: flex; flex-wrap: wrap; margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+.cabinet li { flex: 1 1 4.5rem; display: grid; min-width: 0; border-bottom: 10px solid var(--color-kraft); box-shadow: 0 6px 8px -4px var(--color-scrim); }
+.cabinet li button { display: grid; justify-items: center; align-content: end; gap: var(--space-xs); padding: var(--space-sm) var(--space-2xs) var(--space-xs); border: 0; border-radius: var(--radius-input) var(--radius-input) 0 0; color: inherit; background: none; font-size: var(--text-sm); font-weight: 700; line-height: 1.15; }
+.cabinet li button > span:nth-child(2) { display: grid; align-content: center; min-height: 2.3em; }
+.cabinet li button[aria-pressed="true"] { background: var(--color-scrim); }
+.cabinet .is-empty .medal { color: var(--on-leather); box-shadow: none; outline: 2px dashed var(--color-sand); outline-offset: 1px; } .cabinet .is-empty .medal img { filter: grayscale(1) brightness(0.45); }
+.cabinet-who { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.plaque { position: sticky; bottom: calc(-1 * var(--space-lg)); margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-stock); background: var(--grain), var(--color-card); box-shadow: inset 0 0 0 1px var(--color-edge), inset 0 0 0 4px var(--color-card), inset 0 0 0 5px var(--gilt); }
+.plaque p { margin: 0; }
+.btn > .icon { width: 24px; height: 24px; margin-right: var(--space-xs); }
 .medal { flex: none; display: grid; place-content: center; width: 52px; height: 52px; overflow: hidden; border-radius: 50%; color: var(--gilt); background: var(--hide); box-shadow: 0 0 0 3px var(--gilt), 0 0 0 4px var(--color-edge); font-weight: 700; font-size: var(--text-sm); }
 .medal img { width: 52px; height: 52px; object-fit: cover; }
-.badges-left { margin-top: var(--space-md); } .badges-left .medal { filter: grayscale(1); opacity: 0.55; }
-.learner { gap: var(--space-xs); }
+.learner { gap: var(--space-xs); } p.learner { display: flex; align-items: center; font-weight: 700; }
 .learner progress { flex: 1; min-width: 4rem; height: 12px; overflow: hidden; appearance: none; border: 0; border-radius: var(--radius-pill); background: var(--color-paper-3); box-shadow: inset 0 0 0 1px var(--color-edge); }
 .learner progress::-webkit-progress-bar { background: none; } .learner progress::-webkit-progress-value { background: var(--color-mint-deep); } .learner progress::-moz-progress-bar { background: var(--color-mint-deep); }
 .choice { display: grid; gap: var(--space-2xs); text-align: left; }

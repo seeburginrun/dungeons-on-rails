@@ -42,11 +42,16 @@ export const DM_BADGES = [
   ['rails', 'Off the rails', 'Run a game with paper, pencils and dice, and no screens.', 'Yes!', 'parchment'],
 ];
 
-const upTo = (n, steps) => steps.filter(([, at]) => n >= at).map(([k]) => k), all = CONCEPTS.length;
+/** The shelves of the trophy cabinet. Every badge stands on one of them. */
+export const HERO_SHELVES = [['Learning the game', ['learn-1', 'learn-5', 'learn-all', 'dice', 'level']], ['In a fight', ['hit', 'twenty', 'healer', 'back']], ['Being a good friend', ['friend', 'cheer', 'star', 'idea']], ['Adventures', ['chest', 'find', 'story', 'rails']]];
+export const DM_SHELVES = [['Lessons', ['read-1', 'read-10', 'read-all', 'practice']], ['Stories', ['run', 'change', 'write', 'story']], ['At the table', ['fight', 'yes', 'peace', 'star', 'letter']], ['Teaching', ['teach-5', 'teach-all', 'rails']]];
+/** Badges you count up to: how many ideas, or lessons, each one takes. */
+export const GOALS = { 'learn-1': 1, 'learn-5': 5, 'learn-all': CONCEPTS.length, 'read-1': 1, 'read-10': 10, 'read-all': Object.keys(LESSONS).length };
+const upTo = (n, kind) => Object.keys(GOALS).filter((k) => k.startsWith(kind) && n >= GOALS[k]);
 /** The badges one hero has. */
-export const heroBadges = (h) => [...upTo(h.learned?.length ?? 0, [['learn-1', 1], ['learn-5', 5], ['learn-all', all]]), ...(h.badges ?? [])];
+export const heroBadges = (h) => [...upTo(h.learned?.length ?? 0, 'learn'), ...(h.badges ?? [])];
 /** The badges the Dungeon Master has. c is game.coach. */
-export const dmBadges = (c = {}) => [...upTo(c.read?.length ?? 0, [['read-1', 1], ['read-10', 10], ['read-all', Object.keys(LESSONS).length]]), ...(c.path ?? []), ...(c.deeds ?? [])];
+export const dmBadges = (c = {}) => [...upTo(c.read?.length ?? 0, 'read'), ...(c.path ?? []), ...(c.deeds ?? [])];
 
 /** How the Dungeon Master makes each big idea happen. The first ones are the best to start with. The last two are up to the dice. */
 export const TEACH = {

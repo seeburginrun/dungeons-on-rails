@@ -21,7 +21,7 @@ export function useGame() {
   }, []);
   return { game, online };
 }
-/** The pictures in data/uploads for this world: { ground, items }, each a list of names and addresses. */
+/** The pictures for this world: { ground, items }, each a list of names and addresses. */
 export const art = () => game?.art ?? {};
 let source;
 export function connect(dm = false) {
@@ -63,7 +63,7 @@ export function toast(message) {
 }
 
 /** Shrinks a photo on the device, then uploads it. Returns the stored file name and its shape. */
-export async function uploadPicture(file, max, square) {
+export async function uploadPicture(file, max, square, to = '/api/upload', type = 'image/jpeg') {
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { toast('That picture could not be opened. Try a PNG or JPEG.'); return null; }
   const side = Math.min(bmp.width, bmp.height), sw = square ? side : bmp.width, sh = square ? side : bmp.height;
@@ -71,10 +71,10 @@ export async function uploadPicture(file, max, square) {
   canvas.width = Math.round(sw * k);
   canvas.height = Math.round(sh * k);
   canvas.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.86));
+  const blob = await new Promise((ok) => canvas.toBlob(ok, type, 0.86));
   try {
-    const { file: name } = await api('/api/upload', { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blob });
-    return { name, width: sw, height: sh };
+    const said = await api(to, { method: 'PUT', headers: { 'content-type': type }, body: blob });
+    return { name: said.file, width: sw, height: sh, said };
   } catch (e) { toast(e.message); return null; }
 }
 

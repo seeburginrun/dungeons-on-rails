@@ -89,6 +89,9 @@ textarea { resize: vertical; }
 .icon { display: block; fill: currentColor; }
 .card[aria-pressed="true"] { background: var(--grain), var(--color-accent); box-shadow: inset 0 0 0 3px var(--color-ink), 0 4px 0 0 var(--color-accent-deep); }
 .hero-card { justify-items: center; text-align: center; }
+.pictures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--space-md) var(--space-sm); }
+.pictures li { display: grid; gap: var(--space-2xs); justify-items: center; align-content: start; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.pictures img { width: 96px; height: 96px; object-fit: contain; border-radius: var(--radius-stock); }
 .scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--space-md); }
 .score output { font-size: var(--text-3xl); font-weight: 900; line-height: 1.1; }
 .empty { display: grid; place-content: center; justify-items: center; gap: var(--space-sm); text-align: center; padding: var(--space-lg); min-height: 50dvh; }

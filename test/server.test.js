@@ -83,6 +83,29 @@ test('heroes with no picture get the one for their class and species', { timeout
   assert.equal(heroes.b.portrait, 'mine.png');
 });
 
+test('the family can swap a picture, and put the first one back', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), app = createApp(dir);
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.address().port}`, post = (path, data, cookie = '') => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify(data) });
+  const cookie = (await post('/api/login', { pin: '2468' })).headers.get('set-cookie').split(';')[0], png = Buffer.from('89504e470d0a1a0a', 'hex');
+  const swap = (path, method, body, who = cookie) => fetch(`${base}/api/pictures/${path}`, { method, headers: { 'content-type': 'image/png', cookie: who }, body });
+  const owlbear = async () => (await (await fetch(`${base}/api/monsters`, { headers: { cookie } })).json()).owlbear.portrait;
+  const first = await owlbear();
+  assert.equal((await fetch(`${base}/uploads/${first}`)).headers.get('content-type'), 'image/jpeg', 'a new copy of DoR has pictures');
+  const { map } = await (await post('/api/action', { type: 'addMap', name: 'Den', cols: 9, rows: 9 }, cookie)).json();
+  await post('/api/action', { type: 'addMonster', map, monster: 'owlbear' }, cookie);
+  assert.equal((await swap('monsters/owlbear', 'PUT', png, '')).status, 403);
+  assert.equal((await swap('monsters/owlbear', 'PUT', '<script>')).status, 415);
+  for (const bad of ['monsters/nobody', 'monsters/..%2f..%2fstate', 'nowhere/owlbear', 'monsters/constructor']) assert.equal((await swap(bad, 'PUT', png)).status, 404, bad);
+  assert.ok((await (await swap('monsters/owlbear', 'PUT', png)).json()).monsters.find((p) => p.key === 'owlbear').own);
+  assert.match(await owlbear(), /owlbear\.png/);
+  assert.equal(Object.values(JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')).maps[map].tokens)[0].portrait, await owlbear());
+  assert.equal((await fetch(`${base}/uploads/${await owlbear()}`)).headers.get('content-type'), 'image/png');
+  assert.equal((await swap('monsters/owlbear', 'DELETE')).status, 200);
+  assert.equal(await owlbear(), first);
+});
+
 test('the hero prompts cover every class and species once', () => {
   const ids = [...readFileSync(join(import.meta.dirname, '..', 'hero-prompts.md'), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
   assert.deepEqual(ids.sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
@@ -165,7 +188,7 @@ test('map and item pictures reach the players, and fantasy items stay out of Spa
   assert.match(fantasy.ground.floor, /^ground\/fantasy-floor\.jpg\?v=\d+$/);
   assert.match(fantasy.items.longsword, /^items\/longsword\.jpg/);
   assert.match(space.ground.floor, /^ground\/space-floor\.jpg/);
-  assert.deepEqual(Object.keys(space.items), ['longsword']);
+  assert.ok(Object.values(space.items).every((url) => url.startsWith('items/space-')));
   assert.match(space.items.longsword, /space-longsword/);
   assert.match(space.props.chest, /space-chest/);
   assert.match(fantasy.props.chest, /fantasy-chest/);

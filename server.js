@@ -11,7 +11,7 @@ import { dress, dressMonsters, WORLDS } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
-const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public');
+const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -24,32 +24,43 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 
 export function createApp(dataDir) {
   const uploads = join(dataDir, 'uploads'), stateFile = join(dataDir, 'state.json');
-  const pictures = join(uploads, 'monsters'), monsters = structuredClone(bookMonsters);
-  mkdirSync(pictures, { recursive: true });
-  // A picture named after a monster, such as owlbear.png, replaces its drawn portrait.
-  for (const f of readdirSync(pictures)) {
-    const [, key] = /^([a-z-]+)\.(png|jpe?g|webp)$/i.exec(f) ?? [];
-    const [world, own] = split(key?.toLowerCase());
-    if (world && Object.hasOwn(monsters, own)) (monsters[own].portraits ??= {})[world] = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
-    else if (key && Object.hasOwn(monsters, key.toLowerCase())) monsters[key.toLowerCase()].portrait = `monsters/${f}?v=${Math.floor(statSync(join(pictures, f)).mtimeMs)}`;
-    else console.log(`Not used: uploads/monsters/${f} does not match a monster.`);
-  }
-  // A picture named class-species, such as wizard-elf.png, is for heroes with no picture of their own.
-  const heroPictures = join(uploads, 'heroes'), stock = {};
-  mkdirSync(heroPictures, { recursive: true });
-  for (const f of readdirSync(heroPictures)) {
-    const [world, rest] = split(/^([a-z-]+)\.(?:png|jpe?g|webp)$/.exec(f)?.[1]), [c, s] = rest.split('-');
-    if (c && Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, s ?? '')) (stock[world ?? 'fantasy'] ??= {})[`${c}-${s}`] = `heroes/${f}?v=${Math.floor(statSync(join(heroPictures, f)).mtimeMs)}`;
-    else console.log(`Not used: uploads/heroes/${f} does not match a class and species.`);
-  }
-  // Pictures for each world's map, such as space-floor.jpg, and for things heroes carry, such as longsword.jpg.
-  const pics = (folder) => {
-    const at = join(uploads, folder);
-    mkdirSync(at, { recursive: true });
-    return Object.fromEntries(readdirSync(at).flatMap((f) => { const [, key] = /^([a-z0-9-]+)\.(?:png|jpe?g|webp)$/.exec(f) ?? []; return key ? [[key, `${folder}/${f}?v=${Math.floor(statSync(join(at, f)).mtimeMs)}`]] : []; }));
+  for (const f of FOLDERS) mkdirSync(join(uploads, f), { recursive: true });
+  /** Every picture in one folder, by name. One in data/uploads replaces the one in art with the same name. */
+  const scan = (folder) => {
+    const found = {};
+    for (const root of [ART, uploads]) for (const f of readdirSync(join(root, folder))) {
+      const key = /^([a-z0-9-]+)\.(?:png|jpe?g|webp)$/i.exec(f)?.[1].toLowerCase();
+      if (!key) { if (root === uploads) console.log(`Not used: uploads/${folder}/${f} is not a picture DoR can use.`); continue; }
+      const { size, mtimeMs } = statSync(join(root, folder, f)), shipped = root === ART;
+      // shortcut: a copy the same size as the shipped picture counts as the shipped one; compare the bytes if that is ever wrong.
+      found[key] = { url: `${folder}/${f}?v=${Math.floor(mtimeMs)}`, size, shipped: shipped || !!found[key]?.shipped, own: !shipped && found[key]?.size !== size };
+    }
+    return found;
   };
-  const byWorld = (folder) => { const out = {}; for (const [key, url] of Object.entries(pics(folder))) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
-  const items = byWorld('items'), ground = byWorld('ground'), props = byWorld('props'), spells = byWorld('spells').fantasy ?? {};
+  let pictures, monsters, stock, items, ground, props, spells;
+  function loadPictures() {
+    pictures = Object.fromEntries(FOLDERS.map((f) => [f, scan(f)]));
+    const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
+    monsters = structuredClone(bookMonsters);
+    for (const [key, { url }] of Object.entries(pictures.monsters)) {
+      const [world, own] = split(key);
+      if (world && Object.hasOwn(monsters, own)) (monsters[own].portraits ??= {})[world] = url;
+      else if (Object.hasOwn(monsters, key)) monsters[key].portrait = url;
+      else console.log(`Not used: uploads/monsters/${key} does not match a monster.`);
+    }
+    // Named class-species, such as wizard-elf, for heroes with no picture of their own.
+    stock = byWorld('heroes');
+    for (const [world, all] of Object.entries(stock)) for (const key of Object.keys(all)) {
+      const [c, kind] = key.split('-');
+      if (Object.hasOwn(CLASS_BLURB, c) && Object.hasOwn(SPECIES_BLURB, kind ?? '')) continue;
+      delete all[key];
+      console.log(`Not used: uploads/heroes has ${key} (${world}), which does not match a class and species.`);
+    }
+    // Pictures for each world's map, such as space-floor, and for things heroes carry, such as longsword.
+    [items, ground, props] = ['items', 'ground', 'props'].map(byWorld);
+    spells = byWorld('spells').fantasy ?? {};
+  }
+  loadPictures();
   // A sound file named after a mood, such as battle.mp3, replaces the music DoR makes up.
   const music = join(uploads, 'music'), tracks = {};
   mkdirSync(music, { recursive: true });
@@ -70,7 +81,8 @@ export function createApp(dataDir) {
   let state = existsSync(stateFile) ? readJson(stateFile) : newState();
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
   // Monsters already on a map get today's portraits.
-  for (const map of Object.values(state.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, state.world)[t.monster]));
+  const dressTokens = (s) => { for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, s.world)[t.monster])); };
+  dressTokens(state);
 
   // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
   for (const map of [state, ...Object.values(state.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
@@ -133,6 +145,28 @@ export function createApp(dataDir) {
     if (!req.headers['content-type']?.startsWith('application/json')) throw httpError(415, 'Send JSON.');
     try { return JSON.parse(await body(req, 1e6)); } catch (e) { throw e.status ? e : httpError(400, 'That did not arrive in one piece.'); }
   }
+  async function picture(req, limit) {
+    if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
+    const data = await body(req, limit);
+    const kind = data.subarray(0, 4).toString('hex') === '89504e47' ? 'png' : data.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
+    if (!kind) throw httpError(415, 'Use a PNG, JPEG or WebP picture.');
+    return { data, kind };
+  }
+  /** Puts the family's own picture in place of a shipped one, or takes it away again. */
+  async function swapPicture(req, path) {
+    const [folder, key] = path.split('/');
+    if (!FOLDERS.includes(folder) || !Object.hasOwn(pictures[folder], key ?? '')) throw httpError(404, 'There is no picture with that name.');
+    const next = req.method === 'PUT' ? await picture(req, 5e6) : null, at = join(uploads, folder);
+    if (!next && !pictures[folder][key].shipped) throw httpError(400, 'DoR has no picture of its own for that one.');
+    if (next) await writeFile(join(at, `${key}.new`), next.data);
+    for (const f of readdirSync(at)) if (/\.(png|jpe?g|webp)$/i.test(f) && f.slice(0, f.lastIndexOf('.')).toLowerCase() === key) rmSync(join(at, f));
+    if (next) renameSync(join(at, `${key}.new`), join(at, `${key}.${next.kind}`));
+    loadPictures();
+    const fresh = structuredClone(state);
+    dressTokens(fresh);
+    save(fresh);
+    broadcast();
+  }
   const send = (res, status, data, headers = {}) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }).end(JSON.stringify(data));
 
   let wrong = [];
@@ -194,13 +228,15 @@ export function createApp(dataDir) {
     }
     if (req.method === 'PUT' && path === '/api/upload') {
       // shortcut: replaced and deleted pictures stay on disk; add a clean-up if the folder ever grows large.
-      if (!/^image\//.test(req.headers['content-type'] ?? '')) throw httpError(415, 'Send a picture.');
-      const data = await body(req, dm ? 25e6 : 2e6);
-      const kind = data.subarray(0, 4).toString('hex') === '89504e47' ? 'png' : data.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
-      if (!kind) throw httpError(415, 'Use a PNG, JPEG or WebP picture.');
+      const { data, kind } = await picture(req, dm ? 25e6 : 2e6);
       const name = `${randomUUID()}.${kind}`;
       await writeFile(join(uploads, name), data);
       return send(res, 200, { file: name });
+    }
+    if (path.startsWith('/api/pictures')) {
+      if (!dm) throw httpError(403, 'Only the Dungeon Master can change the pictures.');
+      if (req.method === 'PUT' || req.method === 'DELETE') await swapPicture(req, path.slice(14));
+      return send(res, 200, Object.fromEntries(FOLDERS.map((f) => [f, Object.entries(pictures[f]).map(([key, { url, own, shipped }]) => { const [world, name] = split(key); return { key, name, world: world ?? 'fantasy', url, own, shipped }; })])));
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw httpError(405, 'Not allowed.');
     if (path === '/api/events') {
@@ -217,7 +253,7 @@ export function createApp(dataDir) {
     if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
     if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
     if (path === '/healthz') return send(res, 200, { ok: true });
-    if (path.startsWith('/uploads/')) return file(req, res, uploads, path.slice(9), 'private, max-age=31536000, immutable');
+    if (path.startsWith('/uploads/')) return file(req, res, existsSync(join(uploads, path.slice(9))) ? uploads : ART, path.slice(9), 'private, max-age=31536000, immutable');
     return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path === '/table' ? 'table.html' : path.slice(1), 'no-cache');
   }
 

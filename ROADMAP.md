@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of each is listed there.
+Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## 1. Play levels, from age 8 to adult (built)
 
@@ -25,7 +25,7 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - A world renames things and changes the colours. Every rule, number and rule description comes from the fantasy data.
 - Still to come: loading a family's own world from a file, and rule descriptions in each world's words.
 
-## 4. Practice mode for the Dungeon Master
+## 4. Practice mode for the Dungeon Master (built)
 
 - Automated players fill the table so the Dungeon Master can rehearse alone.
 - Practice runs on a copy of the campaign. Real heroes, maps and progress are never touched.
@@ -34,33 +34,35 @@ Ideas agreed or under discussion. Sections 1 to 4 are built. What is left of eac
 - Players react to what you say. Without AI they pick up on words they know. With Ollama, a free AI on your own computer does the talking. Both are built.
 - Fast-forwarding a fight many times also feeds the "how hard is this fight?" gauge in section 1.
 
-## Also suggested
+## Next
 
-- Done: "What next?" steps and story ideas on the Dungeon Master screen.
-- Done: tips that take a player through their turn.
-- Done: background music that follows the story, or the Dungeon Master.
-- Done: a shared map for a tablet on the table (`/table`).
-- Done: fog that clears as heroes move.
-- Done: treasure and furniture on maps, letters to the players, and short rests.
-- Done: tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.
-
-- Done: fights sized to the party, a gentle first round, death saves that count themselves, and doors that players can ask to open.
-- Done: party poppers and balloons when a hero goes up a level.
-
-- Done: dark mode, dice that roll as real shapes, and pictures for spells.
-- Done: a table map that acts out walks, hits, spells and heals, with a full screen button.
-- Done: whose go it is on every screen, in and out of fights, with ideas for what they could do.
-- Done: press a square to walk there, with a numbered line and a count of the steps left.
-- Done: sound effects for dice, walking, doors, fights and spells, and a **Cast it** button that uses the slot.
-- Done: pick a hero by picture, join with a QR code, shorter tours, and plain-word attacks at 8+.
-- Done: the Dungeon Master tells results first, big moments on the table, jobs and cheering for waiting players, and an ending on every screen.
-- Done: a story trail that shows when a map is finished, and a count of the steps and attacks left in a turn.
-- Done: players choose what they get at a new level, prompts for each class's special moves, the rule behind each roll, help that fades with practice, a path for new Dungeon Masters, and a hero sheet on paper.
-- Done: screens laid out for play: the table moves in on the action, the phone map follows the hero, an iPad turn page with three choices, and a one-press monster attack.
-- Done: a goal for every map, a gold flag that shows the way on, words that link one map to the next, and a hint of the next story at the end.
 - Still to come at a new level: feats instead of ability points, and the epic boons at level 19.
 - Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Search Open5e monsters.
+
+## Done
+
+- "What next?" steps and story ideas on the Dungeon Master screen.
+- Tips that take a player through their turn.
+- Background music that follows the story, or the Dungeon Master.
+- A shared map for a tablet on the table (`/table`).
+- Fog that clears as heroes move.
+- Treasure and furniture on maps, letters to the players, and short rests.
+- Tool tips, "What's this?", "what now?" for players, and a first-time tour of each screen.
+- Fights sized to the party, a gentle first round, death saves that count themselves, and doors that players can ask to open.
+- Party poppers and balloons when a hero goes up a level.
+- Dark mode, dice that roll as real shapes, and pictures for spells.
+- A table map that acts out walks, hits, spells and heals, with a full screen button.
+- Whose go it is on every screen, in and out of fights, with ideas for what they could do.
+- Press a square to walk there, with a numbered line and a count of the steps left.
+- Sound effects for dice, walking, doors, fights and spells, and a **Cast it** button that uses the slot.
+- Pick a hero by picture, join with a QR code, shorter tours, and plain-word attacks at 8+.
+- The Dungeon Master tells results first, big moments on the table, jobs and cheering for waiting players, and an ending on every screen.
+- A story trail that shows when a map is finished, and a count of the steps and attacks left in a turn.
+- Players choose what they get at a new level, prompts for each class's special moves, the rule behind each roll, help that fades with practice, a path for new Dungeon Masters, and a hero sheet on paper.
+- Screens laid out for play: the table moves in on the action, the phone map follows the hero, an iPad turn page with three choices, and a one-press monster attack.
+- A goal for every map, a gold flag that shows the way on, words that link one map to the next, and a hint of the next story at the end.
+- Painted pictures come with DoR, and the family can swap any of them for their own.
 
 ## Open questions
 

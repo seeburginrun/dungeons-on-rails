@@ -4,7 +4,7 @@ A family table for Dungeons & Dragons, on your own network. The Dungeon Master r
 
 ## Start it
 
-You need Node.js 24.2 or later. There are no packages to install.
+You need Node.js 24.2 or later, and nothing else.
 
 1. Run `npm start` in this folder.
 2. Open <http://localhost:8770/dm> and choose a PIN.
@@ -25,7 +25,7 @@ Bonuses are always added for you. Only type what the dice show.
 
 ## Play levels
 
-Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains, never the hero, so you can change it at any time from the hero's sheet on the Dungeon Master screen. Monsters and items are the full versions at every level.
+Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains. The hero stays the same, so you can change the level at any time from the hero's sheet on the Dungeon Master screen. Monsters and items are the full versions at every level.
 
 Before a fight, the **Table** tab shows how hard it is for the heroes on the map.
 
@@ -78,12 +78,12 @@ When a hero falls, their screen asks for a death save on each of their turns, an
 
 ## Growing into the full game
 
-- **Going up a level**: on the **Party** tab, press **Everyone can go up a level**, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: ability points, skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
-- **Special moves**: on a hero's turn, their screen points out a move that fits, such as Sneak Attack when a friend is next to the monster. The app adds the dice for Sneak Attack, Hunter's Mark and Rage, halves the damage a raging hero takes, and gives the turn back for Action Surge. For the others, the player tells you what they do.
-- **The rule behind a press**: a roll starts as "Roll a d20 and add 5". After a few rolls it says "This uses Athletics: d20 + 5", and later where the 5 comes from. The Adult play level leaves it out.
-- **Less help over time**: tips get shorter once a hero has moved, attacked or cast a few times. **Explain more** brings them back for that turn.
-- **Your path as a Dungeon Master**: run a ready-made story, change one thing in it, then write one scene. It shows when a map is finished, and under **Adventures**. It goes away with **Teach me as I go**.
-- **On paper**: **Print this hero** at the bottom of a hero's page prints one sheet with every number, for a night without screens.
+- To level up, press **Everyone can go up a level** on the **Party** tab, or leave the box ticked when you finish a story. Each player sees what they get and picks the rest: ability points, skills to be an expert in, a way to fight, cantrips and spells. **Pick good ones for me** does it for them. If a player is away, press **Choose for them**.
+- On a hero's turn, their screen points out a special move that fits, such as Sneak Attack when a friend is next to the monster. The app adds the dice for Sneak Attack, Hunter's Mark and Rage, halves the damage a raging hero takes, and gives the turn back for Action Surge. For the others, the player tells you what they do.
+- At first a button says "Roll a d20 and add 5". After a few rolls it says "This uses Athletics: d20 + 5", and later where the 5 comes from. The Adult play level leaves this out.
+- Tips get shorter once a hero has moved, attacked or cast a few times. **Explain more** brings them back for that turn.
+- You have a path too: run a ready-made story, change one thing in it, then write one scene. DoR shows it when a map is finished, and under **Adventures**. Turn off **Teach me as I go** to hide it.
+- **Print this hero**, at the bottom of a hero's page, prints one sheet with every number for a night without screens.
 
 When a hero goes up a level, party poppers and balloons go off on their screen and on the table map. On a device set to show less motion, the balloons stay in place and only sway.
 
@@ -97,7 +97,7 @@ The ready-made adventures have treasure and letters in them already. An adventur
 
 ## Learning to be the Dungeon Master
 
-The **Table** tab explains why, as well as what to press. Each step comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Teach me as I go**.
+Each step on the **Table** tab comes with a short lesson, such as when to ask for a roll or what to do when a hero falls. Press **Got it** and that lesson does not come back. In practice mode, each question from a pretend player comes with a hint on how to answer it, and the roll that fits. To turn lessons off, or see finished ones again, open **Settings** and use **Teach me as I go**.
 
 ## Worlds and campaigns
 
@@ -108,7 +108,7 @@ A world changes the names, colours and monsters. The rules underneath stay the s
 - **Neon City**: rain, rooftops and hackers.
 - **Epic Quest**: myths, giants and the fate of the world.
 
-Adding an adventure from another world switches the table to it. Rule descriptions keep the wording of the fantasy rules. Space and Neon City use drawn faces, because the painted ones are fantasy.
+Adding an adventure from another world switches the table to it. Rule descriptions keep the wording of the fantasy rules.
 
 To run several campaigns, open **Settings** and press **Other campaigns**. Each one has its own heroes, maps, notes and progress. Swapping changes every screen at once.
 
@@ -123,7 +123,7 @@ To start from a ready-made adventure, add it, change it and save it under a new 
 
 ## Whose go is it?
 
-Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player’s own screen the ideas are buttons. A player’s own idea is always better.
+Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.
 
 The ideas follow the tips setting for each age, and **Teach me as I go** on the Dungeon Master screen.
 
@@ -172,7 +172,7 @@ Fog drifts, thins out when you clear it and rolls back when you cover it. It sta
 
 On a monster's turn, the gold button on the **Table** tab says what it can do: move towards a hero, attack, then **Next turn**. One press rolls the attack, the damage and any dodge, and takes the HP off. To roll real dice, choose **Roll it with my own dice**. It picks the nearest hero and the hardest hit that reaches. You can do something else instead. If a hero attacks before a fight has begun, it suggests starting one.
 
-In a fight, the turn order runs along the top of the map. Press a name to see that piece. When there are several of the same monster, each gets a number, on the map and in the turn order. The fog, paint and other map buttons stay out of the way until you press **Map tools**.
+In a fight, the turn order runs along the top of the map. Press a name to see that piece. Several monsters of the same kind get numbers, on the map and in the turn order. The fog, paint and other map buttons stay out of the way until you press **Map tools**.
 
 ## A map for the whole table
 
@@ -184,14 +184,14 @@ In Safari, you can also use **Share** > **Add to Home Screen** to open it withou
 
 ## Telling the story
 
-- **You say it first.** When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
-- **The goal.** Each map has one, such as "Get Granny's recipe back". The players see it above their map, and you see it at the top of the **Table** tab with what is left to do. A gold flag on the map marks the place to go, and an arrow points to it when it is out of view.
-- **Finishing a map.** It is finished when the monsters are beaten. If the heroes got there with a trick, kind words or sneaking, press **They reached the goal**. Every screen then says so, and the flag shows the way to the next place.
-- **Moving on.** Your gold button takes all the heroes to the next map, with words to read out that lead there. Each screen shows the name of the new place and its goal. After the last map, the button finishes the story, with a hint of the next one.
-- **What is left in a turn.** Steps and attacks are counted on the player's screen, the table and yours. A monster's count comes from its Multiattack.
-- **Big moments** fill the table screen: meeting monsters, a natural 20, winning a fight and finishing a map.
-- **While they wait,** players get a small job that changes every turn, and can cheer for a friend or boo a monster.
-- **The end.** **Finish the story**, or **Rest** > **Finish for today**, shows each hero's best moment, the treasure and your "Next time…" on every screen.
+- When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
+- Each map has a goal, such as "Get Granny's recipe back". The players see it above their map, and you see it at the top of the **Table** tab with what is left to do. A gold flag marks the place to go, and an arrow points to it when it is out of view.
+- A map is finished when the monsters are beaten. If the heroes got there with a trick, kind words or sneaking, press **They reached the goal**. Each screen then says so, and the flag shows the way to the next place.
+- Your gold button takes all the heroes to the next map, with words to read out that lead there. The screens show the name of the new place and its goal. After the last map, the button finishes the story, with a hint of the next one.
+- The player's screen, the table and your screen all count the steps and attacks left in a turn. A monster's count comes from its Multiattack.
+- The table screen fills with a picture when the heroes meet monsters, roll a natural 20, win a fight or finish a map.
+- Waiting players get a small job that changes each turn. They can also cheer for a friend or boo a monster.
+- **Finish the story**, or **Rest** > **Finish for today**, shows each hero's best moment, the treasure and your "Next time..." on every screen.
 
 ## Music and sounds
 
@@ -205,32 +205,44 @@ An iPad stays silent until somebody touches its screen once.
 
 To use your own track, save it in `data/uploads/music` with a mood as its name, such as `battle.mp3`, then restart. The names are `calm`, `tavern`, `forest`, `cave`, `spooky`, `storm`, `magic`, `battle` and `victory`. MP3, M4A, OGG and WAV work, but Safari may not play OGG.
 
-## Monster portraits
+## Pictures
 
-Every monster has a drawn portrait. To use your own picture, save it in `data/uploads/monsters` with the monster's id from [monsters.json](monsters.json) as its name, such as `owlbear.png`, then restart. Use a square PNG, JPEG or WebP, about 512 pixels wide. Everyone at the table can see these pictures. [portrait-prompts.md](portrait-prompts.md) has prompts for making them nine at a time.
+DoR comes with about 1,230 painted pictures: monsters, heroes, items, spells, ground and furniture, in the styles of the four worlds. They are in [art](art).
 
-To cut finished sheets on Windows, save them as `data/sheets/sheet-01.png` and so on, run `npm run portraits`, then restart.
+### Use your own
 
-[hero-prompts.md](hero-prompts.md) does the same for heroes: one sheet for each class, saved as `data/sheets/hero-01.png` and so on. A hero with no picture of their own gets the one for their class and species.
+1. On the Dungeon Master screen, open **Settings** and press **Use our own pictures**.
+2. Pick a kind of picture, and type a name to find one.
+3. Press **Change** and choose a drawing, a photo or any other picture. Every screen updates straight away.
 
-## Map and item pictures
+**Put back** deletes your picture and brings back the one that came with DoR. DoR keeps your pictures in `data/uploads`, which git ignores, so they never reach GitHub and an update cannot overwrite them. Everyone at the table can see them.
 
-Maps and items have pictures too. DoR draws the ground itself until it finds these:
+To give one hero their own picture, open that hero's page and use **My picture**.
 
-- **Ground**: `data/uploads/ground/fantasy-floor.jpg` and so on. The worlds are `fantasy`, `space`, `cyber` and `epic`. The parts are `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` and `tree`.
-- **Items**: `data/uploads/items/longsword.jpg` and so on. DoR matches the words in the name, so "2 silver keys" uses `key.jpg`. To add a new one, such as `magic-fish.jpg`, put it in the folder.
-- **Spells**: `data/uploads/spells/fire-bolt.jpg` and so on. [spell-prompts.md](spell-prompts.md) has prompts for all of them, from cantrips to level 9. A spell with no picture shows only its name.
-- **Things on the map**: `data/uploads/props/fantasy-chest.png` and so on, with see-through backgrounds. `fantasy-chest-open.png` is the chest once it is open.
+### Add many at once
 
-To give a world its own picture of a monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `space-longsword.jpg`. Space and Neon City never borrow the fantasy ones. Without their own, they show the drawn ones.
+Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pictures about 512 pixels wide look best.
 
-The prompts are in [map-prompts.md](map-prompts.md), [item-prompts.md](item-prompts.md), [prop-prompts.md](prop-prompts.md) and [world-prompts.md](world-prompts.md). If you have Codex signed in with a ChatGPT account, it can paint every sheet that is missing:
+| Folder in `data/uploads` | Name each file after | Example |
+| --- | --- | --- |
+| `monsters` | The id in [monsters.json](monsters.json) | `owlbear.png` |
+| `heroes` | Class and species | `wizard-elf.jpg` |
+| `items` | Words in the item's name | `key.jpg` is used for "2 silver keys" |
+| `spells` | The spell | `fire-bolt.jpg` |
+| `ground` | World and part: `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` or `tree` | `fantasy-floor.jpg` |
+| `props` | World and thing, with a see-through background | `fantasy-chest-open.png` |
 
-1. Run `npm run art`. Each sheet takes about a minute and uses some of your ChatGPT allowance.
-2. Run `npm run portraits` to cut the sheets up.
+For another world's monster, hero or item, put the world first: `space-owlbear.jpg`, `cyber-wizard-elf.jpg` or `epic-longsword.jpg`. Space and Neon City never borrow fantasy pictures. Where they have none of their own, they show a drawn icon.
+
+### Paint a new set
+
+The prompt files make nine pictures at a time in an image generator such as ChatGPT: [monsters](portrait-prompts.md), [heroes](hero-prompts.md), [items](item-prompts.md), [spells](spell-prompts.md), [ground](map-prompts.md), [furniture](prop-prompts.md) and [the other worlds](world-prompts.md).
+
+1. Save each finished sheet in `data/sheets` under the name in the prompt file, such as `sheet-01.png`.
+2. On Windows, run `npm run portraits` to cut the sheets up. The results go in `data/uploads`, so they replace the pictures that came with DoR.
 3. Restart DoR.
 
-To paint one sheet again, name it: `npm run art item-03`.
+If you have Codex signed in with a ChatGPT account, `npm run art item-03` paints one sheet for you. Without a name, `npm run art` paints every sheet that is not in `data/sheets`. On a new copy of DoR that is all of them, at about a minute each, and it uses your ChatGPT allowance.
 
 ## Good to know
 
@@ -250,5 +262,7 @@ To paint one sheet again, name it: `npm run art item-03`.
 ## Credits
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at <https://www.dndbeyond.com/srd>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <https://creativecommons.org/licenses/by/4.0/legalcode>. The data comes from [5e-bits/5e-database](https://github.com/5e-bits/5e-database), shortened and reformatted. DoR is not affiliated with Wizards of the Coast.
+
+The pictures in [art](art) were made for DoR with ChatGPT.
 
 Also included: Preact (MIT), htm (Apache 2.0) and the Alegreya, Bitter and Grenze Gotisch typefaces (SIL Open Font License). Icons made by Delapouite, Lorc, Kier Heyl, Cathelineau, Carl Olsen, Sparker, Caro Asercion, DarkZaitzev, Skoll, Sbed and Faithtoken, from <https://game-icons.net>, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/), recoloured and combined into one file. The other licences are in [licences](licences).

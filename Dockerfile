@@ -4,6 +4,7 @@ WORKDIR /app
 COPY package.json server.js ai.js game.js monsters.js monsters.json monster-about.json ./
 COPY adventures ./adventures
 COPY public ./public
+COPY art ./art
 COPY licences ./licences
 ENV DOR_DATA=/data PORT=8770
 EXPOSE 8770

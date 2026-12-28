@@ -10,6 +10,7 @@ import { dmTour, ideasFor, nextSteps } from './guide.js';
 import { goNext, goNow, options } from './options.js';
 import { Tray } from './turn.js';
 import { QrCode } from './qr.js';
+import { Pictures } from './pictures.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
 import { Adventures, Brain, Campaigns, SaveAdventure, Ladder, SceneEditor, worldPills } from './build.js';
 import { Rises } from './levelup.js';
@@ -259,7 +260,8 @@ function App({ srd: plain, me }) {
   const [here, setHere] = useState(() => localStorage.getItem('dor.sound') !== 'off');
   useMusic(game?.dm ? R.moodNow(game) : null, here);
   useSounds(srd, here);
-  useEffect(() => { api('/api/monsters').then(setBook, (e) => toast(e.message)); }, []);
+  const loadBook = () => api('/api/monsters').then(setBook, (e) => toast(e.message));
+  useEffect(() => { loadBook(); }, []);
   // off: no lessons at all. done: the ones they pressed Got it on.
   const [lessons, keepLessons] = useState(() => ({ off: false, done: [], ...JSON.parse(localStorage.getItem('dor.lessons') ?? '{}') })), setLessons = (l) => { localStorage.setItem('dor.lessons', JSON.stringify(l)); keepLessons(l); };
   // path: how far along they are from running a story to writing one.
@@ -346,6 +348,7 @@ function App({ srd: plain, me }) {
     ${dialog?.kind === 'save' && html`<${SaveAdventure} game=${game} map=${map} onClose=${close} />`}
     ${dialog?.kind === 'scene' && map && html`<${SceneEditor} key=${map.id} game=${game} map=${map} srd=${srd} centre=${centre} teach=${!lessons.off} onSaved=${climb} onClose=${close} />`}
     ${dialog?.kind === 'campaigns' && html`<${Campaigns} game=${game} onClose=${close} onSwap=${() => { setMapId(null); setPicked(null); }} />`}
+    ${dialog?.kind === 'pictures' && html`<${Pictures} world=${game.world} book=${book} onChange=${loadBook} onClose=${close} />`}
     ${dialog?.kind === 'practice' && html`<${StartPractice} game=${game} onClose=${close} />`}
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
     ${dialog?.kind === 'rest' && html`<${Rest} game=${game} onClose=${close} stop=${() => setDialog({ kind: 'ending', done: false })} />`}
@@ -354,7 +357,7 @@ function App({ srd: plain, me }) {
     ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}
     ${dialog?.kind === 'music' && html`<${Music} game=${game} here=${here} setHere=${(on) => { localStorage.setItem('dor.sound', on ? 'on' : 'off'); setHere(on); }} onClose=${close} />`}
     ${dialog?.kind === 'settings' && html`<${Dialog} title="Settings" onClose=${close}><div class="stack"><label class="field"><span>Campaign name</span><input name="adventure" autocomplete="off" maxlength="40" value=${game.name} onChange=${(e) => act('settings', { name: e.target.value })} /></label>
-      <${Pills} label="World" options=${worldPills()} value=${game.world} onPick=${(world) => act('settings', { world })} />${!game.practice && html`<button type="button" class="btn" data-tip="Start another one, or go back to one you played before." onClick=${(e) => { e.target.closest('dialog').close(); setTimeout(() => setDialog({ kind: 'campaigns' })); }}>Other campaigns</button>`}
+      <${Pills} label="World" options=${worldPills()} value=${game.world} onPick=${(world) => act('settings', { world })} />${!game.practice && html`<button type="button" class="btn" data-tip="Start another one, or go back to one you played before." onClick=${(e) => { e.target.closest('dialog').close(); setTimeout(() => setDialog({ kind: 'campaigns' })); }}>Other campaigns</button>`}<button type="button" class="btn" data-tip="Use your own drawings and photos for monsters, heroes, items and maps." onClick=${(e) => { e.target.closest('dialog').close(); setTimeout(() => setDialog({ kind: 'pictures' })); }}>Use our own pictures</button>
       <label class="check" data-tip="Turn it off to move every piece yourself."><input type="checkbox" name="kids-move" checked=${game.kidsMove} onChange=${(e) => act('settings', { kidsMove: e.target.checked })} /> Kids can move their own hero</label><label class="check" data-tip="In round one, a hit that would drop a hero leaves them on 1 HP. Good for first games."><input type="checkbox" name="gentle" checked=${game.gentle !== false} onChange=${(e) => act('settings', { gentle: e.target.checked })} /> Gentle start to fights</label><label class="check" data-tip="Players see their number, then look at you. You say if it worked. Turn it off to show results at once."><input type="checkbox" name="reveal" checked=${game.reveal !== false} onChange=${(e) => act('settings', { reveal: e.target.checked })} /> I tell the players how their rolls went</label><label class="check" data-tip="Short lessons on how to be a Dungeon Master, next to each step."><input type="checkbox" name="teach" checked=${!lessons.off} onChange=${(e) => setLessons({ ...lessons, off: !e.target.checked })} /> Teach me as I go</label>${lessons.done.length > 0 && html`<button type="button" class="btn" onClick=${() => { setLessons({ off: false, done: [] }); toast('Every lesson will show again.'); }}>Show finished lessons again</button>`}<${Pills} label="Who gets turn tips?" options=${[['off', 'Nobody', 'Players see only that it is their turn.'], ['8', '8+ only', 'Heroes made for 8+.'], ['11', 'Up to 11+', 'Heroes made for 8+ and 11+.'], ['14', 'Up to 14+', 'Everyone except adults.'], ['adult', 'Everyone', 'Each player can still turn tips off on their own screen.']]} value=${game.tips ?? 'adult'} onPick=${(tips) => act('settings', { tips })} /><button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); startTour(); }}>Show me around again</button><${Theme} />${!game.practice && html`<button type="button" class="btn" onClick=${(e) => { e.target.closest('dialog').close(); setTimeout(() => setDialog({ kind: 'practice' })); }}>Practise on your own</button>`}<button type="button" class="btn" onClick=${async () => { await post('/api/logout', {}); location.reload(); }}>Sign out</button></div></${Dialog}>`}
     ${hero && html`<${Dialog} title=${hero.name} wide onClose=${close}><${Pills} label="Page" options=${[['main', 'Hero'], ...(R.spellAbility(hero, srd) ? [['magic', 'Magic']] : []), ['bag', 'Bag']]} value=${dialog.part} onPick=${(part) => setDialog({ ...dialog, part })} />
       ${dialog.part === 'main' ? html`<${HeroMain} h=${hero} srd=${srd} dm startRoll=${startRoll} />` : dialog.part === 'magic' ? html`<${HeroMagic} h=${hero} srd=${srd} dm />` : html`<${HeroBag} h=${hero} srd=${srd} />`}</${Dialog}>`}

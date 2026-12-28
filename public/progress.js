@@ -2,7 +2,7 @@
 import { html, useState } from './vendor/preact-htm.js';
 import { act, art, Dialog, Face } from './ui.js';
 import { CONCEPTS } from './concepts.js';
-import { CORE, DM_BADGES, dmBadges, HERO_BADGES, heroBadges, railsLeft, teachNext } from './badges.js';
+import { CORE, DM_BADGES, dmBadges, HERO_BADGES, heroBadges, readyFor, teachNext } from './badges.js';
 import * as R from './rules.js';
 
 const Medal = ({ mark, pic }) => { const url = art().items?.[pic]; return html`<span class="medal" aria-hidden="true">${url ? html`<img src=${`/uploads/${url}`} alt="" loading="lazy" />` : mark}</span>`; };
@@ -17,9 +17,9 @@ export const HeroBadges = ({ h }) => html`<${Badges} title="My badges" list=${HE
 
 /** The way to the real goal: the same game with paper and dice, and no screens. */
 function OffTheRails({ game, heroes }) {
-  const done = game.coach?.deeds?.includes('rails'), ideas = CONCEPTS.filter(([k]) => CORE.includes(k)).map(([, title]) => title);
+  const done = game.coach?.deeds?.includes('rails'), ready = readyFor(heroes, (h) => R.tipsFor(game.tips, h.play)), ideas = CONCEPTS.filter(([k]) => CORE.includes(k)).map(([, title]) => title);
   return html`<section class="trail" aria-label="Off the rails"><h2>The goal: play without screens</h2><p>${done ? 'You did it. DoR is here when you want it, but you do not need it.' : 'DoR teaches everyone the game. Then you put the tablets away and play with paper, pencils and dice.'}</p>
-    ${!done && html`<ul>${railsLeft(heroes, (h) => R.tipsFor(game.tips, h.play)).map(([text, n]) => html`<li key=${text} class=${n === heroes.length ? 'is-done' : ''}>${text}: ${n} of ${heroes.length} players</li>`)}<li>Print each hero, from the bottom of their page</li><li>Play one evening with the screens off</li></ul><details><summary>The six ideas</summary><p>${ideas.join(', ')}.</p></details><button type="button" class="btn" data-tip="Gives everyone the last badge." onClick=${() => act('offRails')}>We played without screens</button>`}</section>`;
+    ${!done && html`<ul><li class=${ready === heroes.length ? 'is-done' : ''}>Know the six ideas every game needs: ${ready} of ${heroes.length} players</li><li>Find some dice. One set is enough to share. No dice yet? Keep one phone out, open at its Dice tab</li><li>Print each hero, from the bottom of their page</li><li>Play one evening with the screens off</li></ul><details><summary>The six ideas</summary><p>${ideas.join(', ')}.</p></details><button type="button" class="btn" data-tip="Gives everyone the last badge." onClick=${() => act('offRails')}>We played without screens</button>`}</section>`;
 }
 
 /** For the Dungeon Master: one idea to teach next, how far each player is, and their own badges. off: they already know how to run a game. */

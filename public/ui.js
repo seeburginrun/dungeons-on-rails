@@ -175,30 +175,42 @@ export const sums = (r) => {
   return `${r.dice.join(' + ')}${plus}`;
 };
 
+/** Whether this device rolls real dice: [real, change]. The app's dice come first, because not everyone has a set. */
+function useRealDice() {
+  const [real, setReal] = useState(() => localStorage.getItem('dor.dice') === 'real');
+  return [real, (on) => { localStorage.setItem('dor.dice', on ? 'real' : 'app'); setReal(on); }];
+}
+/** The app rolls. Somebody with dice can change to them, and this device remembers. */
+const AppDice = ({ ask, button, busy, onRoll, toReal }) => html`<p class="ask">${ask}</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${onRoll}>${button}</button></div>
+  <div class="row row--center"><button type="button" class="btn btn--quiet" data-tip="Roll on the table, and tell the app your number." onClick=${toReal}>I have real dice</button></div>`;
+const ToApp = ({ onClick }) => html`<div class="row row--center"><button type="button" class="btn btn--quiet" onClick=${onClick}>Always use the app’s dice</button></div>`;
+
 /** The d20 board: tap the number showing on your real die, or let the app roll. */
 function D20Board({ adv, onRoll, busy }) {
-  const need = adv === 'normal' ? 1 : 2, [picked, setPicked] = useState([]);
+  const [real, setReal] = useRealDice(), need = adv === 'normal' ? 1 : 2, [picked, setPicked] = useState([]);
   useEffect(() => setPicked([]), [adv]);
   const tap = (n) => {
     const next = [...picked, n];
     setPicked(next);
     if (next.length === need) onRoll(next).then((ok) => ok || setPicked([]));
   };
+  if (!real) return html`<${AppDice} ask=${need === 1 ? 'Ready? Roll a d20.' : `Ready? Roll two d20s. The ${adv === 'advantage' ? 'higher' : 'lower'} one counts.`} button=${need === 1 ? 'Roll the d20' : 'Roll both d20s'} busy=${busy} onRoll=${() => onRoll(null)} toReal=${() => setReal(true)} />`;
   return html`<p class="ask">${need === 1 ? 'Roll your d20, then tap its number.' : picked.length ? `First die: ${picked[0]}. Now tap the second.` : 'Roll two d20s, then tap both numbers.'}</p>
     <div class="board" role="group" data-help="Tap the number showing on your real d20. Your bonus is added for you." aria-label="Number on your die">${Array.from({ length: 20 }, (_, i) => i + 1).map((n) => html`
       <button type="button" key=${n} class="die-num" disabled=${busy} aria-pressed=${picked.includes(n)} onClick=${() => tap(n)}>${n}</button>`)}</div>
-    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" data-tip="The app rolls for you and adds your bonus." disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div>`;
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" data-tip="The app rolls for you and adds your bonus." disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div><${ToApp} onClick=${() => setReal(false)} />`;
 }
 
 /**
  * Add up real dice, or let the app roll. onRoll(total) gets undefined when the app should roll. */
 function SumDice({ dice, crit, busy, onRoll }) {
-  const [sum, setSum] = useState(''), d = R.parseDice(dice), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
+  const [real, setReal] = useRealDice(), [sum, setSum] = useState(''), d = R.parseDice(dice), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
+  if (!real) return html`<${AppDice} ask=${`Roll ${R.diceText(d, crit)}. The app adds them up.`} button="Roll the dice" busy=${busy} onRoll=${() => onRoll()} toReal=${() => setReal(true)} />`;
   return html`<p class="ask">Roll ${R.diceText(d, crit)} and add them up.${bonus}</p>
     <form class="row row--center" onSubmit=${(e) => { e.preventDefault(); const n = Number(sum); if (sum !== '' && Number.isInteger(n) && n >= 0) onRoll(n); else toast('Type what your dice add up to.'); }}>
       <label class="field field--big"><span>My dice add up to</span><input type="number" inputmode="numeric" name="sum" autocomplete="off" min="0" max="999" value=${sum} onInput=${(e) => setSum(e.target.value)} /></label>
       <button type="submit" class="btn" disabled=${busy}>Use my dice</button></form>
-    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll()}>Roll it for me</button></div>`;
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll()}>Roll it for me</button></div><${ToApp} onClick=${() => setReal(false)} />`;
 }
 
 /** Heal someone: pick who and which slot, then roll. The HP and the slot are taken care of. */

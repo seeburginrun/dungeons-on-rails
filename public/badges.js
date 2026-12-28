@@ -66,7 +66,7 @@ export const TEACH = {
 };
 /** What a player needs to know before a night without screens. */
 export const CORE = ['roleplay', 'check', 'initiative', 'armour', 'advantage', 'rest'];
-/** How close the family is to playing without screens: [words, how many are ready]. Someone whose tips are off knows the game already. */
-export const railsLeft = (heroes, learner) => [['Know the six ideas every game needs', heroes.filter((h) => !learner(h) || CORE.every((k) => h.learned?.includes(k))).length], ['Have rolled real dice', heroes.filter((h) => h.badges?.includes('dice')).length]];
+/** How many are ready to play without screens. Someone whose tips are off knows the game already. */
+export const readyFor = (heroes, learner) => heroes.filter((h) => !learner(h) || CORE.every((k) => h.learned?.includes(k))).length;
 /** What to teach next: [{ key, title, how, who: names }], best first. */
 export const teachNext = (heroes) => Object.entries(TEACH).filter(([k]) => !['down', 'crit'].includes(k)).map(([key, how]) => ({ key, how, title: CONCEPTS.find(([k]) => k === key)[1], who: heroes.filter((h) => !h.learned?.includes(key)).map((h) => h.name) })).filter((x) => x.who.length);

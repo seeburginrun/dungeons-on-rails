@@ -228,6 +228,6 @@ export const dmTour = () => [
 ];
 export const playerTour = (hero, { next }) => [
   { at: next ? 'next' : null, tab: 'hero', title: `Hello, ${hero.name}!`, text: next ? 'This box says what to do now. Look here when you are not sure.' : 'This page is your hero. When it is your turn, your screen says what you can do.' },
-  { at: 'attacks', tab: 'hero', title: 'Press things to use them', text: 'Press an attack, then roll your own dice and tap the number. No dice? The app rolls for you.' },
+  { at: 'attacks', tab: 'hero', title: 'Press things to use them', text: 'Press an attack, then roll. The app has dice for you. If you have your own, press I have real dice.' },
   { at: 'help', tab: 'hero', title: 'What is this?', text: 'Press the question mark, then press anything. It gets explained, and nothing else happens. Now, go and play!' },
 ];

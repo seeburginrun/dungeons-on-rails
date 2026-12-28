@@ -1,6 +1,6 @@
 # DoR: Dungeons on Rails
 
-A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on iPads and iPhones in Safari, with nothing to install. Everyone can roll real dice.
+A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on iPads and iPhones in Safari, with nothing to install. The app has dice for everyone, and you can roll real ones when you have them.
 
 **The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
 
@@ -20,10 +20,10 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 | --- | --- |
 | Draw maps, or upload a picture | See the part of the map you have cleared |
 | Fog, hidden monsters, 341 ready-made monsters | Pick a hero by picture in three steps, or build one part by part |
-| Ask for a roll, with your own words for success and failure | Tap the number on their real die, or let the app roll |
+| Ask for a roll, with your own words for success and failure | Roll the app's dice, or tap the number on their real die |
 | Turn order, HP, conditions, automatic damage and healing | Hero sheet, spells, bag, notes and "Your turn!" |
 
-Bonuses are always added for you. Only type what the dice show.
+The app rolls until somebody presses **I have real dice** on a roll. Then that device asks for the number on their die. Each device remembers, so one player can use real dice while another uses the app's. Bonuses are always added for you.
 
 ## Play levels
 
@@ -116,7 +116,7 @@ The ready-made adventures have treasure and letters in them already. An adventur
 These steps on the **Party** tab lead to a night without screens:
 
 1. Every player learns the six ideas that every game needs, such as ability checks and Armour Class.
-2. Every player rolls a real die and types in the number.
+2. You find some dice. One set is enough to share. If you have none yet, keep one phone out, open at its **Dice** tab.
 3. You print each hero.
 4. You play one evening with the screens off, then press **We played without screens**. Everyone gets the last badge.
 

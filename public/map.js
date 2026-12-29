@@ -94,6 +94,17 @@ function shores(g, { cols, rows }, at, colour) {
 /** Sharper than one dot for each pixel, but small enough for an iPad, which refuses canvases over about 16 million dots. */
 const sharp = (map) => Math.min(2, Math.sqrt(16e6 / (map.cols * map.rows * CELL * CELL)));
 
+/** A picture with some of one colour washed over it. */
+function dulled(pic, tint) {
+  const c = sheet(pic.naturalWidth, pic.naturalHeight), g = c.getContext('2d');
+  g.drawImage(pic, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.globalAlpha = 0.4;
+  g.fillStyle = tint;
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
 function draw(canvas, map, wet, layer) {
   const known = {}, fills = {}, colour = (name) => (known[name] ??= css(name));
   // Pixel ground is drawn small, then made bigger, so trees, doors and edges turn into the same big pixels.
@@ -118,9 +129,12 @@ function draw(canvas, map, wet, layer) {
   drawClutter(g, layer === 'terrain' && wet.size ? { ...map, terrain: [...map.terrain].map((_, i) => at('terrain', i)).join('') } : map);
   // Trees with a picture stand on the bottom of their square and reach a little over the one above.
   if (sprite('tree')) for (let i = 0; i < cols * rows; i++) if (at('terrain', i) === 't') {
-    const pic = sprite(`tree${['', '-2', '-3', '-4'][Math.floor(chance(i, 5) * 4)]}`) ?? sprite('tree'), x = ((i % cols) + 0.5) * CELL, y = (Math.floor(i / cols) + 1) * CELL, big = CELL * (i < cols ? 1.1 : 1.45);
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y - 5, CELL * 0.36, CELL * 0.13, 0, 0, 7); g.fill();
-    g.drawImage(pic, x - big / 2, y - big * 0.96, big, big);
+    const pic = sprite(`tree${['', '-2', '-3', '-4'][Math.floor(chance(i, 5) * 4)]}`) ?? sprite('tree'), x = ((i % cols) + 0.5) * CELL, y = (Math.floor(i / cols) + 1) * CELL, big = CELL * (i < cols ? 1.1 : 1.35);
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y - 5, CELL * 0.36, CELL * 0.13, 0, 0, 7); g.fill();
+    // Some ground shows through, so trees stay behind the characters.
+    g.globalAlpha = 0.7;
+    g.drawImage(pic.dull ??= dulled(pic, colour('--map-tree')), x - big / 2, y - big * 0.96, big, big);
+    g.globalAlpha = 1;
   }
   g.strokeStyle = css('--map-line');
   g.lineWidth = 1;

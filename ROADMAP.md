@@ -72,6 +72,8 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - A DoR badge, and an About box with credits.
 - Feats at a new level, and epic boons at level 19.
 - A journal that writes itself, a recap at the start of an evening, and the rules in plain words. All three print.
+- People with a habit, a want and a secret, a talk before the first game, and a quiet way for players to leave something out.
+- Buttons, dice, panels and maps that look like brass, card, leather and wood.
 - Badges for players and the Dungeon Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 
 ## Open questions

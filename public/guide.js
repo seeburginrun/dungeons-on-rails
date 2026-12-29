@@ -1,5 +1,5 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ABILITIES, ACTIONS, deathDone, feet, heals, maxHp, JOBS, monsterHits, monsterSpeed, out, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
+import { ABILITIES, ACTIONS, deathDone, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, out, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
@@ -12,7 +12,7 @@ const IDEAS = {
 };
 /** Things to say when the story slows down. The scene's own ideas come first. */
 export const ideasFor = (game, map) => {
-  const foes = Object.values(map?.tokens ?? {}).filter((t) => !t.heroId);
+  const foes = Object.values(map?.tokens ?? {}).filter((t) => !t.heroId && !guest(t));
   return [...(map?.scene?.ideas ?? []), ...(game.encounter ? IDEAS.fight : foes.length && foes.every(out) ? IDEAS.after : IDEAS.explore), ...Object.values(game.heroes).flatMap((h) => [h.loves && `${h.name} loves this: ${h.loves.toLowerCase()}. Put some in the next room.`, h.fears && `${h.name} is scared of this: ${h.fears.toLowerCase()}. Hint at it, and let them be brave.`]).filter(Boolean)];
 };
 
@@ -99,6 +99,7 @@ export function nextSteps(game, map, book, srd) {
   const answers = [...new Set(held.map((r) => r.label))].map((l) => told(held.filter((r) => r.label === l)));
   if (held.length) steps.push({ learn: 'tell', title: held.map((r) => `${r.who.name}: ${r.total}, ${r.outcome === 'success' ? 'it works' : 'it does not work'}`).join('. '), text: `${[...new Set(held.map((r) => r.label))].join(', ')}. They are looking at you. ${answers.map((a) => a.how).filter(Boolean).concat('Say what happens, then press the button.').join(' ')}`, say: answers.map((a) => a.say).filter(Boolean).join(' ') || (held.some((r) => r.outcome === 'success') ? 'It works! You see a way forward.' : 'It does not go to plan. What do you do now?'), button: 'I have told them', do: ['tell', {}] });
   if (last?.kind === 'damage' && !last.applied.length && place) steps.push({ learn: last.save ? 'half' : 'damage', title: `${last.target.name} was hit for ${last.total}`, ...(last.save ? { text: `First ${last.target.name} rolls to dodge: ${last.saveDc} or more on a ${ABILITIES[last.save]} save. If it works, this does ${last.half ? 'half' : 'nothing'}. Rolling a real d20? Press what happened.`, button: 'Roll its dodge for me' } : { button: `Take ${last.total} off ${last.target.name}` }), do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...(last.save && { dodge: true }) }] }, ...(last.save ? [[`It was hit: ${last.total}`, {}], [last.half ? 'It dodged: half' : 'It dodged: no damage', { [last.half ? 'half' : 'none']: true }]].map(([button, how]) => ({ title: button, button, do: ['applyDamage', { roll: last.id, target: last.target.tokenId, ...how }] })) : []));
+  for (const l of game.limits ?? []) if (!l.seen) steps.push({ learn: 'limit', title: 'Leave this out of the story', text: `A player told you quietly: ${l.text}. You do not need to know who, or why. If it is in the story now, let it slip away.`, button: 'I will leave it out', do: ['seenLimit', { limit: l.id }], now: true });
   for (const t of game.tries ?? []) if (game.heroes[t.hero]) steps.push(...trySteps(game, map, t, srd).map((x) => ({ ...x, now: true })));
   const star = game.reply && game.reply.how !== 'no' && game.heroes[game.reply.hero];
   if (star && !star.star && !(map.skipped ?? []).includes(`star:${game.reply.id}`)) steps.push({ learn: 'star', title: `Was that a great idea from ${star.name}?`, text: 'You can give them a star. It lets them roll one bad d20 again.', button: `Give ${star.name} a star`, do: ['giveStar', { hero: star.id }], skip: `star:${game.reply.id}`, now: true });
@@ -136,13 +137,14 @@ export function nextSteps(game, map, book, srd) {
 
   if (game.resting) steps.unshift({ learn: 'short_rest', title: 'The heroes are resting', text: 'Anyone who is hurt can roll hit dice on their own screen. Take your time.', say: 'You find a quiet corner, and share out something to eat.', button: 'The rest is over', do: ['endRest', {}] });
   if (map.id !== game.activeMap) return [...steps, { learn: 'map', title: `The players cannot see ${map.name} yet`, button: 'Show it to them', do: ['showMap', { map: map.id }] }];
-  const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId), skipped = new Set(map.skipped ?? []);
+  const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId && !guest(t)), skipped = new Set(map.skipped ?? []);
   // Hidden monsters the Dungeon Master chose to leave out no longer count.
   const alive = map.finished ? [] : foes.filter((t) => !out(t) && !(t.hidden && skipped.has('hiding'))), hidden = alive.filter((t) => t.hidden), open = alive.filter((t) => !t.hidden), met = open.some((t) => isClear(map, t.x, t.y));
   if (!tokens.some((t) => t.heroId)) return [...steps, { learn: 'place', title: 'Put the heroes on the map', button: 'Add heroes', do: ['addHeroes', { map: map.id, ...map.start }] }];
   const fallen = heroes.filter((h) => h.hp <= 0 && tokens.some((t) => t.heroId === h.id));
   if (fallen.length && fallen.length === tokens.filter((t) => t.heroId).length) steps.push({ learn: 'all_down', title: 'The heroes are out cold', text: 'Move them somewhere safe on the map first, if you like. They wake up rested, with all their HP.', say: 'You wake up somewhere warm. Somebody has put a blanket over you. What do you remember?', button: 'They wake up', do: ['longRest', {}] });
   else for (const h of fallen) steps.push({ learn: h.death?.bad >= 3 ? 'lost' : 'hero_down', title: `${h.name} is still down`, text: h.death?.bad >= 3 ? 'They rolled three bad ones. By the rules this hero dies, but you can choose a kinder end.' : 'The danger is over, so a friend can wake them up.', say: `${h.name} opens one eye. "Did we win?"`, button: `Wake ${h.name} with 1 HP`, do: ['hp', { hero: h.id, delta: 1 }] });
+  if (!map.told && !game.practice && !game.talk && !game.rolls.length && !game.journal?.length && !skipped.has('talk')) steps.push({ learn: 'talk', title: 'Talk before you start', text: '15 minutes, all together: what kind of story you want, what to leave out, and why the heroes know each other. This box shows you what to ask.', say: 'Before we start, let’s decide what our story is like.', button: 'Start the talk', go: { dialog: 'talk' }, skip: 'talk' });
   const party = partyOn(game, map), extra = book ? tooMany(party.map((h) => h.level), wave(map), book) : [];
   if (alive.length && extra.length && !skipped.has('fit')) steps.push({ learn: 'fit', title: `A lot of monsters for ${party.length === 1 ? 'one hero' : `${party.length} heroes`}`, text: `Set aside ${list(extra.map((t) => t.name))}, and the fight is fair. You can bring them back later.`, button: extra.length === 1 ? 'Set one aside' : `Set ${extra.length} aside`, do: ['fitFight', { map: map.id }], skip: 'fit' });
   if (map.scene?.read && !map.told) steps.push({ learn: 'read', title: 'Tell the story', say: map.scene.read, button: 'I have read it out', do: ['updateMap', { map: map.id, told: true }] });
@@ -220,6 +222,8 @@ export function playerNext(game, hero, mine, waiting) {
   if (game.story?.done) return { title: 'This place is finished!', text: storyWords(game.story, game.map.tokens[mine], game.kidsMove) };
   const go = goNow(game, game.map), first = game.heroes[go?.heroId]?.name;
   if (go && go.id !== mine) return { title: `It is ${first}'s go`, text: `Listen to ${first}, and join in if you can help. You can walk about too.` };
+  const person = Object.values(here).find((t) => guest(t) && gap(me, t) <= 30);
+  if (person) return { title: `You can talk to ${person.name}`, text: `What does ${hero.name} say? Everybody wants something. Find out what it is, and you may get some help.` };
   return { title: 'What do you want to do?', text: 'It is your go. Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
 }
 

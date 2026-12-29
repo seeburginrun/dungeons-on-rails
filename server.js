@@ -149,7 +149,7 @@ export function createApp(dataDir) {
   const everyHero = (s) => [s, s.practice?.saved, ...Object.values(s.shelf ?? {}), ...Object.values(s.practice?.saved?.shelf ?? {})].flatMap((c) => Object.values(c?.heroes ?? {}));
   /** Goes back to a saved game. The game being played is backed up first, so this can be undone. */
   function goBack({ format, pictures = {}, ...saved }) {
-    const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai, coach: bothCoaches(state.coach, saved.coach) }, files = [];
+    const { auth, sessions, ai } = state, next = { ...newState(), ...saved, auth, sessions, ai, coach: bothCoaches(state.coach, saved.coach), limits: [...(saved.limits ?? []), ...(state.limits ?? []).filter((l) => !saved.limits?.some((x) => x.id === l.id))] }, files = [];
     try {
       if (saved.v !== 1) throw new Error();
       catchUp(next);

@@ -175,6 +175,20 @@ Choose several files at once to make a campaign. DoR links them in the order of 
 - **Print the journal** puts the whole story on paper, with empty lines to carry on by hand.
 - The journal starts from the day you update DoR. Earlier evenings are not in it.
 
+## People you did not plan
+
+Players love to talk to somebody you never thought about. Press **They talk to somebody new**, under **What next?**, and you get a name, a face, a habit to act out, something they want and something they hide. Press **Someone else** for another one, or change any word.
+
+- **The players meet them** puts the person on the map as a friend, and writes the name and the habit in the journal. Only you see what they want and hide.
+- **Keep for later** puts them in your list. You can bring anyone back from there.
+- They do not count as a monster, unless a hero attacks them.
+
+## Talk before you start
+
+Before the first map of a new game, **What next?** offers a talk of about 15 minutes. It gives you the questions to ask: what kind of story, what to leave out, why the heroes know each other, and how you play. What you agree goes at the top of the journal. You can skip it, or open it later on the **Notes** tab.
+
+Each player also has a **Leave something out** button at the bottom of their Hero page. It tells you what they do not want in the story, and does not say who asked. That list stays for every campaign, until you take something off it.
+
 ## The rules on two pages
 
 Press **How to play** to read the rules in plain words, or to print them for the table. You find it on a hero's page, in the journal, and on the **Notes** and **Party** tabs.

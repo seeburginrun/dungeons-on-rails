@@ -4,6 +4,8 @@ export const LESSONS = {
   adventure: ['How much to prepare', 'Read one scene ahead, not the whole story. Know three things: who is here, what they want, and what goes wrong if nobody helps.'],
   read: ['Telling the story', 'Read it slowly, then stop. End on something the players can act on, and ask: what do you do? Then wait. A quiet moment means they are thinking.'],
   roll: ['When to ask for a roll', 'Ask who tries it. If a friend helps, they roll two dice and keep the best. Ask only when it could go wrong, and when going wrong is interesting. If it is easy, say yes. If it is impossible, say so. Try 10 for easy, 15 for tricky and 20 for hard.'],
+  talk: ['Agree before you play', 'Good groups talk first. Ask what everybody wants from the story, and what should stay out of it. Then ask why the heroes know each other. It takes 15 minutes, and it saves you trouble later.'],
+  limit: ['Leaving things out', 'Everybody at the table should feel safe. When somebody asks you to leave a thing out, do it at once, and do not ask who or why. Change the spider into a crab, and carry on.'],
   waiting: ['After the roll', 'A low roll should change the story, not stop it. They open the lock, but it makes a loud noise. Say what the heroes see, not just pass or fail.'],
   map: ['Showing the map', 'The players see a map only when you show it. Set up the pieces first, hide any surprises, and then show it.'],
   place: ['Starting positions', 'Put the heroes by the way in, and ask who is in front. That gives them a choice before anything happens.'],

@@ -13,6 +13,7 @@ import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
 import * as J from '../public/journal.js';
+import { somebody } from '../public/people.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
@@ -252,6 +253,7 @@ test('doing what the guide says plays every adventure to the end', () => {
     for (let n = 0; n < 1500; n++) {
       const game = viewFor(t.s, true), steps = nextSteps(game, game.maps[at], monsters), step = steps[0].learn === 'explore' ? steps[1] : steps[0];
       assert.ok(step?.title && ideasFor(game, game.maps[at]).length, 'there is always something to do');
+      if (step.learn === 'talk') { t.dm('talk', { talk: {} }); continue; }
       if (step.go?.dialog) break;
       if (step.do?.[0] === 'startEncounter') { fights++; [...game.maps[at].terrain].forEach((c, cell) => c === 'D' && t.dm('door', { map: at, cell })); }
       if (!step.button) t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [10] });
@@ -295,6 +297,7 @@ const cellar = (heroes) => {
   const t = table(), ids = Array.from({ length: heroes }, (_, i) => t.kid('createHero', hero({ name: `H${i}` })).hero), map = t.dm('importAdventure', { adventure: adventures[0] }).map;
   t.dm('showMap', { map });
   t.dm('addHeroes', { map, x: 2, y: 2 });
+  t.dm('talk', { talk: {} });
   return { t, ids, map, steps: () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters, srd); }, foes: () => Object.values(t.s.maps[map].tokens).filter((x) => !x.heroId) };
 };
 test('a small party gets a smaller fight, and the extras can come back', () => {
@@ -1713,4 +1716,57 @@ test('a won fight is one line in the journal, and a long journal keeps what was 
   t.s.journal.push(...Array.from({ length: 320 }, (_, i) => ({ id: `x${i}`, t: Date.now(), kind: 'fight', text: `They beat ${i}.` })));
   t.kid('write', { hero: h, kind: 'clue', text: 'Wet feet' });
   assert.ok(t.s.journal.some((e) => e.text === 'Marta'));
+});
+
+test('somebody new is a friend on the map, and what they want and hide stays with the Dungeon Master', () => {
+  const taken = Array.from({ length: 48 }, () => somebody().name), p = somebody(['Ada'], 'The Old Mill');
+  assert.ok(!Array.from({ length: 200 }, () => somebody(['Ada']).name).includes('Ada') && taken.every(Boolean));
+  assert.ok(Array.from({ length: 300 }, () => somebody()).every((x) => !x.secret.includes('PLACE') && monsters[x.face]) && !p.secret.includes('PLACE'));
+  const t = table(), h = t.kid('createHero', hero()).hero, map = t.dm('addMap', { name: 'Inn', cols: 10, rows: 10 }).map;
+  t.dm('showMap', { map });
+  t.dm('addHeroes', { map });
+  t.dm('updateMap', { map, told: true });
+  const ada = { name: 'Ada', job: 'baker', habit: 'Hums when nervous', want: 'WANTS-THIS', secret: 'HIDES-THIS', face: 'commoner' };
+  assert.throws(() => t.kid('savePerson', { person: ada }), Refused);
+  assert.throws(() => t.dm('savePerson', { person: { ...ada, face: 'constructor' } }), Refused);
+  t.dm('savePerson', { person: ada });
+  assert.ok(!JSON.stringify(viewFor(t.s, false)).includes('Ada'), 'nobody has met them yet');
+  t.dm('savePerson', { person: t.s.people[0], meet: true, map });
+  assert.equal(t.s.people.length, 1);
+  const kids = JSON.stringify(viewFor(t.s, false)), token = Object.values(t.s.maps[map].tokens).find((x) => x.person);
+  assert.ok(kids.includes('Ada, baker. Hums when nervous') && !/WANTS-THIS|HIDES-THIS/.test(kids));
+  assert.equal(viewFor(t.s, false).map.tokens[token.id].person, true);
+  assert.ok(!R.progress(t.s, t.s.maps[map]).done && R.progress(t.s, t.s.maps[map]).foes === 0, 'a chat does not finish a map');
+  assert.equal(toAdventure([t.s.maps[map]], { name: 'x' }).scenes[0].monsters.length, 0);
+  // A hero who attacks them has made an enemy.
+  t.dm('befriend', { tokens: [token.id], on: false });
+  assert.equal(R.progress(t.s, t.s.maps[map]).foes, 1);
+  t.dm('dropPerson', { person: t.s.people[0].id });
+  assert.equal(t.s.people.length, 0);
+  assert.ok(h);
+});
+
+test('the talk before a first game is offered once, and quiet wishes carry no name', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, map = t.dm('importAdventure', { adventure: adventures[0] }).map;
+  const steps = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters); }, asks = () => steps().some((x) => x.learn === 'talk');
+  t.dm('showMap', { map });
+  if (!Object.values(t.s.maps[map].tokens).some((x) => x.heroId)) t.dm('addHeroes', { map });
+  assert.ok(asks());
+  t.kid('limit', { text: 'Spiders', hero: h });
+  assert.deepEqual(Object.keys(t.s.limits[0]).sort(), ['id', 'text'], 'nothing says who asked');
+  assert.ok(!JSON.stringify(viewFor(t.s, false)).includes('Spiders'));
+  assert.equal(steps()[0].learn, 'limit');
+  t.dm(...steps()[0].do);
+  assert.notEqual(steps()[0].learn, 'limit');
+  t.dm('talk', { talk: { tone: 'funny', out: 'Hurt animals', ties: { [h]: 'owes Bram a favour' } } });
+  t.dm('talk', { talk: { tone: 'spooky', ties: { [h]: 'is Bram’s cousin' } } });
+  assert.ok(!asks());
+  assert.equal(viewFor(t.s, false).talk.tone, 'spooky');
+  assert.deepEqual(t.s.journal.map((e) => e.text), [`${t.s.heroes[h].name} is Bram’s cousin`], 'a second talk replaces the first');
+  assert.throws(() => t.dm('talk', { talk: { tone: 'rude' } }), Refused);
+  // It belongs to the players, so it outlives a practice.
+  t.dm('startPractice', { party: 'mine' });
+  t.kid('limit', { text: 'Clowns' });
+  t.dm('endPractice');
+  assert.deepEqual(t.s.limits.map((l) => l.text), ['Spiders', 'Clowns']);
 });

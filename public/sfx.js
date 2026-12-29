@@ -108,7 +108,7 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
   if (here) {
     // The Dungeon Master's screen knows about hidden pieces. The room must not hear them.
     const heard = (t) => t.heroId || (!t.hidden && isClear(b, t.x, t.y));
-    if (Object.values(b.tokens).some((t) => !t.heroId && !isDown(t) && heard(t) && !(a.tokens[t.id] && !a.tokens[t.id].hidden && isClear(a, a.tokens[t.id].x, a.tokens[t.id].y)))) add('growl');
+    if (Object.values(b.tokens).some((t) => !t.heroId && !isDown(t) && !t.person && heard(t) && !(a.tokens[t.id] && !a.tokens[t.id].hidden && isClear(a, a.tokens[t.id].x, a.tokens[t.id].y)))) add('growl');
     for (const t of Object.values(b.tokens)) {
       const was = a.tokens[t.id];
       if (!was || !heard(t)) continue;
@@ -143,7 +143,7 @@ export function momentsFor(before, after) {
   }
   for (const [k, x] of Object.entries(after.heroes)) if (x.star && before.heroes[k] && !before.heroes[k].star) out.push({ title: `A star for ${x.name}!`, text: 'It buys one more go at a bad roll.', who: x, wait: 0 });
   if (after.find && after.find.id !== before.find?.id && after.heroes[after.find.hero]) out.push({ title: `${after.heroes[after.find.hero].name} found something!`, text: `${after.find.item}. What could it be for?`, who: after.heroes[after.find.hero], wait: 0 });
-  const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
+  const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && !t.person && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
   if (pals.length) out.push({ title: pals.length > 1 ? 'New friends!' : 'A new friend!', text: `${[...new Set(pals.map((t) => plain(t.name)))].join(' and ')} will not fight you now.`, who: pals[0], party: true, wait: 0 });
   // The table already makes a fuss of some of these, so there the badge stays quiet.
   for (const h of Object.values(after.heroes)) {
@@ -154,7 +154,8 @@ export function momentsFor(before, after) {
   // Like the title page of a chapter.
   if (after.map && before.map?.id !== after.map.id && after.story?.name && !after.story.done) out.push({ story: true, title: after.story.name, text: `${after.story.of > 1 ? `Part ${after.story.at} of ${after.story.of}. ` : ''}${storyWords(after.story)}`, wait: 0 });
   if (before.map && after.map && before.map.id === after.map.id) {
-    const fresh = Object.values(after.map.tokens).filter((t) => !t.heroId && t.status !== 'Down' && !before.map.tokens[t.id]), names = [...new Set(fresh.map((t) => plain(t.name)))];
+    const all = Object.values(after.map.tokens).filter((t) => !t.heroId && t.status !== 'Down' && !before.map.tokens[t.id]), met = all.find((t) => t.person), fresh = all.filter((t) => !t.person), names = [...new Set(fresh.map((t) => plain(t.name)))];
+    if (met) out.push({ title: `You meet ${met.name}`, text: 'What do you say?', who: met, wait: 0 });
     if (names.length) out.push({ title: names.length > 2 ? `${fresh.length} monsters!` : `${names.map((n) => { const many = fresh.filter((t) => plain(t.name) === n).length; return many > 1 ? `${n} x ${many}` : n; }).join(' and ')}!`, text: 'What do you do?', who: fresh[0], wait: 0 });
   }
   return out;

@@ -4,6 +4,7 @@ import { act, Dialog, Pills, Rich } from './ui.js';
 import { KINDS, lastTime, recapWords, sentence, sittings, WRITTEN } from './journal.js';
 import { printPage } from './paper.js';
 import { HowToPlay } from './primer.js';
+import { Agreed } from './folk.js';
 
 const day = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 const goalOf = (game) => (game.dm ? game.maps[game.activeMap]?.told && game.maps[game.activeMap].scene?.goal : game.story?.goal && !game.story.done && game.story.goal) || '';
@@ -16,6 +17,7 @@ function Paper({ game }) {
   const people = shelf(game, ['person']), clues = shelf(game, ['clue']), goal = goalOf(game);
   return html`<header class="paper-title"><h1>${game.name}</h1><p>The journal of ${Object.values(game.heroes).map((h) => h.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p></header>
     ${goal && html`<section><h2>Our goal</h2><p>${goal}</p></section>`}
+    <${Agreed} talk=${game.talk} />
     ${people.length > 0 && html`<section><h2>People we met</h2>${people.map((e) => html`<p key=${e.id}>${sentence(e.text)}</p>`)}</section>`}
     ${clues.length > 0 && html`<section><h2>Clues</h2>${clues.map((e) => html`<p key=${e.id}>${sentence(e.text)}</p>`)}</section>`}
     ${evenings(game).map((s) => html`<section class="paper-day" key=${s[0].id}><h2>${day(s[0].t)}</h2>${s.map((e) => html`<p key=${e.id}>${sentence(e.text)}</p>`)}</section>`)}
@@ -32,6 +34,7 @@ export function Journal({ game, hero, onClose }) {
   const add = async (e) => { e.preventDefault(); if (text.trim() && await act('write', { kind, text, ...(hero && { hero: hero.id }) })) setText(''); };
   return html`<${Dialog} title="Our journal" wide onClose=${onClose}><div class="stack">
     ${goal && html`<p><strong>Our goal:</strong> ${goal}</p>`}
+    <${Agreed} talk=${game.talk} />
     ${writes && html`<form class="stack" onSubmit=${add}><${Pills} label="Write something down" options=${WRITTEN.map((k) => [k, { person: 'Somebody we met', clue: 'A clue', note: 'Anything else' }[k]])} value=${kind} onPick=${setKind} />
       <label class="field"><span>${game.dm ? 'Everyone can read this' : 'What do you want to remember?'}</span><input name="journal" autocomplete="off" maxlength="200" placeholder=${KINDS[kind]} value=${text} onInput=${(e) => setText(e.target.value)} /></label><div class="row"><button type="submit" class="btn btn--primary" disabled=${!text.trim()}>Write it down</button></div></form>`}
     ${people.length > 0 && html`<section class="block"><h2>People we met</h2><${Entries} entries=${people} rub=${rub} /></section>`}

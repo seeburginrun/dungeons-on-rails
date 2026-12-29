@@ -8,6 +8,7 @@ import { DM_BADGES, HERO_BADGES } from './public/badges.js';
 import { CONCEPTS } from './public/concepts.js';
 import { LESSONS } from './public/lessons.js';
 import { dress, dressMonsters, propNames, WORLDS, worldOf } from './public/worlds.js';
+import { FACES, seenAs, TONES } from './public/people.js';
 import { count, lastTime, list, sentence, sittings, WRITTEN } from './public/journal.js';
 
 export class Refused extends Error {}
@@ -317,6 +318,12 @@ const everyone = {
     const e = (s.journal ?? []).find((x) => x.id === a.entry) ?? refuse('That is gone already.');
     if (!dm && (!e.hero || e.hero !== a.hero)) refuse('Only the Dungeon Master can rub that out.');
     s.journal = s.journal.filter((x) => x !== e);
+  },
+  /** Something a player does not want in the story. Only the Dungeon Master sees it, and nothing here says who asked. */
+  limit(s, a) {
+    const text = str(a.text, 200) || refuse('Write something first.');
+    if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Dungeon Master.');
+    if (!s.limits.some((l) => l.text === text)) s.limits.push({ id: id(), text });
   },
   /** Big ideas of D&D this player has met, and pressed Got it on. */
   learn(s, a) {
@@ -711,6 +718,30 @@ const dmOnly = {
     s.recapped = (lastTime(s.journal) ?? sittings(s.journal).at(-1))?.at(-1).id ?? null;
     if (text) s.recap = { id: id(), text }; else delete s.recap;
   },
+  seenLimit(s, a) { ((s.limits ?? []).find((l) => l.id === a.limit) ?? refuse('That is gone already.')).seen = true; },
+  dropLimit(s, a) { s.limits = (s.limits ?? []).filter((l) => l.id !== a.limit); },
+  /** Keeps somebody the Dungeon Master made up. meet: the players learn the name and the habit. map: also puts them there, as a friend. */
+  savePerson(s, a, ctx) {
+    const p = a.person ?? {}, all = (s.people ??= []), old = p.id && (all.find((x) => x.id === p.id) ?? refuse('That person is gone already.'));
+    const next = { id: old?.id ?? id(), name: name(p.name), job: str(p.job ?? '', 60), habit: str(p.habit ?? '', 120), want: str(p.want ?? '', 160), secret: str(p.secret ?? '', 160), face: oneOf(p.face, FACES, 'face'), met: !!(old?.met || a.meet) };
+    if (!old && all.length >= 100) refuse('That is a lot of people. Take somebody out first.');
+    if (old) all[all.indexOf(old)] = next; else all.push(next);
+    if (a.meet && !old?.met) jot(s, 'person', seenAs(next));
+    if (!a.map) return;
+    const map = own(s.maps, a.map, 'map'), at = heroSpots(map)[0] ?? map.start ?? {}, before = new Set(Object.keys(map.tokens));
+    dmOnly.addMonster(s, { map: map.id, monster: Object.hasOwn(ctx.monsters, next.face) ? next.face : null, name: next.name, x: at.x, y: at.y }, ctx);
+    for (const t of Object.values(map.tokens)) if (!before.has(t.id)) Object.assign(t, { person: next.id, friend: true });
+  },
+  dropPerson(s, a) { s.people = (s.people ?? []).filter((p) => p.id !== a.person); },
+  /** What everybody agreed before the first night. */
+  talk(s, a) {
+    const t = a.talk ?? {}, [out, soft, rules] = ['out', 'soft', 'rules'].map((k) => str(t[k] ?? '', 200)), ties = {};
+    for (const h of Object.values(s.heroes)) { const text = str(t.ties?.[h.id] ?? '', 150); if (text) ties[h.id] = text; }
+    // Talking again replaces the old reasons.
+    s.journal = (s.journal ?? []).filter((e) => !e.tie);
+    for (const [h, text] of Object.entries(ties)) jot(s, 'note', `${s.heroes[h].name} ${text}`, { hero: h, tie: true });
+    s.talk = { done: true, tone: t.tone ? oneOf(t.tone, TONES.map(([k]) => k), 'kind of story') : '', out, soft, rules, ties };
+  },
   deleteLetter(s, a) { s.letters = (s.letters ?? []).filter((x) => x.id !== a.letter); },
   addProp(s, a) {
     const map = own(s.maps, a.map, 'map'), kind = oneOf(a.kind, Object.keys(R.PROPS), 'thing');
@@ -889,7 +920,7 @@ const dmOnly = {
   /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
   startPractice(s, a, ctx) {
     if (s.practice) refuse('You are already practising.');
-    const { auth, sessions, shelf, coach, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
+    const { auth, sessions, shelf, coach, limits, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
     if (party === 'mine' && !Object.keys(s.heroes).length) refuse('Make a hero first, or use the ready-made ones.');
     if (party === 'ready') {
       s.heroes = {};
@@ -1034,7 +1065,7 @@ const dmOnly = {
 };
 
 // These belong to the table, not to one campaign.
-const KEEP = ['auth', 'sessions', 'shelf', 'coach'];
+const KEEP = ['auth', 'sessions', 'shelf', 'coach', 'limits'];
 /** What the Dungeon Master learned here, and in a saved game, together. Unknown words in the file are left out. */
 export function bothCoaches(now = {}, saved = {}) {
   const known = { done: LESSONS, read: LESSONS, path: PATH, deeds: table(DM_BADGES) }, off = now.off ?? saved?.off;
@@ -1042,9 +1073,9 @@ export function bothCoaches(now = {}, saved = {}) {
 }
 function swapCampaign(s, next) {
   if (s.practice) refuse('End the practice first.');
-  const { auth, sessions, shelf = {}, ai, coach, ...now } = s;
+  const { auth, sessions, shelf = {}, ai, coach, limits, ...now } = s;
   for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai }, coach && { coach });
+  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai }, coach && { coach }, limits && { limits });
 }
 /** Checks the story of one scene, from a file or from the editor. */
 function story(scene, srd) {
@@ -1107,13 +1138,13 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
       // What is inside stays a secret until somebody opens it.
       props: Object.fromEntries(Object.values(map.props ?? {}).filter((p) => visible(map, p)).map((p) => [p.id, { id: p.id, kind: p.kind, size: p.size, x: p.x, y: p.y, open: p.open, ...(p.open && { gold: p.gold, items: p.items }) }])),
-      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp), ...(t.friend && { friend: true }) }])),
+      tokens: Object.fromEntries(shown.map((t) => [t.id, t.heroId ? t : { id: t.id, name: t.name, ...look(t), size: t.size, x: t.x, y: t.y, conditions: t.conditions, status: R.heroStatus(t.hp, t.maxHp), ...(t.friend && { friend: true }), ...(R.guest(t) && { person: true }) }])),
     },
     requests: s.requests.map(({ id, heroIds, key, label, dc, showDc, adv, results }) => ({ id, heroIds, key, label, adv, results, dc: showDc ? dc : null })),
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, friend, words, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),

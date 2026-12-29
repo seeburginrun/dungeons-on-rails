@@ -20,6 +20,7 @@ import { Books } from './library.js';
 import { Teaching, Welcome } from './progress.js';
 import { JournalBlock, TellRecap } from './story.js';
 import { HowToPlay } from './primer.js';
+import { FirstTalk, FolkBlock, People } from './folk.js';
 import { DM_BADGES, dmBadges } from './badges.js';
 import { Rises } from './levelup.js';
 import { special } from './grow.js';
@@ -142,8 +143,8 @@ function Guide({ game, map, book, srd, go, lessons, setLessons }) {
     ${lesson && html`<div class="lesson"><p><strong>${lesson[0]}</strong> ${lesson[1]}</p><button type="button" class="btn btn--quiet" onClick=${() => setLessons({ ...lessons, done: [...lessons.done, main.learn] })}>Got it</button></div>`}
     ${main.button && html`<button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run(main)}>${main.button}</button>`}
     ${main.skip && html`<button type="button" class="btn btn--quiet" data-tip="Leaves this out, and shows the next step." disabled=${busy} onClick=${() => run({ do: ['updateMap', { map: map.id, skip: main.skip }] })}>Skip this</button>`}
-    ${rest.filter((s) => s.button).slice(0, main.more ?? 2).map((s) => html`<button type="button" class="btn btn--quiet" key=${s.button} disabled=${busy} onClick=${() => run(s)}>Or: ${s.button[0].toLowerCase()}${s.button.slice(1)}</button>`)}
-    ${map && html`<button type="button" class="btn" data-tip="Something to say or do when the story slows down." onClick=${() => setIdea(idea == null ? 0 : (idea + 1) % ideas.length)}>${idea == null ? 'Give me a story idea' : 'Another idea'}</button>`}${ideas[idea] && html`<p role="status">${ideas[idea]}</p>`}</section>`;
+    ${rest.filter((s) => s.button).slice(0, main.more ?? 2).map((s) => html`<button type="button" class="btn btn--quiet" key=${s.button} disabled=${busy} onClick=${() => run(s)}>Or: ${s.button}</button>`)}
+    ${map && html`<button type="button" class="btn" data-tip="Something to say or do when the story slows down." onClick=${() => setIdea(idea == null ? 0 : (idea + 1) % ideas.length)}>${idea == null ? 'Give me a story idea' : 'Another idea'}</button><button type="button" class="btn" data-tip="The players talk to somebody you did not plan? Get a name, a habit, a want and a secret." onClick=${() => go({ dialog: 'people' })}>They talk to somebody new</button>`}${ideas[idea] && html`<p role="status">${ideas[idea]}</p>`}</section>`;
 }
 
 /** Story, notes and ready-made rolls that came with this map. */
@@ -362,7 +363,7 @@ function App({ srd: plain, me }) {
         <ul class="party">${heroes.map((h) => html`<li key=${h.id}><${Face} who=${h} /><div><button type="button" class="linky" onClick=${() => setDialog({ kind: 'hero', hero: h.id, part: 'main' })}>${h.name}</button><p class="muted">${heroLine(h, srd)}, plays at ${(R.PLAY[h.play] ?? R.PLAY.adult).name}, armour ${R.armorClass(h, srd)}, spotting ${10 + R.skillBonus(h, srd, 'perception')}</p><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} />${R.heartWords(h) && html`<p class="heart">${R.heartWords(h)}</p>`}<button type="button" class="btn btn--quiet" data-tip="Heroic Inspiration, for playing their hero well. It buys one more go at a bad d20." onClick=${() => act('giveStar', { hero: h.id, on: !h.star })}>${h.star ? 'Take the star back' : 'Give a star'}</button>${h.star && html`<${Star} />`}</div></li>`)}</ul><${Rises} game=${game} teach=${!lessons.off} /><div class="row"><${BringHero} /></div><${Teaching} game=${game} off=${lessons.off} />`}
       ${tab === 'monsters' && html`<${Once} id="monsters" on=${!lessons.off}><strong>Every monster has a picture and a short description.</strong> Add puts it in the middle of your map. Press its piece to hurt it, heal it or make it attack.</${Once}><${Monsters} list=${list} map=${map} centre=${centre} /><button type="button" class="btn" data-tip="Whole books of extra monsters and magic items, free to use." onClick=${() => setDialog({ kind: 'books' })}>More from Open5e</button>`}
       ${tab === 'things' && html`<${Things} game=${game} map=${map} centre=${centre} teach=${!lessons.off} onPick=${setPicked} />`}
-      ${tab === 'notes' && html`<${JournalBlock} game=${game}>${game.journal?.length > 0 && html`<button type="button" class="btn" data-tip="A short recap, ready to read out or show." onClick=${() => setDialog({ kind: 'recap' })}>Last time…</button>`}<${HowToPlay} /></${JournalBlock}><${SentLetters} game=${game} write=${() => setDialog({ kind: 'letter' })} /><label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
+      ${tab === 'notes' && html`<${JournalBlock} game=${game}>${game.journal?.length > 0 && html`<button type="button" class="btn" data-tip="A short recap, ready to read out or show." onClick=${() => setDialog({ kind: 'recap' })}>Last time…</button>`}<${HowToPlay} /></${JournalBlock}><${FolkBlock} game=${game} open=${(kind) => setDialog({ kind })} /><${SentLetters} game=${game} write=${() => setDialog({ kind: 'letter' })} /><label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
     ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
     ${dialog?.kind === 'adventures' && html`<${Adventures} game=${game} map=${map} path=${!lessons.off && path} onClose=${close} go=${(kind) => setDialog({ kind })} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
@@ -378,6 +379,8 @@ function App({ srd: plain, me }) {
     ${dialog?.kind === 'dice' && html`<${Dialog} title="Your dice" onClose=${close}><${DiceTray} secret /></${Dialog}>`}
     ${dialog?.kind === 'rest' && html`<${Rest} game=${game} onClose=${close} stop=${() => setDialog({ kind: 'ending', done: false })} />`}
     ${dialog?.kind === 'ending' && html`<${EndStory} game=${game} map=${map} done=${dialog.done ?? true} teach=${!lessons.off} onClose=${close} />`}
+    ${dialog?.kind === 'people' && html`<${People} game=${game} map=${map} book=${list} teach=${!lessons.off} onClose=${close} />`}
+    ${dialog?.kind === 'talk' && html`<${FirstTalk} game=${game} srd=${srd} teach=${!lessons.off} onClose=${close} />`}
     ${dialog?.kind === 'recap' && html`<${TellRecap} game=${game} teach=${!lessons.off} onClose=${close} />`}
     ${dialog?.kind === 'letter' && html`<${LetterMaker} game=${game} teach=${!lessons.off} onClose=${close} />`}
     ${dialog?.kind === 'delmap' && map && html`<${Confirm} title=${`Delete ${map.name}?`} text="The map, its fog and every piece on it go for good." action="Delete map" onClose=${close} onYes=${() => act('deleteMap', { map: map.id })} />`}

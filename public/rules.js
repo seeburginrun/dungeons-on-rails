@@ -162,9 +162,11 @@ export function chain(maps, map) {
 }
 /** Out of the fight: beaten, or a friend now. */
 export const out = (t) => !!t.friend || (t.hp == null ? t.status === 'Down' : t.hp <= 0);
+/** Somebody to talk to. They never count as a foe, until a hero attacks them. */
+export const guest = (t) => !!(t.person && t.friend);
 /** How far along one map is. Treasure is extra: a map is finished without it. */
 export function progress({ maps, encounter }, map) {
-  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter(out).length, told = !!map.told || !map.scene?.read;
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !guest(t) && !(t.hidden && map.skipped?.includes('hiding'))), loot = Object.values(map.props ?? {}).filter((p) => p.by || p.gold > 0 || p.items.length), beaten = foes.filter(out).length, told = !!map.told || !map.scene?.read;
   const list = chain(maps, map);
   return { at: list.indexOf(map) + 1, of: list.length, list, told, foes: foes.length, beaten, loot: loot.length, opened: loot.filter((p) => p.open).length, done: (!!map.finished || (told && beaten === foes.length && foes.length > 0)) && encounter?.mapId !== map.id };
 }

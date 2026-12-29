@@ -16,7 +16,7 @@ const blurbs = (table, plain) => Object.fromEntries(Object.entries(table).map(([
 
 export function CreateHero({ srd, onDone, onCancel }) {
   // Picking by picture is the quick way. `slow` asks every question instead.
-  const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [slow, setSlow] = useState(false), [faces, setFaces] = useState({}), { game } = useGame(), pool = R.NAMES[game?.world] ?? R.NAMES.fantasy, [names, setNames] = useState(() => some(pool, 4));
+  const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [slow, setSlow] = useState(false), [faces, setFaces] = useState({}), { game } = useGame(), pool = R.NAMES[game?.world] ?? R.NAMES.fantasy, [names, setNames] = useState(() => some(pool, 4)), [made, setMade] = useState(null);
   useEffect(() => { api('/api/faces').then(setFaces, () => {}); }, []);
   const [d, setD] = useState({ play: '11', name: '', player: '', colour: 'red', portrait: null, loves: '', fears: '', knows: '', species: null, kind: null, class: null, background: null, own: false, scores: null, skills: [], spells: [] });
   const set = (patch) => setD((old) => ({ ...old, ...patch }));
@@ -32,10 +32,14 @@ export function CreateHero({ srd, onDone, onCancel }) {
 
   const ready_ = (c, s = R.READY_LOOK[c][0]) => ({ class: c, species: s, kind: R.readyKind(s, srd), background: R.READY_LOOK[c][1], own: false, skills: [], spells: [] }), on = (patch) => { set(patch); setStep(step + 1); scrollTo(0, 0); };
   const picture = (c, s, name, about) => html`<button type="button" class="card hero-card" key=${`${c}-${s}`} aria-pressed=${d.class === c && d.species === s} onClick=${() => on(ready_(c, s))}><${Face} who=${{ name, class: c, stock: faces[`${c}-${s}`] }} size="face--xl" /><strong>${name}</strong><span>${about}</span></button>`;
+  // Without a name to start from, the bards pull one out of a hat.
+  const grand = () => { const again = made?.own === d.player, seed = again ? made.seed : d.player.trim() || String(Math.random()), go = again ? made.go + 1 : 0, name = R.legend(seed, game?.world, go); setMade({ own: d.player, seed, go, name }); set({ name }); };
   const who = { title: 'Who is your hero?', ok: () => (d.name.trim() ? null : 'Give your hero a name.'), body: () => html`<div class="who"><${Face} who=${{ name: d.name || '?', colour: d.colour, portrait: d.portrait, class: d.class, stock: faces[`${d.class}-${d.species}`] }} size="face--xl" /><div class="stack">
+        <label class="field"><span>Your name</span><input name="player-name" autocomplete="off" maxlength="40" value=${d.player} onInput=${(e) => set({ player: e.target.value })} /></label>
         <label class="field"><span>Hero name</span><input name="hero-name" autocomplete="off" maxlength="40" value=${d.name} onInput=${(e) => set({ name: e.target.value })} /></label>
         <div class="pills name-ideas" role="group" aria-label="Ideas for a name">${names.map((n) => html`<button type="button" class="pill" key=${n} aria-pressed=${d.name === n} onClick=${() => set({ name: n })}>${n}</button>`)}<button type="button" class="btn btn--quiet" onClick=${() => setNames(some(pool.filter((n) => !names.includes(n)), 4))}>More names</button></div>
-        <label class="field"><span>Your name</span><input name="player-name" autocomplete="off" maxlength="40" value=${d.player} onInput=${(e) => set({ player: e.target.value })} /></label>
+        <button type="button" class="btn" onClick=${grand}>${made?.own === d.player ? 'Make another legend name' : d.player.trim() ? 'Turn my name into a legend' : 'Make me a legend name'}</button>
+        <p class="muted" role="status">${made && made.name === d.name ? html`${made.own.trim() ? `${made.own.trim()}, the bards call you ` : 'The bards call you '}<strong>${made.name}</strong>.` : 'Pick a name, type your own, or let the bards make one from your name.'}</p>
         <${PhotoButton} label=${d.portrait ? 'Change the picture' : 'Add a drawing or photo'} onDone=${(portrait) => set({ portrait })} /></div></div>
         <fieldset class="pills" data-help="This only changes how much your screen shows. Your hero is just as strong."><legend>How much do you want to see?</legend>${Object.entries(R.PLAY).map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.play === k} onClick=${() => set({ play: k })}>${o.name}</button>`)}</fieldset><p class="muted">${play.about}. The Dungeon Master can change this later.</p>
         ${!slow && !play.few && kinds.length > 0 && html`<fieldset class="pills"><legend>Which kind of ${species.name.toLowerCase()}?</legend>${kinds.map(([k, o]) => html`<button type="button" class="pill" key=${k} aria-pressed=${d.kind === k} onClick=${() => set({ kind: k })}>${o.name.replace(/^.*: /, '')}</button>`)}</fieldset>`}

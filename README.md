@@ -19,7 +19,7 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 | Dungeon Master (`/dm`) | Kids (`/`) |
 | --- | --- |
 | Draw maps, or upload a picture | See the part of the map you have cleared |
-| Fog, hidden monsters, 341 ready-made monsters | Pick a hero by picture in three steps, or build one part by part |
+| Fog, hidden monsters, 341 ready-made monsters | Pick a hero by picture in three steps, or build one part by part. Type your own name, or turn it into a legend such as Moonlit Badger |
 | Ask for a roll, with your own words for success and failure | Roll the app's dice, or tap the number on their real die |
 | Turn order, HP, conditions, automatic damage and healing | Hero sheet, spells, bag, notes and "Your turn!" |
 

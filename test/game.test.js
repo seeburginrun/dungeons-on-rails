@@ -1778,3 +1778,13 @@ test('a map tears the same way every time, and stays inside its room', () => {
   assert.notEqual(one.edge, tatter(960, 480, 'm2').edge);
   for (const [x, y] of one.edge.slice(1, -1).split('L').map((p) => p.split(' ').map(Number))) assert.ok(x >= -HEM && y >= -HEM && x <= 960 + HEM && y <= 480 + HEM && !(x > 20 && x < 940 && y > 20 && y < 460), `${x} ${y}`);
 });
+
+test('your own name makes a legend name: the same one every time, and a new one when you ask', () => {
+  assert.equal(R.legend('Ellie', 'fantasy'), R.legend(' ellie ', 'fantasy'));
+  for (const world of ['fantasy', 'epic']) {
+    const all = Array.from({ length: 36 }, (_, go) => R.legend('Ellie', world, go));
+    assert.equal(new Set(all).size, 36);
+    assert.ok(all.every((n) => /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(n)), all.join());
+  }
+  assert.ok(new Set(['Ellie', 'Sam', 'Max', 'Priya', 'Tom', 'Zoë'].map((n) => R.legend(n, 'fantasy'))).size > 4);
+});

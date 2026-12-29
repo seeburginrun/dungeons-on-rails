@@ -24,7 +24,7 @@ export function tatter(w, h, words) {
     }
     for (let a = roll() * 40; a < long; a += 45 + roll() * 130) threads.push(`M${at(a, 9)}Q${at(a + (roll() - 0.5) * 12, 18)} ${at(a + (roll() - 0.5) * 16, HEM - 3 + roll() * 7)}`);
   }
-  const stains = Array.from({ length: 3 + Math.round((w * h) / 260000) }, () => ({ x: n(roll() * w), y: n(roll() * h), r: n(28 + roll() * 70), ring: roll() < 0.4 }));
+  const stains = Array.from({ length: 3 + Math.round((w * h) / 260000) }, () => ({ x: n(roll() * w), y: n(roll() * h), r: n(28 + roll() * 70) }));
   return { edge: `M${edge.join('L')}z`, rips: rips.join(''), threads: threads.join(''), stains };
 }
 
@@ -34,7 +34,7 @@ export const Cloth = ({ w, h, id }) => useMemo(() => { const t = tatter(w, h, id
 /** What age did to it, over the painted ground and under the pieces. */
 export const Wear = ({ w, h, id }) => useMemo(() => {
   const t = tatter(w, h, id);
-  return html`<${Sheet} w=${w} h=${h} name="wear"><defs><clipPath id="cloth-cut"><path d=${t.edge} /></clipPath><radialGradient id="cloth-blot"><stop offset="0" stop-opacity=".2" /><stop offset=".7" stop-opacity=".12" /><stop offset="1" stop-opacity="0" /></radialGradient><radialGradient id="cloth-ring"><stop offset=".74" stop-opacity="0" /><stop offset=".86" stop-opacity=".3" /><stop offset=".95" stop-opacity="0" /></radialGradient></defs>
-    <g clip-path="url(#cloth-cut)">${t.stains.map((s) => html`<circle key=${`${s.x} ${s.y}`} cx=${s.x} cy=${s.y} r=${s.r} fill=${`url(#${s.ring ? 'cloth-ring' : 'cloth-blot'})`} />`)}${[60, 38, 20, 8].map((wide) => html`<path key=${wide} class="wear-burn" d=${t.edge} stroke-width=${wide} />`)}</g>
+  return html`<${Sheet} w=${w} h=${h} name="wear"><defs><clipPath id="cloth-cut"><path d=${t.edge} /></clipPath><radialGradient id="cloth-blot"><stop offset="0" stop-opacity=".2" /><stop offset=".7" stop-opacity=".12" /><stop offset="1" stop-opacity="0" /></radialGradient></defs>
+    <g clip-path="url(#cloth-cut)">${t.stains.map((s) => html`<circle key=${`${s.x} ${s.y}`} cx=${s.x} cy=${s.y} r=${s.r} fill="url(#cloth-blot)" />`)}${[60, 38, 20, 8].map((wide) => html`<path key=${wide} class="wear-burn" d=${t.edge} stroke-width=${wide} />`)}</g>
     <path class="wear-rip" d=${t.rips} /></${Sheet}>`;
 }, [w, h, id]);

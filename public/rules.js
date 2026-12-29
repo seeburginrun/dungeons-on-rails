@@ -36,6 +36,18 @@ export const NAMES = {
   fantasy: ['Fern', 'Bram', 'Wren', 'Orla', 'Pip', 'Tamsin', 'Rook', 'Isolde', 'Hob', 'Marigold', 'Corin', 'Thistle', 'Garrick', 'Nettle', 'Osric', 'Willa'],
   epic: ['Astra', 'Torvald', 'Ember', 'Leif', 'Sunniva', 'Halvor', 'Iris', 'Bjorn', 'Freya', 'Kestrel', 'Orion', 'Solveig'],
 };
+const LEGEND = {
+  fantasy: ['Moonlit Thunderous Crooked Velvet Whispering Mossy Dread Copper Midnight Reckless Bramble Hollow Laughing Iron Wandering Smoky Silver Grumbling Fearless Tattered Ghostly Golden Sneaky Stormy Cursed Merry Shadow Rusty Savage Twilight Thorny Howling Lucky Gloomy Blazing Quiet Mighty Riddling Ancient Barefoot', 'Badger Lantern Goblet Raven Hammer Wizard Hedgehog Dagger Pilgrim Dragon Turnip Fox Cauldron Knight Owl Gravedigger Wanderer Boot Serpent Bard Toad Falcon Shield Phantom Otter Giant Riddle Wolf Pickle Prophet Moth Anvil Stag Bandit Crow Minstrel Beetle Griffin Hermit Biscuit'],
+  epic: ['Frostborn Thunderous Stormforged Iron Ashen Winter Skybound Dread Golden Howling Unbroken Silent Raven Blazing Ancient Icebound Roaring Starlit Fearless Wandering Runed Mighty Grim Silver Northern Seaborn Hollow Shining Savage Fated Oathbound Midnight Stone Laughing Restless Amber', 'Wolf Hammer Bear Oath Saga Spear Raven Giant Shield Ember Stag Drake Seer Anvil Serpent Longship Falcon Axe Warden Skald Mammoth Crown Horn Fox Tempest Walrus Champion Glacier Torch Wanderer Boar Rune Eagle Mountain Goat Beard'],
+};
+/** A grand name made out of your own. The same name always gives the same answer, and go counts how often you asked for another. */
+export function legend(own, world, go = 0) {
+  const words = (LEGEND[world] ?? LEGEND.fantasy).map((x) => x.split(' '));
+  let n = 7;
+  for (const c of own.trim().toLowerCase()) n = (n * 31 + c.codePointAt(0)) % 1000003;
+  // Both steps share no factor with the length of a list, so no word comes back until all have had a turn.
+  return words.map((list, i) => list[(Math.floor(n / (i ? 211 : 1)) + go * (i ? 13 : 7)) % list.length]).join(' ');
+}
 /** What makes a hero somebody, with a few to pick from. */
 export const HEART = {
   loves: ['What do they love?', ['Cheese', 'Shiny things', 'Bad jokes', 'Animals', 'Old stories', 'Being first']],

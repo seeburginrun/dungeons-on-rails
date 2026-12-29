@@ -44,7 +44,7 @@ export function createApp(dataDir) {
   const library = join(dataDir, 'books');
   mkdirSync(library, { recursive: true });
   const ownBooks = () => Object.keys(BOOKS).flatMap((key) => { try { return existsSync(join(library, `${key}.json`)) ? [readJson(join(library, `${key}.json`))] : []; } catch { console.log(`Not used: books/${key}.json is damaged. Add the book again.`); return []; } });
-  let srd = core, magic, pictures, monsters, stock, items, ground, props, decor, spells;
+  let srd = core, magic, pictures, monsters, stock, items, ground, props, decor, spells, tiny;
   function loadPictures() {
     pictures = Object.fromEntries(FOLDERS.map((f) => [f, scan(f)]));
     const byWorld = (folder) => { const out = {}; for (const [key, { url }] of Object.entries(pictures[folder])) { const [world, rest] = split(key); (out[world ?? 'fantasy'] ??= {})[rest] = url; } return out; };
@@ -72,6 +72,9 @@ export function createApp(dataDir) {
     // Pictures for each world's map, such as epic-floor, and for things heroes carry, such as longsword.
     [items, ground, props, decor] = ['items', 'ground', 'props', 'decor'].map(byWorld);
     spells = byWorld('spells').fantasy ?? {};
+    // Pixel furniture and decorations are kept with the pixel characters, such as epic-prop-chest.
+    tiny = { prop: {}, decor: {} };
+    for (const [key, { url }] of Object.entries(pictures.pieces)) { const [, world, kind, name] = /^([a-z]+)-(prop|decor)-(.+)$/.exec(key) ?? []; if (name) (tiny[kind][world] ??= {})[name] = url; }
     for (const [k, s] of Object.entries(more)) if (spells[s.like]) spells[k] ??= spells[s.like];
   }
   loadPictures();
@@ -88,11 +91,11 @@ export function createApp(dataDir) {
   // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
   const inWorld = (all, world) => ({ ...(WORLDS[world].plain ? {} : all.fantasy), ...all[world] });
   const view = (dm) => {
-    const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock), small = v.pixels === false ? {} : pictures.pieces;
+    const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock), small = v.pixels === false ? {} : pictures.pieces, things = (all, kind) => ({ ...mine(all), ...(v.pixels !== false && mine(tiny[kind])) });
     // A monster's pixel character has the same name as its portrait. A species from an extra book has one for every class.
     const stand = (t) => { const url = t.heroId ? null : small[/^monsters\/([\w-]+)\./.exec(t.portrait ?? '')?.[1]]?.url; return url ? { ...t, piece: url } : t; };
     const dressed = (m) => m && { ...m, tokens: Object.fromEntries(Object.entries(m.tokens).map(([k, t]) => [k, stand(t)])) };
-    return { ...v, ...(v.maps && { maps: Object.fromEntries(Object.entries(v.maps).map(([k, m]) => [k, dressed(m)])) }), ...(v.map && { map: dressed(v.map) }), tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`], piece: (small[`${h.class}-${h.species}`] ?? small[h.species])?.url }])) };
+    return { ...v, ...(v.maps && { maps: Object.fromEntries(Object.entries(v.maps).map(([k, m]) => [k, dressed(m)])) }), ...(v.map && { map: dressed(v.map) }), tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: things(props, 'prop'), decor: things(decor, 'decor'), pixels: v.pixels !== false, spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`], piece: (small[`${h.class}-${h.species}`] ?? small[h.species])?.url }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state;

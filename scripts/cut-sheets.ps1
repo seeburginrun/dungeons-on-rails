@@ -34,8 +34,8 @@ public static class Pink {
     }
     Marshal.Copy(p, 0, d.Scan0, p.Length); b.UnlockBits(d);
   }
-  // One character of a 4 x 4 sheet, on a real grid of n x n pixels, standing on the bottom row in the middle.
-  public static Bitmap Piece(Bitmap sheet, int index, int n) {
+  // One picture of a 4 x 4 sheet, on a real grid of n x n pixels. Characters stand on the bottom row, webs hang in the top left corner, other things sit in the middle.
+  public static Bitmap Piece(Bitmap sheet, int index, int n, string id) {
     int w = sheet.Width / 4, h = sheet.Height / 4, x0 = index % 4 * w, y0 = index / 4 * h;
     var d = sheet.LockBits(new Rectangle(x0, y0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
     var p = new byte[d.Stride * h]; for (int y = 0; y < h; y++) Marshal.Copy(d.Scan0 + y * d.Stride, p, y * d.Stride, w * 4);
@@ -56,17 +56,18 @@ public static class Pink {
       full[x, y] = true; c[x, y] = Color.FromArgb(Math.Min(255, m[0] / 8 * 8 + 4), Math.Min(255, m[1] / 8 * 8 + 4), Math.Min(255, m[2] / 8 * 8 + 4));
     }
     // Crumbs of a neighbour that reach over the side go.
-    var seen = new bool[n, n]; int l = n, rr = -1, bottom = -1;
+    var seen = new bool[n, n]; int l = n, rr = -1, top = n, bottom = -1;
     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
       if (!full[x, y] || seen[x, y]) continue;
       var part = new System.Collections.Generic.List<Point>(); var todo = new System.Collections.Generic.Stack<Point>(); todo.Push(new Point(x, y)); seen[x, y] = true; bool side = false;
       while (todo.Count > 0) { var q = todo.Pop(); part.Add(q); side |= q.X == 0 || q.Y == 0 || q.X == n - 1 || q.Y == n - 1;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { int a = q.X + i, b = q.Y + j; if (a >= 0 && b >= 0 && a < n && b < n && full[a, b] && !seen[a, b]) { seen[a, b] = true; todo.Push(new Point(a, b)); } } }
       if (part.Count < 4 || (side && part.Count < 60)) { foreach (var q in part) full[q.X, q.Y] = false; continue; }
-      foreach (var q in part) { l = Math.Min(l, q.X); rr = Math.Max(rr, q.X); bottom = Math.Max(bottom, q.Y); }
+      foreach (var q in part) { l = Math.Min(l, q.X); rr = Math.Max(rr, q.X); top = Math.Min(top, q.Y); bottom = Math.Max(bottom, q.Y); }
     }
     var made = new Bitmap(n, n, PixelFormat.Format32bppArgb); if (bottom < 0) return made;
     int dx = (n - (rr - l + 1)) / 2 - l, dy = n - 1 - bottom;
+    if (id.EndsWith("-decor-web")) { dx = -l; dy = -top; } else if (id.Contains("-prop-") || id.Contains("-decor-")) dy = (n - (bottom - top + 1)) / 2 - top;
     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (full[x, y]) made.SetPixel(x + dx, y + dy, c[x, y]);
     return made;
   }
@@ -93,7 +94,7 @@ foreach ($file in Get-ChildItem (Join-Path $root 'data/sheets') -File) {
       $path = Join-Path $out "$($ids[$i]).$(if ($kinds[$word].cut) { 'png' } else { 'jpg' })"
       # Leave pictures that are newer than the sheet alone.
       if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -gt $file.LastWriteTime) { continue }
-      if ($kinds[$word].pixels) { $tile = [Pink]::Piece($sheet, $i, $kinds[$word].pixels); $tile.Save($path, [Drawing.Imaging.ImageFormat]::Png); $tile.Dispose(); $made++; continue }
+      if ($kinds[$word].pixels) { $tile = [Pink]::Piece($sheet, $i, $kinds[$word].pixels, $ids[$i]); $tile.Save($path, [Drawing.Imaging.ImageFormat]::Png); $tile.Dispose(); $made++; continue }
       $tile = New-Object Drawing.Bitmap $size, $size
       $g = [Drawing.Graphics]::FromImage($tile)
       $g.InterpolationMode = 'HighQualityBicubic'

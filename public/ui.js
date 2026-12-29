@@ -150,7 +150,7 @@ export function Theme() {
 export const Thing = ({ id, name, spell }) => { const items = art().items ?? {}, url = spell ? art().spells?.[id] : items[id] ?? items[R.itemPicture(name ?? '', Object.keys(items))]; return url ? html`<img class="thing" src=${`/uploads/${url}`} alt="" width="44" height="44" loading="lazy" />` : null; };
 
 /** A chest, barrel or other thing. Without a picture it is a plain tile with its first letter. */
-export const PropFace = ({ kind, open, name, big }) => { const url = (open && kind === 'chest' && art().props?.['chest-open']) || art().props?.[kind]; return html`<span class=${`prop-face ${url ? '' : 'prop-face--plain'} ${big ? 'prop-face--big' : ''} ${open && kind !== 'chest' ? 'is-open' : ''}`} aria-hidden="true">${url ? html`<img src=${`/uploads/${url}`} alt="" draggable=${false} />` : name[0]}</span>`; };
+export const PropFace = ({ kind, open, name, big }) => { const url = (open && kind === 'chest' && art().props?.['chest-open']) || art().props?.[kind]; return html`<span class=${`prop-face ${url ? '' : 'prop-face--plain'} ${big ? 'prop-face--big' : ''} ${open && kind !== 'chest' ? 'is-open' : ''} ${url?.startsWith('pieces/') ? 'prop-face--pixel' : ''}`} aria-hidden="true">${url ? html`<img src=${`/uploads/${url}`} alt="" draggable=${false} />` : name[0]}</span>`; };
 
 export const Hp = ({ hp, max, temp = 0 }) => html`<div class=${`hp hp--${R.heroStatus(hp, max).toLowerCase().replace(' ', '-')}`}>
   <span class="hp-fill" style=${{ transform: `scaleX(${Math.max(0, hp / max)})` }}></span>

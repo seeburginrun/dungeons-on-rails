@@ -1,11 +1,11 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Piece, PropFace, toast } from './ui.js';
+import { art, Piece, PropFace, toast } from './ui.js';
 import { Cloth, HEM, Wear } from './cloth.js';
 import { propNames } from './worlds.js';
 import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
-import { fill, painted, partOf, usePainted } from './ground.js';
+import { fill, GRAIN, painted, partOf, sheet, usePainted } from './ground.js';
 import { drawClutter, Life } from './life.js';
 
 export const CELL = 48;
@@ -95,22 +95,25 @@ const sharp = (map) => Math.min(2, Math.sqrt(16e6 / (map.cols * map.rows * CELL 
 
 function draw(canvas, map, wet, layer) {
   const known = {}, fills = {}, colour = (name) => (known[name] ??= css(name));
-  const g = canvas.getContext('2d'), { cols, rows } = map, k = sharp(map), paints = (part) => (fills[part] ??= fill(g, part, CELL));
+  // Pixel ground is drawn small, then made bigger, so trees, doors and edges turn into the same big pixels.
+  const { cols, rows } = map, small = art().pixels && sheet(cols * GRAIN, rows * GRAIN), g = canvas.getContext('2d'), low = small ? small.getContext('2d') : g, k = sharp(map), paints = (part) => (fills[part] ??= fill(low, part, CELL));
   g.setTransform(1, 0, 0, 1, 0, 0);
   const at = (which, i) => (layer === which && wet.has(i) ? wet.get(i) : map[which][i]);
   g.clearRect(0, 0, canvas.width, canvas.height);
   if (!map.image) { g.fillStyle = css('--map-void'); g.fillRect(0, 0, canvas.width, canvas.height); }
   g.scale(k, k);
+  if (small) low.scale(GRAIN / CELL, GRAIN / CELL);
   for (let i = 0; i < cols * rows; i++) {
     const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL;
     if (c === '0') continue;
-    g.fillStyle = paints(c === '#' ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
-    g.fillRect(x, y, CELL, CELL);
-    if (c === '#') { g.fillStyle = paints('wall') ?? colour('--map-wall-top'); g.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
-    marks(g, c, i, x, y, colour, paints);
-    if ('DO'.includes(c)) door(g, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
+    low.fillStyle = paints(c === '#' ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
+    low.fillRect(x, y, CELL, CELL);
+    if (c === '#') { low.fillStyle = paints('wall') ?? colour('--map-wall-top'); low.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
+    marks(low, c, i, x, y, colour, paints);
+    if ('DO'.includes(c)) door(low, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
   }
-  shores(g, map, at, colour);
+  shores(low, map, at, colour);
+  if (small) { g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, cols * CELL, rows * CELL); }
   drawClutter(g, layer === 'terrain' && wet.size ? { ...map, terrain: [...map.terrain].map((_, i) => at('terrain', i)).join('') } : map);
   g.strokeStyle = css('--map-line');
   g.lineWidth = 1;
@@ -191,7 +194,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     const el = world.current, timer = setTimeout(() => { el.style.transition = ''; }, 400);
     return () => { clearTimeout(timer); el.style.transition = ''; };
   }, [focus && Object.values(focus).join()]);
-  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, map.props, paint]);
+  useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, map.props, paint, art().pixels]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
     ro.observe(el);

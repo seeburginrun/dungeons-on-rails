@@ -249,6 +249,7 @@ dialog > .pills { margin-bottom: var(--space-md); }
 /* Things on the map, and letters */
 .prop-face { display: grid; place-items: center; width: 100%; height: 100%; filter: drop-shadow(0 3px 2px var(--color-scrim)); }
 .prop-face img { width: 100%; height: 100%; object-fit: contain; }
+.prop-face--pixel img { image-rendering: pixelated; }
 .prop-face--plain { border: 2px solid var(--map-ink); border-radius: var(--radius-input); background: var(--map-door); color: var(--color-card); font-weight: 900; }
 .prop-face--big { width: 9rem; height: 9rem; font-size: 3rem; }
 .prop-face.is-open { opacity: 0.75; }

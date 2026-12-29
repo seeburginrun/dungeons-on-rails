@@ -3,10 +3,25 @@ import { useLayoutEffect, useState } from './vendor/preact-htm.js';
 import { art } from './ui.js';
 
 const PART = { f: 'floor', O: 'floor', D: 'floor', g: 'grass', t: 'grass', d: 'dirt', w: 'water', l: 'lava' }, SPAN = { bricks: 2, tree: 1.5 }, LOOSE = ['grass', 'dirt', 'water', 'lava', 'tree'], DOT = 128;
+/** How many big pixels go across one square of ground. */
+export const GRAIN = 32;
 const kept = new Map(), waiting = new Set();
 
 /** The picture for a part such as "floor", or null when there is none or it is still loading. */
-export const painted = (part) => load(art().ground?.[part]);
+export function painted(part) {
+  const pic = load(art().ground?.[part]);
+  return pic && art().pixels ? (pic.chunky ??= { img: chunky(pic.img, Math.round((SPAN[part] ?? 4) * GRAIN)) }) : pic;
+}
+/** The same picture in big square pixels and fewer colours, to match the characters that stand on it. */
+function chunky(img, n) {
+  const small = Object.assign(sheet(n, n), { naturalWidth: n, naturalHeight: n }), g = small.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, n, n);
+  const dots = g.getImageData(0, 0, n, n);
+  for (let i = 0; i < dots.data.length; i++) if (i % 4 < 3) dots.data[i] = Math.round(dots.data[i] / 20) * 20;
+  g.putImageData(dots, 0, 0);
+  return small;
+}
 /** A small thing to stand on the map, such as "rug". */
 export const sprite = (name) => load(art().decor?.[name])?.img;
 function load(url) {
@@ -29,7 +44,7 @@ export function usePainted() {
   return n;
 }
 
-const sheet = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+export const sheet = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
 /** Stones and planks: every other copy is flipped, so the joins always line up. */
 function flipped(img, w, h) {
   const tile = sheet(w * 2, h * 2), t = tile.getContext('2d');
@@ -61,6 +76,7 @@ export function fill(g, part, cell) {
   if (!pic) return null;
   const { img } = pic, w = img.naturalWidth, h = img.naturalHeight;
   pic.tile ??= (LOOSE.includes(part) ? melted : flipped)(img, w, h);
+  g.imageSmoothingEnabled = !art().pixels;
   const p = g.createPattern(pic.tile, 'repeat'), k = (cell * (SPAN[part] ?? 4)) / w;
   p.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
   return p;

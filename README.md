@@ -287,9 +287,9 @@ Each screen follows its own device's motion setting. If your maps stand still, a
 
 ## Pictures
 
-DoR comes with about 980 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the two worlds. It also has about 470 small pixel characters, which stand on the map for the heroes and monsters. They are in [art](art).
+DoR comes with about 980 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the two worlds. It also has about 500 small pixel pictures for the map: every hero, monster, chest, barrel and decoration. DoR draws the ground, trees and doors in the same big pixels. The pictures are in [art](art).
 
-To see round portraits on the map instead, open **Settings** and clear **Pixel characters on the map**.
+To see round portraits and painted furniture on the map instead, open **Settings** and clear **Pixel art on the map**.
 
 ### Use your own
 
@@ -309,7 +309,7 @@ Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pic
 | --- | --- | --- |
 | `monsters` | The id in [monsters.json](monsters.json) | `owlbear.png` |
 | `heroes` | Class and species | `wizard-elf.jpg` |
-| `pieces` | The same names as `monsters` and `heroes`, as PNG with a see-through background | `wizard-elf.png` |
+| `pieces` | The same names as `monsters` and `heroes`, or world, `prop` or `decor`, and thing, as PNG with a see-through background | `wizard-elf.png`, `fantasy-prop-chest.png` |
 | `items` | Words in the item's name | `key.jpg` is used for "2 silver keys" |
 | `spells` | The spell | `fire-bolt.jpg` |
 | `ground` | World and part: `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` or `tree` | `fantasy-floor.jpg` |

@@ -3,7 +3,7 @@ import { html, useEffect, useState } from './vendor/preact-htm.js';
 import { api, Dialog, Pills, toast, uploadPicture } from './ui.js';
 import { dressMonsters, WORLDS } from './worlds.js';
 
-const KINDS = [['monsters', 'Monsters'], ['heroes', 'Heroes'], ['items', 'Items'], ['spells', 'Spells'], ['ground', 'Ground'], ['props', 'Things on the map'], ['decor', 'Decorations'], ['pieces', 'Pixel characters']], MOST = 60;
+const KINDS = [['monsters', 'Monsters'], ['heroes', 'Heroes'], ['items', 'Items'], ['spells', 'Spells'], ['ground', 'Ground'], ['props', 'Things on the map'], ['decor', 'Decorations'], ['pieces', 'Pixel art for the map']], MOST = 60;
 const words = (key) => { const t = key.replaceAll('-', ' '); return t[0].toUpperCase() + t.slice(1); };
 
 export function Pictures({ world, book, onChange, onClose }) {

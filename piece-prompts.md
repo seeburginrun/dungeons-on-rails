@@ -953,3 +953,88 @@ The sixteen, left to right, top row first:
 7. Sky Griffon: Carried heroes, in the old days.
 Leave the last 9 squares plain magenta.
 ```
+
+## Piece 31: things on the map
+
+<!-- fantasy-prop-chest fantasy-prop-chest-open fantasy-prop-barrel fantasy-prop-table fantasy-prop-campfire fantasy-prop-bookshelf fantasy-prop-bed fantasy-prop-statue fantasy-prop-cart fantasy-decor-light fantasy-decor-growth fantasy-decor-relic fantasy-decor-pots fantasy-decor-rug fantasy-decor-web fantasy-decor-flowers -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 4 x 4 grid of sixteen equal squares. Each square holds one small pixel-art object for the map of a family tabletop adventure game.
+
+Layout: four rows of four. Every square is exactly the same size. No lines between the squares, and no borders, frames, numbers, names or text anywhere.
+
+Each picture: only the one thing, whole, seen from the front and a little above, as in a 16-bit top-down adventure. It sits in the middle of its square and fills about four fifths of it, with clear space all round, so nothing touches the edge or a neighbour, unless its line says so. No floor and no shadow. The whole background is one completely flat, even, pure magenta, exactly #FF00FF. Nothing in the pictures is magenta or bright pink.
+
+Style, the same in all sixteen: chunky, low-resolution pixel art, as if each thing were drawn on a grid of 32 x 32 big square pixels. Dark one-pixel outline, two or three flat shades for each colour, warm, rich colours, no blur, no smooth gradients, no tiny detail. Clear at a glance. Suitable for an 8-year-old. Use completely original designs. Do not copy any object, sprite or artwork from any game, film or book.
+
+The sixteen, left to right, top row first:
+1. A closed wooden treasure chest with iron bands.
+2. The same treasure chest, open and empty, with a red cloth lining.
+3. A wooden barrel with iron hoops.
+4. A sturdy square wooden table with two stools pushed under it.
+5. A small campfire: burning logs in a ring of stones.
+6. A wooden bookshelf full of old books.
+7. A small wooden bed with a patchwork blanket.
+8. A grey stone statue of a brave knight on a round base.
+9. A small wooden hand cart with two wheels and sacks in it.
+10. An iron wall torch with a bright flame, seen from the front.
+11. A small cluster of brown and red toadstools.
+12. Two old bones and a cracked clay bowl.
+13. Three clay pots, one tipped over.
+14. A worn round rug with a simple woven pattern, lying flat, seen from directly above.
+15. A silvery cobweb that fills the top left corner, with a tiny friendly spider.
+16. A small patch of grass with yellow and blue wild flowers.
+```
+
+## Piece 32: things on the map
+
+<!-- epic-prop-chest epic-prop-chest-open epic-prop-barrel epic-prop-table epic-prop-campfire epic-prop-bookshelf epic-prop-bed epic-prop-statue epic-prop-cart epic-decor-light epic-decor-growth epic-decor-relic epic-decor-pots epic-decor-rug epic-decor-web epic-decor-flowers -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 4 x 4 grid of sixteen equal squares. Each square holds one small pixel-art object for the map of a family tabletop adventure game.
+
+Layout: four rows of four. Every square is exactly the same size. No lines between the squares, and no borders, frames, numbers, names or text anywhere.
+
+Each picture: only the one thing, whole, seen from the front and a little above, as in a 16-bit top-down adventure. It sits in the middle of its square and fills about four fifths of it, with clear space all round, so nothing touches the edge or a neighbour, unless its line says so. No floor and no shadow. The whole background is one completely flat, even, pure magenta, exactly #FF00FF. Nothing in the pictures is magenta or bright pink.
+
+Style, the same in all sixteen: chunky, low-resolution pixel art, as if each thing were drawn on a grid of 32 x 32 big square pixels. Dark one-pixel outline, two or three flat shades for each colour, warm, rich colours, no blur, no smooth gradients, no tiny detail. Clear at a glance. Suitable for an 8-year-old. Use completely original designs. Do not copy any object, sprite or artwork from any game, film or book.
+
+The sixteen, left to right, top row first:
+1. A closed dark wooden chest with carved knots and gold bands, dusted with snow.
+2. The same carved chest, open and empty.
+3. A dark wooden barrel with iron hoops, dusted with snow.
+4. A long dark wooden feast table with carved legs.
+5. A campfire in a ring of stones, with bright golden flames, on a little melted snow.
+6. A dark carved shelf full of scrolls and rune stones.
+7. A carved wooden bed covered in warm furs.
+8. A tall standing stone carved with simple swirls, with snow on top.
+9. A small wooden sledge loaded with firewood and furs.
+10. A bronze wall brazier with a golden flame, seen from the front.
+11. A small snowy bush with red berries.
+12. An old round shield with a crack, and a broken arrow.
+13. Three tall clay jars with blue patterns.
+14. A thick white fur rug, lying flat, seen from directly above.
+15. Icicles and frost that fill the top left corner.
+16. A small patch of snowdrops in snow.
+```
+
+## Piece 33: things on the map
+
+<!-- fantasy-decor-rocks fantasy-decor-critter epic-decor-rocks epic-decor-critter -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 4 x 4 grid of sixteen equal squares. Each square holds one small pixel-art object for the map of a family tabletop adventure game.
+
+Layout: four rows of four. Every square is exactly the same size. No lines between the squares, and no borders, frames, numbers, names or text anywhere.
+
+Each picture: only the one thing, whole, seen from the front and a little above, as in a 16-bit top-down adventure. It sits in the middle of its square and fills about four fifths of it, with clear space all round, so nothing touches the edge or a neighbour, unless its line says so. No floor and no shadow. The whole background is one completely flat, even, pure magenta, exactly #FF00FF. Nothing in the pictures is magenta or bright pink.
+
+Style, the same in all sixteen: chunky, low-resolution pixel art, as if each thing were drawn on a grid of 32 x 32 big square pixels. Dark one-pixel outline, two or three flat shades for each colour, warm, rich colours, no blur, no smooth gradients, no tiny detail. Clear at a glance. Suitable for an 8-year-old. Use completely original designs. Do not copy any object, sprite or artwork from any game, film or book.
+
+The sixteen, left to right, top row first:
+1. A few mossy grey stones.
+2. A small brown mouse, whole body, running to the right.
+3. A few stones with glowing blue runes.
+4. A small white fox, whole body, running to the right.
+Leave the last 12 squares plain magenta.
+```

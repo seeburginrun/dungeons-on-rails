@@ -2,6 +2,7 @@
 import { html, useLayoutEffect, useRef } from './vendor/preact-htm.js';
 import { still } from './motion.js';
 import { sprite } from './ground.js';
+import { art } from './ui.js';
 import { out } from './rules.js';
 import { chance, clutter, indoors } from './clutter.js';
 
@@ -16,6 +17,7 @@ export function drawClutter(g, map) {
     g.save();
     g.translate(x * CELL, y * CELL);
     if (flip) g.scale(-1, 1);
+    g.imageSmoothingEnabled = !art().pixels;
     g.drawImage(img, (-size * CELL) / 2, (-size * CELL) / 2, size * CELL, size * CELL);
     g.restore();
   }

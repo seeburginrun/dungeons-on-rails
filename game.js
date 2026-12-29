@@ -9,6 +9,7 @@ import { CONCEPTS } from './public/concepts.js';
 import { LESSONS } from './public/lessons.js';
 import { dress, dressMonsters, propNames, WORLDS, worldOf } from './public/worlds.js';
 import { FACES, seenAs, TONES } from './public/people.js';
+import { dayLine, JOBS, PACES } from './public/road.js';
 import { count, lastTime, list, sentence, sittings, WRITTEN } from './public/journal.js';
 
 export class Refused extends Error {}
@@ -320,6 +321,12 @@ const everyone = {
     s.journal = s.journal.filter((x) => x !== e);
   },
   /** Something a player does not want in the story. Only the Dungeon Master sees it, and nothing here says who asked. */
+  /** A hero's day on the road: the job they do, and what they notice. */
+  trek(s, a) {
+    const h = actingHero(s, a), r = s.road ?? refuse('You are not on the road any more.');
+    if ('job' in a) r.jobs[h.id] = oneOf(a.job, Object.keys(JOBS), 'job');
+    if ('saw' in a) r.saw[h.id] = str(a.saw, 140) || refuse('Write something first.');
+  },
   /** What a hero does when the story is over. It goes on every screen, and into the story they keep. */
   epilogue(s, a) {
     const h = actingHero(s, a), text = str(a.text, 200).replace(/^(and |then |after that,? )/i, '') || refuse('Write something first.'), tale = s.tales?.at(-1);
@@ -679,10 +686,27 @@ const dmOnly = {
     }
     delete s.found;
     delete s.recap;
+    delete s.road;
     for (const h of heroes) if (a.best?.[h.id]?.trim() && a.best[h.id].trim() !== h.best?.text) jot(s, 'moment', `${h.name}’s best moment: ${sentence(a.best[h.id].trim())}`);
     if (s.ending.next) jot(s, 'next', s.ending.next);
     for (const h of heroes) delete h.best;
     dmOnly.longRest(s, {}, { srd });
+  },
+  /** Travel days. start: how many. pace, sky: change today. next: the day is over. stop: forget the journey. */
+  road(s, a, ctx) {
+    if (s.encounter) refuse('Finish the fight first.');
+    if ('start' in a) { s.road = { day: 1, days: int(a.start, 1, 5, 'number of days'), pace: 'normal', sky: rollDie(6) - 1, jobs: {}, saw: {} }; return; }
+    const r = s.road ?? refuse('They are not on the road.');
+    if ('pace' in a) r.pace = oneOf(a.pace, Object.keys(PACES), 'speed');
+    if (a.sky) r.sky = (r.sky + rollDie(5)) % 6;
+    if (a.next) {
+      jot(s, 'road', dayLine(r, s.heroes, s.world));
+      s.requests = s.requests.filter((q) => !Object.values(JOBS).some(([label]) => label === q.label));
+      if (r.day === r.days) { delete s.road; return; }
+      Object.assign(r, { day: r.day + 1, sky: rollDie(6) - 1, saw: {} });
+      dmOnly.longRest(s, {}, ctx);
+    }
+    if (a.stop) delete s.road;
   },
   /** They played with paper and dice, and no screens. This is what DoR is for. */
   offRails(s) { for (const h of Object.values(s.heroes)) earn(h, 'rails'); did(s, 'rails'); },
@@ -786,6 +810,7 @@ const dmOnly = {
     if (adv?.format !== 'dor-adventure' || adv.v !== 1) refuse('That is not a DoR adventure file.');
     s.world = oneOf(adv.world && worldOf(adv.world), Object.keys(WORLDS), 'world');
     delete s.ending;
+    delete s.road;
     ctx = { ...ctx, srd: dress(ctx.srd, s.world), monsters: dressMonsters(ctx.book, s.world) };
     const made = list(adv.scenes, 20, 'scenes').map((scene) => {
       const rows = list(scene?.map, 60, 'map'), cols = rows[0]?.length;
@@ -856,6 +881,7 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map'), from = s.maps[s.activeMap];
     if (s.encounter) refuse('Finish the fight first.');
     if (from && from !== map && from.next === map.id) from.finished = true;
+    delete s.road;
     Object.assign(s, { tries: [], reply: null, victory: null });
     delete s.recap;
     dmOnly.showMap(s, { map: map.id });
@@ -1150,7 +1176,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

@@ -1002,6 +1002,25 @@ test('when the story is over each player writes a last page, and the story is ke
   assert.equal(t.s.tales[0].heroes[0].name, name);
 });
 
+test('days on the road: jobs, what they notice, a night of sleep, and a line in the journal', () => {
+  const { t, h } = fight(), name = t.s.heroes[h].name;
+  t.dm('endEncounter');
+  assert.throws(() => t.kid('road', { start: 2 }), Refused);
+  assert.throws(() => t.kid('trek', { hero: h, job: 'lead' }), Refused);
+  t.dm('road', { start: 2 });
+  t.kid('trek', { hero: h, job: 'lead' });
+  t.kid('trek', { hero: h, saw: 'a boot in a tree.' });
+  assert.throws(() => t.kid('trek', { hero: h, job: 'king' }), Refused);
+  t.kid('hp', { hero: h, delta: -3 });
+  t.dm('road', { next: true });
+  const v = viewFor(t.s, false);
+  assert.deepEqual([v.road.day, v.road.saw, v.road.jobs[h]], [2, {}, 'lead']);
+  assert.equal(t.s.heroes[h].hp, R.maxHp(t.s.heroes[h], srd));
+  assert.match(t.s.journal.at(-1).text, new RegExp(`^Day 1 on the road\\. .+\\. ${name} noticed: a boot in a tree$`));
+  t.dm('road', { next: true });
+  assert.equal(viewFor(t.s, false).road, null);
+});
+
 test('friends cheer once each turn, but not for themselves', () => {
   const { t, h, map, heroToken, goblin } = fight();
   t.dm('showMap', { map });

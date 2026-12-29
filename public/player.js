@@ -16,6 +16,7 @@ import { MapView } from './map.js';
 import { Ending, Moments } from './moments.js';
 import { JournalBlock, Recap } from './story.js';
 import { Shelf } from './tale.js';
+import { Trek } from './trek.js';
 import { HowToPlay } from './primer.js';
 import { Quiet } from './folk.js';
 import { Eye } from './eye.js';
@@ -98,7 +99,7 @@ function App({ srd: plain }) {
   const nameOf = (id) => game.heroes[map.tokens[id]?.heroId]?.name ?? map.tokens[id]?.name;
 
   const letters = forHero(game.letters, h.id), seen = map?.props?.[thing];
-  const allowed = R.tipsFor(game.tips, h.play), tips = ownTips && allowed;
+  const allowed = R.tipsFor(game.tips, h.play), walking = !!game.road && !game.encounter, tips = ownTips && allowed && !walking;
   const switchTips = (on) => { localStorage.setItem('dor.tips', on ? 'on' : 'off'); setTips(on); }, go = (k) => { setTab(k); scrollTo(0, 0); };
   const coach = tips && myTurn && html`<${TurnCoach} onTry=${() => setTrying(true)} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} />`;
   // On a wide screen their turn fills the page: who they are, how they are, and what they can do.
@@ -128,6 +129,7 @@ function App({ srd: plain }) {
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}><${Plate} name="Player" />${!wide && coach}
       ${calm && html`<section class="my-turn"><header><${Face} who=${h} size="face--turn" /><div><h1>${h.name}</h1><${Hp} hp=${h.hp} max=${R.maxHp(h, srd)} temp=${h.tempHp} /></div></header>${coach}<button type="button" class="btn btn--quiet" onClick=${() => { setWhole(true); setStep('ask'); }}>Show my whole page</button></section>`}
+      ${at === 'hero' && html`<${Trek} key=${game.road?.day} game=${game} hero=${h} />`}
       ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next"><h2>${todo.title}</h2><p>${todo.text}</p>${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll)} />`}${!e && tryBtn}${!wide && cheer}</section>`}${fresh_ && html`<${NewIdea} key=${fresh_[0]} idea=${fresh_} onDone=${learn} />`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play D&D now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} />${allowed && html`<${Learned} known=${known} />`}<${HeroBadges} h=${h} /><div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><${HowToPlay} quiet /><${Quiet} /><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><${Theme} /><${Motion} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} />`}
       ${at === 'magic' && html`<${Once} id="magic" on=${tips}><strong>Your spells live here.</strong> Press a name to read it, then Cast it. Cantrips are free. The others use up a slot, and sleeping brings slots back.</${Once}><${HeroMagic} h=${h} srd=${srd} startRoll=${startRoll} />`}
       ${at === 'bag' && html`<${Once} id="bag" on=${tips}><strong>Your gold and your things.</strong> What you find goes in here by itself. You can add a picture of your hero too.</${Once}><${HeroBag} h=${h} srd=${srd} /><${JournalBlock} game=${game} hero=${h} /><${Shelf} game=${game} /><${Letters} letters=${letters} />`}

@@ -33,8 +33,9 @@ const Paper = () => html`<header class="paper-title"><h1>When you do not know</h
   <section><h2>Is it true? Does it work?</h2><p>Ask a question with a yes or no answer, then roll. If the answer is probably yes, roll two dice and keep the higher. If it is probably no, keep the lower.</p>${rows(ANSWERS)}</section>
   ${Object.values(TABLES).map(([title, when, list]) => html`<section key=${title}><h2>${title}</h2><p>${when}</p>${rows(list)}</section>`)}`;
 
-export function Stuck({ teach, onClose }) {
-  const [what, setWhat] = useState('ask'), [odds, setOdds] = useState('half'), [got, setGot] = useState(null), [, about, list] = what === 'ask' ? ['', 'Think of a question with a yes or no answer. Is the door locked? Does the guard believe them?', ANSWERS] : TABLES[what], line = got && list[got.n - 1];
+/** start: the table to open on. */
+export function Stuck({ start = 'ask', teach, onClose }) {
+  const [what, setWhat] = useState(start), [odds, setOdds] = useState('half'), [got, setGot] = useState(null), [, about, list] = what === 'ask' ? ['', 'Think of a question with a yes or no answer. Is the door locked? Does the guard believe them?', ANSWERS] : TABLES[what], line = got && list[got.n - 1];
   const d6 = () => 1 + Math.floor(Math.random() * 6), roll = () => { const dice = [d6(), d6()]; setGot({ n: what === 'ask' ? counts(odds, dice) : dice[0], dice: what === 'ask' && odds !== 'half' ? dice : dice.slice(0, 1), at: Date.now() }); };
   const pick = (set) => (v) => { set(v); setGot(null); };
   return html`<${Dialog} title="I am stuck" onClose=${onClose}><div class="stack">

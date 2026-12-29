@@ -8,7 +8,7 @@ export const KINDS = {
 };
 export const WRITTEN = Object.keys(KINDS);
 /** What a recap keeps when there is too much to say, the best first. The next-time line and the goal always stay. */
-const FIRST = ['goal', 'friend', 'fight', 'place', 'moment', 'clue', 'treasure', 'idea', 'note', 'level'], MOST = 7;
+const FIRST = ['goal', 'friend', 'fight', 'place', 'moment', 'road', 'clue', 'treasure', 'idea', 'note', 'level'], MOST = 7;
 /** Three hours without anything new means the players went home. */
 const GAP = 3 * 60 * 60 * 1000;
 

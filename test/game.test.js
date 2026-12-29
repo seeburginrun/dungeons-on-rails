@@ -1021,12 +1021,6 @@ test('days on the road: jobs, what they notice, a night of sleep, and a line in 
   assert.equal(viewFor(t.s, false).road, null);
 });
 
-test('the table map can be turned half way round, and turned back', () => {
-  const map = { cols: 4, rows: 2, terrain: 'gfwDmitl', fog: '11110000', tokens: { a: { x: 0, y: 0, size: 1 }, b: { x: 1, y: 0, size: 2 } }, props: { c: { x: 3, y: 1 } }, exit: { x: 3, y: 0 }, sparks: [1] }, half = R.turned(map);
-  assert.deepEqual([half.terrain, half.fog, half.tokens.a.x, half.tokens.a.y, half.tokens.b.x, half.tokens.b.y, half.props.c.x, half.exit, half.sparks], ['ltimDwfg', '00001111', 3, 1, 1, 0, 0, { x: 0, y: 1 }, [6]]);
-  assert.deepEqual(R.turned(half), { ...map, turned: false });
-});
-
 test('slow ground costs two steps, and the way round it is taken when it is shorter', () => {
   const map = { cols: 5, rows: 3, terrain: 'fmmmf' + 'fffff' + '#####' }, at = (x, y) => y * 5 + x;
   assert.equal(R.walk(map, { x: 0, y: 0 })[at(4, 0)], 20, 'round the mud');

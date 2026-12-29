@@ -159,19 +159,24 @@ function seen(map, flag) {
  * guide: for a piece that has to walk, gives { from, reach, show }. Walls and shut doors stop it, and so does reach, in feet, when there is one. show marks the squares it can get to.
  * walker: the piece this screen may walk by pressing a square. A line shows the way, with a number for each step.
  * onPick: gets the piece that was pressed or null, and the square.
+ * flip: turned half way round, names and all, for somebody across the table.
  * exit: the gold flag, as { x, y, name }. It marks the goal, or the way to the place called name. An arrow at the edge points to it when it is out of view.
  * focus: the part to keep in view, as { x, y, w, h } in squares. The map follows it when it moves.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit, flip }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), arrow = useRef(), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map()), poke = useRef();
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
 
-  const place = () => { const v = view.current; world.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); point(); };
+  /** Where a finger is, as if the map had not been turned round. */
+  const spun = useRef(flip);
+  spun.current = flip;
+  const where = (e) => { const b = port.current.getBoundingClientRect(); return spun.current ? { x: b.left + b.right - e.clientX, y: b.top + b.bottom - e.clientY } : { x: e.clientX, y: e.clientY }; };
+  const place = () => { const v = view.current; const box = port.current.getBoundingClientRect(); world.current.style.transform = `${flip ? `translate(${box.width}px, ${box.height}px) rotate(180deg) ` : ''}translate(${v.x}px, ${v.y}px) scale(${v.s})`; world.current.style.setProperty('--unzoom', Math.max(1, 1 / v.s)); point(); };
   const point = () => {
     if (!arrow.current || !exit) return;
-    const v = view.current, box = port.current.getBoundingClientRect(), x = v.x + (exit.x + 0.5) * CELL * v.s, y = v.y + (exit.y + 0.5) * CELL * v.s, edge = 34, to = (n, max) => Math.max(edge, Math.min(max - edge, n)), ax = to(x, box.width), ay = to(y, box.height);
+    const v = view.current, box = port.current.getBoundingClientRect(), far = (n, size) => (flip ? size - n : n), x = far(v.x + (exit.x + 0.5) * CELL * v.s, box.width), y = far(v.y + (exit.y + 0.5) * CELL * v.s, box.height), edge = 34, to = (n, max) => Math.max(edge, Math.min(max - edge, n)), ax = to(x, box.width), ay = to(y, box.height);
     arrow.current.hidden = x > 0 && y > 0 && x < box.width && y < box.height;
     arrow.current.style.transform = `translate(${ax - 24}px, ${ay - 24}px)`;
     arrow.current.firstElementChild.style.transform = `rotate(${Math.atan2(y - ay, x - ax)}rad)`;
@@ -200,7 +205,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
 
   const latestFit = useRef(fit);
   latestFit.current = fit;
-  useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows]);
+  useLayoutEffect(() => { fit(); }, [map.id, map.cols, map.rows, flip]);
   useLayoutEffect(() => { if (!dm && !view.current.touched) fit(); }, [map.fog, map.fogOn]);
   useLayoutEffect(() => { point(); });
   // Follow the action. A view somebody zoomed keeps its size, and only slides along.
@@ -216,13 +221,13 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });
     ro.observe(el);
-    const wheel = (e) => { e.preventDefault(); const b = el.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - b.left, e.clientY - b.top); };
+    const wheel = (e) => { e.preventDefault(); const b = el.getBoundingClientRect(), p = where(e); zoom(Math.exp(-e.deltaY * 0.0015), p.x - b.left, p.y - b.top); };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => { ro.disconnect(); el.removeEventListener('wheel', wheel); };
   }, [map.id, map.cols, map.rows]);
   if (centre) centre.current = () => { const b = port.current.getBoundingClientRect(), v = view.current, c = (n, max) => Math.max(0, Math.min(max - 1, Math.floor(n / v.s / CELL))); return { x: c(b.width / 2 - v.x, map.cols), y: c(b.height / 2 - v.y, map.rows) }; };
 
-  const toMap = (e) => { const b = port.current.getBoundingClientRect(), v = view.current; return { x: (e.clientX - b.left - v.x) / v.s / CELL, y: (e.clientY - b.top - v.y) / v.s / CELL }; };
+  const toMap = (e) => { const b = port.current.getBoundingClientRect(), v = view.current, p = where(e); return { x: (p.x - b.left - v.x) / v.s / CELL, y: (p.y - b.top - v.y) / v.s / CELL }; };
   const brush = (e) => {
     const end = toMap(e), g = gesture.current, from = g.last ?? end, steps = Math.max(1, Math.ceil(Math.max(Math.abs(end.x - from.x), Math.abs(end.y - from.y)) * 2));
     g.last = end;
@@ -258,7 +263,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   const down = (e) => {
     if (e.target.closest('.map-tools') || e.button > 1) return;
     port.current.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.current.set(e.pointerId, where(e));
     if (pointers.current.size === 2) {
       wet.current.clear();
       redraw();
@@ -270,13 +275,14 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     // Grabbing a piece moves it, whichever tool is on.
     const el = e.target.closest('[data-token]'), token = el && (map.tokens[el.dataset.token] ?? map.props?.[el.dataset.token]);
     if (tool && !token && e.button === 0) { gesture.current = { kind: 'paint' }; brush(e); return; }
-    gesture.current = { kind: token && canMove(token) ? 'token' : 'pan', token, x: e.clientX, y: e.clientY, from: toMap(e), moved: false };
+    gesture.current = { kind: token && canMove(token) ? 'token' : 'pan', token, ...where(e), from: toMap(e), moved: false };
   };
   const move = (e) => {
     const g = gesture.current, last = pointers.current.get(e.pointerId);
     if (!g && walker && e.pointerType === 'mouse') { const p = toMap(e), x = Math.floor(p.x), y = Math.floor(p.y); setGoal((c) => (c?.x === x && c.y === y ? c : { x, y })); }
     if (!g || !last) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = where(e);
+    pointers.current.set(e.pointerId, p);
     if (g.kind === 'pinch') {
       if (pointers.current.size < 2) return;
       const now = spread(), b = port.current.getBoundingClientRect();
@@ -287,11 +293,11 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       return;
     }
     if (g.kind === 'paint') return brush(e);
-    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+    if (!g.moved && Math.hypot(p.x - g.x, p.y - g.y) < 6) return;
     g.moved = true;
     if (g.kind === 'pan') {
-      view.current.x += e.clientX - last.x;
-      view.current.y += e.clientY - last.y;
+      view.current.x += p.x - last.x;
+      view.current.y += p.y - last.y;
       view.current.touched = true;
       place();
     } else {
@@ -338,7 +344,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!d || !canMove(t)) return;
     e.preventDefault();
-    const x = t.x + d[0], y = t.y + d[1];
+    const way = flip ? -1 : 1, x = t.x + way * d[0], y = t.y + way * d[1];
     if (x >= 0 && y >= 0 && x < map.cols && y < map.rows) onMove(t, x, y);
   };
 
@@ -350,7 +356,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => gesture.current || setGoal(null)}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       <${Cloth} w=${map.cols * CELL} h=${map.rows * CELL} id=${map.id} />
-      ${map.image && html`<img class=${`map-img ${map.turned ? 'is-turned' : ''}`} src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
+      ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Life} key=${`life ${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} poke=${poke} />
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />

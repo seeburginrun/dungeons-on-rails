@@ -356,11 +356,6 @@ export function doorUpright(at, cols, rows, i) {
   const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#DO'.includes(c) ? 1 : -1; };
   return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
 }
-/** The same map seen from the other side of the table: turned half way round. Turning it twice gives it back. */
-export function turned(map) {
-  const back = (s) => [...s].reverse().join(''), spot = (p, size = 1) => ({ ...p, x: map.cols - size - p.x, y: map.rows - size - p.y }), all = (list, size) => Object.fromEntries(Object.entries(list ?? {}).map(([k, p]) => [k, spot(p, size && p.size)]));
-  return { ...map, turned: !map.turned, terrain: back(map.terrain), ...(map.fog && { fog: back(map.fog) }), tokens: all(map.tokens, true), props: all(map.props), ...(map.exit && { exit: spot(map.exit) }), ...(map.sparks && { sparks: map.sparks.map((i) => map.terrain.length - 1 - i) }) };
-}
 /** What it costs to step onto a square, in feet. easy: slow ground that does not slow them. */
 const stepCost = (map, i, easy = '') => (SLOW.includes(map.terrain[i]) && !easy.includes(map.terrain[i]) ? 10 : 5);
 /** Feet to walk from one square to every other, round walls and shut doors. Slow ground costs double. Infinity where there is no way. Nobody cuts the corner of a wall. */

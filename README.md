@@ -270,7 +270,7 @@ In a fight, the turn order runs along the top of the map. Press a name to see th
 
 ## A map for the whole table
 
-To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move. **Turn the map round** spins the map half way, for a tablet or a screen that faces the other side of the table. Names stay the right way up for whoever reads the screen. Each device remembers its own choice.
+To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move. **Turn the map round** spins the map half way, for a tablet or a screen that faces the other side of the table. The names turn too, so the people sitting there can read them. Each device remembers its own choice.
 
 The pieces act out what happens: they walk, lunge, throw, cast, dodge, fall over and cheer, with the damage in large numbers. This works even on a device set to show less motion. To turn it off, press **Stop the moving**. **Full screen** hides the browser's bars. An iPhone does not have it.
 

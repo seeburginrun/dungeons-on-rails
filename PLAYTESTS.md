@@ -1,0 +1,59 @@
+# Playtests
+
+## 29 December 2026: twelve new tables
+
+**These were not real people.** Claude invented 12 Dungeon Masters and 60 players, all new to D&D. A script played them in the real app, with six screens open for each game. Each one pressed only what was on their own screen, in their own style. The feedback below is Claude's reading of what happened to them. It shows where the app gets in the way. It cannot show whether anybody had fun.
+
+Time is counted in **looks**: one look is every person checking their screen once. The longest games ran for about 935 looks, and then we stopped them.
+
+| | Dungeon Master | Players | Story | What happened |
+| --- | --- | --- | --- | --- |
+| 1 | Priya, careful, reads every word | Leo, Maya, Sam, Jo, Theo | Barrel Inn | Stuck for 35 rounds: the last monster was behind a shut door |
+| 2 | Gareth, loud, says yes to all of it | Isla, Finn, Noor, Bea, Colin | Moon Bell, then Barrel Inn | Finished one story, then stuck at the same door. Noor lay down for almost half the evening |
+| 3 | Ruth, strict and fair | Alfie, Grace, Omar, Tilly, Dev | Dragon Egg | Finished, after losing two fights |
+| 4 | Marcus, nervous and slow | Ellie, Kai, Rosa, Ben, Wren | Sleepy Lighthouse | Read the opening story after 675 of 929 looks. Never left the first map |
+| 5 | Denise, busy, skips what she can | Archie, Lily, Zane, Hana, Pete | Clockwork Carnival | Finished, the quickest table |
+| 6 | Tom, wants battles | Mila, Jack, Sunny, Ade, Robin | Last Ember | Finished, after losing one fight |
+| 7 | Olu, gentle, hates fighting | Poppy, Max, Ines, Gran, Yusuf | Barrel Inn | Stuck for 32 rounds at the same door |
+| 8 | Steph, sure she knows it already | Nate, Cara, Lou, Vik, Edie | Moon Bell | Lost one fight, then stuck for 23 rounds outside the last room |
+| 9 | Hugo, 14, fast and impatient | Bo, Fia, Gus, Nell, Ivy, all 8+ | Dragon Egg | Lost six fights. Never beat the last one |
+| 10 | Anneka, likes a list | Joel, Sofia, Mo, Kit, Dot | Sleepy Lighthouse | Finished, the smoothest table |
+| 11 | Frank, presses only the gold button, on a tablet | Amy, Raj, Meg, Toby, Una | Clockwork Carnival | Finished, slowly, after losing one fight |
+| 12 | Carmen, drama teacher | Luca, Freya, Imani, Will, Skye | Last Ember | Finished |
+
+Seven of the 12 tables finished a story.
+
+### What worked
+
+- All 60 players made a hero, with 7 presses in the middle case. Building one step by step took 21.
+- Nothing crashed in 12 games.
+- Frank ran a whole story with the gold button and nothing else.
+- Olu's and Marcus's players made friends with monsters, and the app counted it.
+- A yes-to-everything Dungeon Master and a strict one both got through a story.
+
+### What each kind of person ran into
+
+- **Careful Dungeon Masters** (Priya, Marcus) did what the screen said, and it let them down. The gold button said "Next turn" for 30 rounds while nobody could reach anybody. For Marcus it kept bringing up the next idea before the story.
+- **Fast Dungeon Masters** (Denise, Hugo, Tom) ended turns for players who were still choosing. Hugo could start a new fight with every hero still at 0 HP.
+- **Players who fight** (Alfie, Vik, Gus) spent long stretches down, with one roll to make each round.
+- **Players who talk** (Maya, Rosa, Luca) got the best out of "I want to try". Luca once waited 44 looks for an answer.
+- **Shy and slow players** (Noor, Nell) lost turns to impatient Dungeon Masters. Noor spent 444 of 925 looks at 0 HP.
+- **Players at four tables** pressed "Search the table. Press it on the map". It asked the Dungeon Master for a roll, and the table stayed shut.
+- **Readers** (Theo, Omar) met long pages: Theo's hero page was over seven phone screens tall.
+
+### The numbers behind the roadmap
+
+- In the four stuck games, 156 of 225 monster turns ended with "cannot reach anyone".
+- Marcus's players sent 80 ideas. The middle wait for an answer was 11 looks, and the longest was 31.
+- Five of the 12 tables lost a fight with every hero down, 11 times in all.
+- In a fight with five players, 20 looks passed between one turn and the next.
+- 980 turns brought 1,866 "is cheering for you!" messages.
+- The Dungeon Master's page grew from about 130 words to between 1,130 and 1,680 by the end.
+- 36 times a player was offered Rage while already raging.
+
+### What this cannot tell us
+
+- Whether it is fun, and whether the jokes work.
+- How long an evening takes. People talk, laugh and get snacks.
+- Whether children understand the words.
+- Some numbers are the script's fault: it cheers more than people do, picks at random when it is lost, and never says "hang on" across the table.

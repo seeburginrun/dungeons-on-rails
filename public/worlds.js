@@ -59,7 +59,7 @@ export function toAdventure(maps, { name, about, levels, world }) {
     return {
       name: m.name, mood, start: m.start ?? { x: 1, y: 1 }, fog: m.fogOn, ...(m.dark && { dark: true }), map: Array.from({ length: m.rows }, (_, y) => m.terrain.slice(y * m.cols, (y + 1) * m.cols)), goal, read, out, ...(teaser && { teaser }), ...(m.exit && { exit: m.exit }), notes, rolls, ideas, letters,
       props: Object.values(m.props ?? {}).map((p) => ({ kind: p.kind, x: p.x, y: p.y, ...p.full, ...(p.hidden && { hidden: true }) })),
-      monsters: [...Object.values(m.tokens), ...(m.spare ?? [])].filter((t) => !t.heroId && !t.person).map((t) => ({ ...(t.monster && { monster: t.monster }), name: t.base ?? t.name, ac: t.ac, hp: t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
+      monsters: [...Object.values(m.tokens), ...(m.spare ?? [])].filter((t) => !t.heroId && !t.person).map((t) => ({ ...(t.monster && { monster: t.monster }), name: t.base ?? t.name, ac: t.ac, hp: t.was?.maxHp ?? t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
     };
   }) };
 }

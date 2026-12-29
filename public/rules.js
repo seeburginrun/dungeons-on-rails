@@ -300,6 +300,22 @@ export function tooMany(levels, foes, list) {
   while (stay.length > 1 && (stay.length > most || stay.reduce((n, t) => n + xp(t), 0) > budget)) out.push(stay.shift());
   return out;
 }
+/** How strong a monster that is far too much for this party should be, as a share. 1 when it is fine as it is. One that was made weaker already stays that way. */
+export function softBy(levels, foes, list) {
+  const aside = tooMany(levels, foes, list), stay = foes.filter((t) => !aside.includes(t)), xp = stay.reduce((n, t) => n + (XP[list?.[t.monster]?.cr] ?? 0), 0), budget = levels.reduce((n, l) => n + BUDGET[l - 1][1], 0);
+  return !levels.length || xp <= budget || stay.some((t) => t.was) ? 1 : Math.max(0.4, budget / xp);
+}
+/** Damage dice for a weaker monster: half of every kind of dice, and always one of the first. 2d6+2+1d6 becomes 1d6+2. */
+export const softDice = (dice) => dice.split('+').flatMap((part, i) => { const [, n, d] = /^(\d+)d(\d+)$/.exec(part) ?? []; if (!d) return [part]; const half = Math.floor(n / 2) || (i ? 0 : 1); return half ? [`${half}d${d}`] : []; }).join('+');
+/** The shut doors on the way from these heroes to the nearest enemy in the open, the heroes' end first. Empty when somebody can already get to somebody, or when opening doors would not help. */
+export function doorsBetween(map, heroes) {
+  const foes = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && !out(t)), at = (c) => c.y * map.cols + c.x;
+  if (!foes.length || heroes.some((h) => { const far = walk(map, h); return foes.some((t) => far[at(t)] < Infinity); })) return [];
+  const open = { ...map, terrain: map.terrain.replaceAll('D', 'O') }, ways = heroes.flatMap((h) => { const far = walk(open, h); return foes.map((t) => ({ h, t, far: far[at(t)] })); }), best = ways.reduce((a, b) => (b.far < (a?.far ?? Infinity) ? b : a), null);
+  return best ? wayTo(open, best.h, best.t).reverse().map(at).filter((i) => map.terrain[i] === 'D') : [];
+}
+/** What the Dungeon Master said to this hero's idea, or null. Several ideas can be answered at once. */
+export const replyTo = (game, hero) => { const r = game?.reply; return !r ? null : r.hero === hero ? r : (r.also ?? []).filter((x) => x.hero === hero).map((x) => ({ ...x, how: r.how }))[0] ?? null; };
 /** Whether a hero who is down has finished rolling death saves: safe, or lost. */
 export const deathDone = (h) => h.hp <= 0 && (h.death?.good >= 3 || h.death?.bad >= 3);
 export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 5;

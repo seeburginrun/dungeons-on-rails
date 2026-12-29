@@ -223,7 +223,7 @@ function SumDice({ dice, crit, busy, onRoll }) {
 
 /** Heal someone: pick who and which slot, then roll. The HP and the slot are taken care of. */
 function HealFlow({ flow, onClose }) {
-  const { heal, hero } = flow, [who, setWho] = useState([hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false), [much, setMuch] = useState(1);
+  const { heal, hero } = flow, [who, setWho] = useState([flow.who ?? hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false), [much, setMuch] = useState(1);
   const go = async (total) => { setBusy(true); const out = await act('heal', { hero: hero.id, heal: heal.id, heroIds: who, slot, total }); setBusy(false); if (out) setRoll(out.roll); };
   const pick = (id) => setWho(heal.many === 1 ? [id] : who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
   return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<${Rolled} key=${roll.id} roll=${roll} box="result--success" after=${html`<div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`}><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></${Rolled}>`
@@ -260,6 +260,9 @@ function RollSteps({ flow, onClose }) {
   const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
   // One line for each odd word, where it first matters. Adults asked for nothing extra.
   const explain = R.PLAY[hero?.play]?.help, why = { advantage: 'Something is helping you, so you roll two dice and the higher one counts.', disadvantage: 'Something is in your way, so you roll two dice and the lower one counts.' }[adv];
+  // The Dungeon Master took the question back, or rolled for them: there is nothing left to answer here.
+  const open = flow.request && game.requests.find((q) => q.id === flow.request.id), gone = !!flow.request && !roll && !busy && (!open || !!open.results[hero.id]);
+  useEffect(() => { if (gone) { toast(open ? 'That roll was made for you.' : 'You do not need to roll any more.'); onClose(); } }, [gone]);
   let body;
   if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;

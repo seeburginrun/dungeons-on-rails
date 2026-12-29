@@ -26,11 +26,11 @@ const SKILLS = [
   ['medicine', 'hurt', 'Check that everyone is well'], ['stealth', 'dark', 'Sneak ahead'], ['investigation', null, 'Look for clues'], ['survival', null, 'Look for tracks'], ['arcana', null, 'Check for magic'], ['history', null, 'Try to remember a story about this place'], ['perception', null, 'Stop and listen'],
 ];
 const PLACES = { who: (n) => `Walk up to ${n} and talk`, thing: (n) => `Look at ${n}`, door: () => 'Open the shut door', dark: () => 'See what is further on', flag: () => 'Go to the gold flag' };
-const HERE = { who: (n) => `Talk to ${n}`, thing: (n) => `Search ${n}. Press it on the map`, door: () => 'Ask to open the door', dark: () => 'Look around the corner', flag: () => 'Look around the gold flag' };
+const HERE = { who: (n) => `Talk to ${n}`, thing: (n) => `Search ${n}`, door: () => 'Ask to open the door', dark: () => 'Look around the corner', flag: () => 'Look around the gold flag' };
 
 /** Every skill idea that fits right now, this hero's own skills first. For the box where players write their own. */
 export const tries = (h, foe) => SKILLS.filter(([, when]) => (when === 'met' ? !!foe : when !== 'hurt')).sort((a, b) => h.skills.includes(b[0]) - h.skills.includes(a[0])).slice(0, 5).map(([key, , says]) => ({ text: says.replace('NAME', () => foe?.name), key: `skill:${key}` }));
-/** Up to three ideas for this hero, for the map as this screen knows it. act, roll and what are how a player's screen does it. Without them it is something to say out loud. */
+/** Up to three ideas for this hero, for the map as this screen knows it. act, roll, what and thing are how a player's screen does it. Without them it is something to say out loud. */
 export function options(game, map, me, srd) {
   const h = game.heroes[me?.heroId];
   if (!h || h.hp <= 0) return [];
@@ -43,7 +43,7 @@ export function options(game, map, me, srd) {
       const kind = p.went.split(':')[0], there = p.d === 0 || p.at === 0;
       if (kinds.has(kind) || out.length === 2) continue;
       kinds.add(kind);
-      out.push({ text: (there ? HERE : PLACES)[kind](p.name), ...(!there ? move({ x: p.spot % map.cols, y: Math.floor(p.spot / map.cols) }) : kind === 'door' ? { act: ['knock', { hero, cell: Number(p.went.slice(5)) }] } : {}) });
+      out.push({ text: (there ? HERE : PLACES)[kind](p.name), ...(!there ? move({ x: p.spot % map.cols, y: Math.floor(p.spot / map.cols) }) : kind === 'door' ? { act: ['knock', { hero, cell: Number(p.went.slice(5)) }] } : kind === 'thing' ? { thing: p.went.slice(6) } : {}) });
     }
     const foe = Object.values(known.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)).sort((a, b) => gap(me, a) - gap(me, b))[0], now = { met: !!foe, dark: kinds.has('dark') || kinds.has('door'), hurt: pieces(map).some((t) => game.heroes[t.heroId]?.hp <= R.maxHp(game.heroes[t.heroId], srd) / 2) };
     const [key, , says] = SKILLS.find(([k, when]) => (when === null || now[when]) && (h.skills.includes(k) || k === 'perception'));
@@ -52,21 +52,37 @@ export function options(game, map, me, srd) {
   if (e.turn !== me.id || e.won || (game.maps && R.fightWon(game))) return [];
   const out = [], reach = R.reachNow(h, srd, e), left = R.turnLeft(e, map, me, reach, R.heroHits(h, srd)), foes = Object.values(known.tokens).filter((t) => !t.heroId && t.hp > 0 && seen(map, t)).sort((a, b) => gap(me, a) - gap(me, b));
   const able = (a, c, t) => gap(c, t) <= a.range && (a.range <= 5 || R.sees(map, c, t)), spots = left.steps ? standing(map, me, reach, e.from) : [];
+  const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(e.did && x.action)), kind = heals.find((x) => !x.self);
+  // A friend who is down comes before anything else.
+  const asleep = kind && pieces(map).filter((t) => t.id !== me.id && game.heroes[t.heroId]?.hp <= 0).sort((a, b) => gap(me, a) - gap(me, b))[0];
+  if (asleep) {
+    const { id, name } = game.heroes[asleep.heroId], near = (c) => (/word/.test(kind.id) ? gap(c, asleep) <= 60 && R.sees(map, c, asleep) : gap(c, asleep) <= 5), c = !near(me) && spots.find(near);
+    if (near(me)) out.push({ text: `Wake ${name} up with ${kind.name}`, roll: { heal: kind, who: id } });
+    else if (c) out.push({ text: `Go to ${name}, to wake them up`, ...move(c) });
+  }
+  const first = out.length;
   if (left.hits) {
     const mine = blows(h, srd), now = foes.flatMap((t) => mine.filter((a) => able(a, me, t)).slice(0, 1).map((a) => ({ text: `Use ${a.name} on ${t.name}`, roll: { attack: R.ranked(h, srd).find((x) => x.id === a.id), aim: t.id } })))[0];
     if (now) out.push(now);
-    else for (const t of foes) for (const a of mine) { const c = !out.length && spots.find((x) => able(a, x, t)); if (c) out.push({ text: `Walk towards ${t.name}, then use ${a.name}`, ...move(c) }); }
+    else for (const t of foes) for (const a of mine) { const c = out.length === first && spots.find((x) => able(a, x, t)); if (c) out.push({ text: `Walk towards ${t.name}, then use ${a.name}`, ...move(c) }); }
   }
-  if (!out.length && foes.length && spots.length) { const way = R.walk(map, foes[0]), far = (c) => way[c.y * map.cols + c.x], best = spots.reduce((a, b) => (far(b) < far(a) ? b : a)); if (far(best) < far(me)) out.push({ text: `Get closer to ${foes[0].name}`, ...move(best) }); }
+  // A shut door between them and everybody else.
+  const walked = R.walk(map, me), cell = (c) => c.y * map.cols + c.x, spot = (i) => ({ x: i % map.cols, y: Math.floor(i / map.cols) });
+  if (out.length === first && !foes.some((t) => walked[cell(t)] < Infinity)) {
+    const doors = [...map.terrain].flatMap((g, i) => (g === 'D' && (!map.fogOn || map.fog[i] === '1') ? [spot(i)] : [])), here = doors.find((d) => R.inReach(map, me, d)), to = !here && spots.find((c) => doors.some((d) => R.inReach(map, c, d)));
+    if (here) out.push({ text: 'Open the door', act: ['knock', { hero, cell: cell(here) }] });
+    else if (to) out.push({ text: 'Walk to the shut door', ...move(to) });
+  }
+  if (out.length === first && foes.length && spots.length) { const way = R.walk(map, foes[0]), far = (c) => way[c.y * map.cols + c.x], best = spots.reduce((a, b) => (far(b) < far(a) ? b : a)); if (far(best) < far(me)) out.push({ text: `Get closer to ${foes[0].name}`, ...move(best) }); }
   if (!foes.length && spots.length > 1) {
     // Towards the nearest square that touches the fog.
-    const { cols } = map, walked = R.walk(map, me), dark = (i) => map.fogOn && map.fog[i] === '1' && [-1, 1, -cols, cols].some((d) => map.fog[i + d] === '0'), to = walked.reduce((n, d, i) => (d < (walked[n] ?? Infinity) && dark(i) ? i : n), -1);
+    const { cols } = map, walked = R.walk(map, me), dark = (i) => map.fogOn && map.fog[i] === '1' && [-1, 1, -cols, cols].some((d) => map.fog[i + d] === '0' && (Math.abs(d) > 1 || Math.floor((i + d) / cols) === Math.floor(i / cols))), to = walked.reduce((n, d, i) => (d < (walked[n] ?? Infinity) && dark(i) ? i : n), -1);
     const way = to >= 0 && R.walk(map, { x: to % cols, y: Math.floor(to / cols) }), best = way && spots.reduce((a, b) => (way[b.y * cols + b.x] < way[a.y * cols + a.x] ? b : a));
     if (best && (best.x !== me.x || best.y !== me.y)) out.push({ text: 'Walk on, and find out where they are', ...move(best) });
   }
-  const hurt = (x) => x.hp <= R.maxHp(x, srd) / 2, friends = pieces(map).filter((t) => t.id !== me.id).map((t) => game.heroes[t.heroId]).filter(Boolean), heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(e.did && x.action));
-  const friend = friends.filter(hurt).sort((a, b) => a.hp - b.hp)[0], kind = friend && heals.find((x) => !x.self), own = hurt(h) && heals[0];
-  if (kind) out.push({ text: `Heal ${friend.name} with ${kind.name}`, roll: { heal: kind } });
+  const hurt = (x) => x.hp <= R.maxHp(x, srd) / 2, friends = pieces(map).filter((t) => t.id !== me.id).map((t) => game.heroes[t.heroId]).filter(Boolean);
+  const friend = !asleep && kind && friends.filter((x) => x.hp > 0 && hurt(x)).sort((a, b) => a.hp - b.hp)[0], own = hurt(h) && heals[0];
+  if (friend) out.push({ text: `Heal ${friend.name} with ${kind.name}`, roll: { heal: kind, who: friend.id } });
   else if (own) out.push({ text: `Get HP back with ${own.name}`, roll: { heal: own } });
   if (!e.did) out.push(hurt(h) || !friends.some((x) => x.hp > 0) ? { text: 'Dodge, so that you are harder to hit', what: 'dodge' } : { text: `Help ${friends.find((x) => x.hp > 0).name} with what they do next`, what: 'help' });
   if (!left.hits) out.push({ text: 'Finish your turn', act: ['endTurn', { hero }] });

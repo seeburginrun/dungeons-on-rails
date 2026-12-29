@@ -92,6 +92,19 @@ function jot(s, kind, text, more) {
   if (j.length > 300) j.splice(Math.max(0, j.findIndex((e) => !WRITTEN.includes(e.kind))), 1);
 }
 /** The places they reach and the goals they finish, once the players know about them. */
+/** Remembers the round in which each hero in this fight fell, for as long as they are down. */
+function fallen(s) {
+  const e = s.encounter;
+  if (!e) return;
+  const was = e.down ?? {};
+  e.down = Object.fromEntries(e.order.flatMap((o) => { const k = s.maps[e.mapId].tokens[o.tokenId]?.heroId; return s.heroes[k]?.hp <= 0 ? [[k, was[k] ?? { round: e.round }]] : []; }));
+}
+/** Makes a monster weaker: fewer HP, and half its damage dice. What it was is kept, so it can come back. */
+function soften(t, share) {
+  t.was ??= { maxHp: t.maxHp, attacks: t.attacks };
+  t.hp = t.maxHp = Math.max(1, Math.ceil(t.hp * share));
+  t.attacks = t.was.attacks.map((a) => ({ ...a, dice: R.softDice(a.dice) }));
+}
 function follow(s) {
   const map = s.maps[s.activeMap], story = map?.scene && heroSpots(map).length && R.storyFor(s, map), last = (s.journal ?? []).findLast((e) => e.kind === 'place');
   if (!story || !R.progress(s, map).told) return;
@@ -428,11 +441,14 @@ const everyone = {
   attack(s, a, ctx) {
     const { srd, dm } = ctx, adv = oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll');
     let who, atk, secret = false;
+    if (s.encounter) s.encounter.blow = s.encounter.round;
     if (a.token) {
       if (!dm) refuse('Only the Dungeon Master can attack with monsters.');
       const { map, token } = findToken(s, a.token);
       who = { name: token.name, tokenId: token.id, ...look(token) };
       atk = token.attacks?.[a.attack];
+      // Whoever attacks gives away where they are. Without this, the players cannot hit back at an archer in the fog.
+      if (atk && map.fogOn && !token.hidden && s.encounter?.mapId === map.id) map.fog = [...map.fog].map((f, i) => { const x = i % map.cols, y = Math.floor(i / map.cols); return x >= token.x - 1 && x <= token.x + token.size && y >= token.y - 1 && y <= token.y + token.size ? '1' : f; }).join('');
       secret = !visible(map, token);
       if (atk && s.encounter?.turn === token.id) Object.assign(s.encounter, { did: 'attack', hits: (s.encounter.hits ?? 0) + 1 });
     } else {
@@ -546,6 +562,15 @@ const everyone = {
     if (!(e.cheers ??= []).includes(h.id)) e.cheers.push(h.id);
     earn(h, 'cheer');
   },
+  /** A hero who is down can shout to one friend, once each time they fall. The friend gets a star. */
+  shout(s, a) {
+    const h = actingHero(s, a), to = own(s.heroes, a.to, 'hero'), fell = s.encounter?.down?.[h.id] ?? refuse('This is for a hero who is down in a fight.');
+    if (fell.shout) refuse('They heard you already.');
+    if (to.hp <= 0) refuse(`${to.name} is down too.`);
+    if (to.star) refuse(`${to.name} has a star already.`);
+    fell.shout = to.id;
+    dmOnly.giveStar(s, { hero: to.id });
+  },
   /** What a hero does with their turn, when it is not an attack. */
   turnAction(s, a) {
     const h = actingHero(s, a);
@@ -634,7 +659,7 @@ const everyone = {
     if (h.hp <= 0) refuse('You are down. A friend has to help you.');
     if (a.key) keyLabel(a.key, srd);
     s.tries = [...(s.tries ?? []).filter((t) => t.hero !== h.id), { id: id(), hero: h.id, text, key: a.key ?? null }];
-    if (s.reply?.hero === h.id) s.reply = null;
+    if (R.replyTo(s, h.id)) s.reply = null;
   },
   /** Heroic Inspiration: roll the last d20 again, and keep the new one. */
   useStar(s, a) {
@@ -670,6 +695,14 @@ const dmOnly = {
     s.reply = { id: t.id, hero: t.hero, text: t.text, how };
     earn(s.heroes[t.hero], 'idea');
     if (how !== 'no') { jot(s, 'idea', `${s.heroes[t.hero].name} had an idea: ${sentence(t.text)}`); did(s, 'yes'); deed(s, t.hero, 14, `Had an idea: ${t.text}`); if (a.friend) befriend(s, a.friend, t.hero); }
+  },
+  /** One answer for every idea that is waiting: yes to all of them, or a roll for each. */
+  answerAll(s, a, ctx) {
+    if (!s.tries?.length) refuse('Nobody is waiting for an answer.');
+    if (a.rolls) { for (const q of Array.isArray(a.rolls) ? a.rolls.slice(0, 20) : refuse('Those rolls do not look right.')) dmOnly.askRoll(s, q, ctx); return; }
+    const all = s.tries.map(({ id, hero, text }) => ({ id, hero, text }));
+    for (const t of all) dmOnly.answerTry(s, { id: t.id, how: 'yes' });
+    s.reply.also = all.slice(0, -1);
   },
   giveStar(s, a) { const h = actingHero(s, a); h.star = a.on !== false; if (h.star) { earn(h, 'star'); did(s, 'star'); } },
   befriend(s, a) {
@@ -999,10 +1032,12 @@ const dmOnly = {
     if (a.back) {
       for (const t of map.spare ?? []) map.tokens[t.id] = { ...t, ...freeCell(map, t.x, t.y, t.size) };
       map.spare = [];
+      for (const t of Object.values(map.tokens)) if (t.was) { Object.assign(t, t.was, t.hp > 0 && { hp: t.was.maxHp }); delete t.was; }
       return;
     }
-    const extra = R.tooMany(R.partyOn(s, map).map((h) => h.level), R.wave(map), monsters);
-    if (!extra.length) refuse('This fight already fits your heroes.');
+    const levels = R.partyOn(s, map).map((h) => h.level), extra = R.tooMany(levels, R.wave(map), monsters), soft = R.softBy(levels, R.wave(map), monsters);
+    if (!extra.length && soft === 1) refuse('This fight already fits your heroes.');
+    if (soft < 1) for (const t of R.wave(map)) if (!extra.includes(t)) soften(t, soft);
     map.spare = [...(map.spare ?? []), ...extra];
     for (const t of extra) delete map.tokens[t.id];
   },
@@ -1105,6 +1140,8 @@ const dmOnly = {
     const map = own(s.maps, a.map, 'map'), foes = R.wave(map), tokens = [...heroSpots(map), ...foes];
     for (const t of foes) t.hidden = false;
     if (!tokens.length) refuse('Put some pieces on the map first.');
+    // Nobody can fight through a shut door, so whoever starts it opens the way.
+    for (const cell of R.doorsBetween(map, heroSpots(map).filter((t) => s.heroes[t.heroId].hp > 0))) dmOnly.door(s, { map: map.id, cell });
     s.requests = s.requests.filter((r) => r.key !== 'initiative');
     s.resting = false;
     s.reply = null;
@@ -1113,6 +1150,22 @@ const dmOnly = {
     s.encounter = { mapId: map.id, order: [], turn: null, round: 1 };
     s.activeMap = map.id;
     addTurns(s, tokens, srd);
+  },
+  /** Every hero is down. again: they wake up rested where the map begins, and the monsters are weaker. rescue, prison: they wake up rested, the monsters are gone, and the story goes on. */
+  lostFight(s, a, ctx) {
+    const how = oneOf(a.how, ['again', 'rescue', 'prison'], 'way on'), map = s.maps[s.encounter?.mapId ?? s.activeMap] ?? refuse('There is no map.'), party = heroSpots(map), foes = Object.values(map.tokens).filter((t) => !t.heroId && !R.out(t));
+    if (!party.length || party.some((t) => s.heroes[t.heroId].hp > 0)) refuse('Somebody is still up.');
+    if (s.encounter) dmOnly.endEncounter(s);
+    dmOnly.longRest(s, {}, ctx);
+    map.lost = (map.lost ?? 0) + 1;
+    if (how === 'again') {
+      for (const t of foes) soften(t, 0.5);
+      if (map.start) for (const t of party) Object.assign(t, freeCell(map, map.start.x, map.start.y, 1));
+    } else {
+      map.spare = [...(map.spare ?? []), ...foes];
+      for (const t of foes) delete map.tokens[t.id];
+    }
+    jot(s, 'fight', { again: 'They lost a fight, and got up to try again.', rescue: 'They lost a fight, and a friend rescued them.', prison: 'They lost a fight, woke up as prisoners, and got away.' }[how]);
   },
   joinEncounter(s, a, { srd }) {
     if (!s.encounter) refuse('There is no fight right now.');
@@ -1228,6 +1281,7 @@ export function act(state, action, ctx) {
   eyes(next, ctx.srd);
   for (const m of Object.values(next.maps)) if (m.dark && (m.id === next.activeMap || m.id === action.map || !m.glow)) m.glow = R.glow(m, heroSpots(m));
   follow(next);
+  fallen(next);
   // Nobody rolls a death save once they are awake again.
   next.requests = next.requests.filter((q) => q.key !== 'death' || q.heroIds.some((h) => next.heroes[h]?.hp <= 0 && !R.deathDone(next.heroes[h])));
   return { state: next, result };
@@ -1253,6 +1307,6 @@ export function viewFor(s, dm) {
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, friend, words, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),
       // A hero who misses may know by how much.
       ...(r.kind === 'attack' && r.outcome === 'miss' && s.heroes[r.who.heroId] && { need: ac }) })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash, stood: !!e.stood }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, down: e.down ?? {}, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash, stood: !!e.stood }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

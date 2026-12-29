@@ -20,6 +20,7 @@ import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
+import { options } from '../public/options.js';
 import { numbered, pagesFor, shown } from '../public/tiles.js';
 import { skyTint, sunTimes } from '../public/sky.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
@@ -289,8 +290,10 @@ test('the guide copes with trouble', () => {
   assert.equal(Object.values(t.s.maps)[0].tokens[goblin].hp, 5);
   t.kid('hp', { hero: h, delta: -99 });
   assert.equal(step().title, 'Every hero is down');
+  assert.equal(step().do[1].how, 'again', 'they can try again');
   t.dm('endEncounter');
   assert.equal(step().title, 'The heroes are out cold');
+  { const g = viewFor(t.s, true); assert.ok(!nextSteps(g, g.maps[map]).some((s) => s.do?.[0] === 'startEncounter'), 'no new fight while everybody is down'); }
   t.dm(...step().do);
   assert.match(step().title, /attacked/);
   t.dm('deleteMap', { map });
@@ -350,6 +353,144 @@ test('the guide waits until they meet, and forgets what is skipped', () => {
   assert.ok(has(/Something is still hiding/));
   t.dm('updateMap', { map, skip: 'hiding' });
   assert.ok(!has(/hiding/) && steps().some((s) => s.learn === 'end'));
+});
+
+test('a fight never starts behind a shut door, and one that ends up there can be opened', () => {
+  const { t, ids, map, foes } = cellar(4), now = () => t.s.maps[map], up = () => Object.values(now().tokens).filter((x) => x.heroId);
+  assert.ok(R.doorsBetween(now(), up()).length, 'the rats are behind a door');
+  t.dm('startEncounter', { map });
+  assert.deepEqual(R.doorsBetween(now(), up()), []);
+  assert.ok(now().terrain.includes('O'));
+  // Shut it again in the middle of the fight.
+  t.dm('door', { map, cell: now().terrain.indexOf('O') });
+  const rat = foes().find((x) => !x.hidden).id, mine = up()[0].id;
+  const turn = (id) => { for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === id ? 30 : 1 }); for (let i = 0; i < 20 && t.s.encounter.turn !== id; i++) t.dm('endTurn'); }, guide = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters, srd); };
+  turn(rat);
+  assert.equal(guide()[0].learn, 'shut');
+  assert.ok(guide().some((s) => s.do[0] === 'endEncounter'), 'they can call it off');
+  turn(mine);
+  assert.ok(guide().some((s) => s.do?.[0] === 'door'));
+  const g = viewFor(t.s, false), ideas = options(g, g.map, g.map.tokens[mine], srd);
+  assert.match(ideas[0].text, /door|Walk on/);
+  turn(rat);
+  t.dm(...guide()[0].do);
+  assert.notEqual(guide()[0].learn, 'shut');
+  assert.equal(ids.length, 4);
+});
+
+test('one strong monster is made fair for small heroes, and strong again', () => {
+  assert.equal(R.softDice('2d6+2+1d6'), '1d6+2');
+  assert.equal(R.softDice('1d8+3+2d8+3+1d8'), '1d8+3+1d8+3');
+  for (const m of Object.values(monsters)) for (const a of m.attacks) assert.ok(R.parseDice(R.softDice(a.dice)), `${m.name} ${a.dice}`);
+  const t = table(), egg = adventures.find((a) => a.name === 'The Lost Dragon Egg');
+  for (let i = 0; i < 5; i++) t.kid('createHero', hero({ name: `H${i}` }));
+  t.dm('importAdventure', { adventure: egg });
+  const map = Object.values(t.s.maps).at(-1).id, vask = () => Object.values(t.s.maps[map].tokens).find((x) => x.name === 'Captain Vask');
+  t.dm('showMap', { map });
+  t.dm('addHeroes', { map, x: 2, y: 8 });
+  t.dm('talk', { talk: {} });
+  const g = viewFor(t.s, true), step = nextSteps(g, g.maps[map], monsters, srd)[0], was = structuredClone(vask());
+  assert.match(step.title, /Captain Vask: too strong for 5 heroes/);
+  t.dm(...step.do);
+  assert.ok(vask().hp < was.hp && vask().hp === vask().maxHp && vask().attacks[0].dice === '1d6+2');
+  assert.throws(() => t.dm('fitFight', { map }), /already fits/);
+  assert.ok(!JSON.stringify(viewFor(t.s, false).map).includes('"was"'), 'the players do not know');
+  t.dm('fitFight', { map, back: true });
+  assert.deepEqual([vask().hp, vask().maxHp, vask().attacks, vask().was], [was.hp, was.maxHp, was.attacks, undefined]);
+});
+
+test('a lost fight has a way on: try again with weaker monsters, or be rescued', () => {
+  for (const how of ['again', 'rescue', 'prison']) {
+    const { t, ids, map, steps, foes } = cellar(2);
+    t.dm('startEncounter', { map });
+    assert.throws(() => t.dm('lostFight', { how }), /still up/);
+    for (const h of ids) t.dm('hp', { hero: h, delta: -99 });
+    const before = foes();
+    t.dm('lostFight', { how });
+    assert.ok(!t.s.encounter && ids.every((h) => t.s.heroes[h].hp > 0));
+    if (how === 'again') { assert.equal(foes().length, before.length); assert.ok(foes().every((x, i) => x.hp <= Math.ceil(before[i].hp / 2))); }
+    else { assert.equal(foes().length, 0); t.dm('updateMap', { map, told: true }); assert.ok(steps().some((s) => s.learn === 'end' || s.learn === 'travel'), 'the story goes on'); }
+    assert.throws(() => t.kid('lostFight', { how }));
+  }
+  const { t, ids, map, steps } = cellar(2), fall = () => { t.dm('startEncounter', { map }); for (const h of ids) t.dm('hp', { hero: h, delta: -99 }); };
+  fall();
+  t.dm(...steps()[0].do);
+  fall();
+  assert.equal(steps()[0].do[1].how, 'rescue', 'nobody has to lose the same fight for ever');
+});
+
+test('a hero who is down gets help, and something to do', () => {
+  const { t, ids: [a, b], map, steps } = cellar(2), piece = (h) => Object.values(t.s.maps[map].tokens).find((x) => x.heroId === h).id;
+  t.dm('startEncounter', { map });
+  assert.throws(() => t.kid('shout', { hero: a, to: b }), /down/);
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === piece(b) ? 30 : 1 });
+  t.dm('hp', { hero: a, delta: -99 });
+  t.kid('shout', { hero: a, to: b });
+  assert.ok(t.s.heroes[b].star);
+  assert.throws(() => t.kid('shout', { hero: a, to: b }), /already/);
+  const mine = () => { const g = viewFor(t.s, false); return options(g, g.map, g.map.tokens[piece(b)], srd); };
+  while (t.s.encounter.turn !== piece(b)) t.dm('endTurn');
+  t.dm('updateHero', { hero: b, patch: { gear: [{ name: 'Healing Potion', qty: 1 }] } });
+  const first = mine()[0];
+  assert.match(first.text, /^(Wake H0 up with|Go to H0)/);
+  assert.ok(first.act || first.roll.who === a);
+  while (t.s.encounter.round < 3) t.dm('endTurn');
+  const step = steps()[0];
+  assert.equal(step.title, 'H0 has been down for two rounds');
+  t.dm(...step.do);
+  assert.ok(t.s.heroes[a].hp > 0 && !t.s.encounter.down[a]);
+  assert.notEqual(steps()[0].learn, 'long_down');
+});
+
+test('ideas wait for the story, and can be answered together', () => {
+  const { t, ids, map, steps } = cellar(4), has = (w) => steps().some((s) => w.test(s.title));
+  for (const h of ids.slice(0, 3)) t.kid('tryIt', { hero: h, text: 'Sing to the barrels' });
+  assert.ok(!has(/wants to try/));
+  const read = steps().find((s) => s.title === 'Tell the story');
+  assert.match(read.text, /3 players have ideas/);
+  t.dm(...read.do);
+  assert.match(steps()[0].title, /wants to try: Sing to the barrels \(2 more waiting\)/);
+  const all = (w) => t.dm(...steps().find((s) => w.test(s.button)).do);
+  all(/^All 3 roll/);
+  assert.equal(t.s.requests.length, 3);
+  assert.equal(t.s.tries.length, 0);
+  for (const q of [...t.s.requests]) t.dm('closeRequest', { request: q.id });
+  for (const h of ids.slice(0, 3)) t.kid('tryIt', { hero: h, text: 'Sing to the barrels' });
+  all(/^Yes to all 3/);
+  assert.ok(ids.slice(0, 3).every((h) => R.replyTo(viewFor(t.s, false), h).how === 'yes'), 'each player hears their own answer');
+  assert.equal(R.replyTo(viewFor(t.s, false), ids[3]), null);
+  assert.throws(() => t.kid('answerAll', {}));
+  assert.equal(map, t.s.activeMap);
+});
+
+test('an archer in the fog can be found, and hit back', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, egg = adventures.find((a) => a.name === 'The Lost Dragon Egg');
+  t.dm('importAdventure', { adventure: egg });
+  const map = Object.values(t.s.maps).at(-1).id, by = (f) => Object.values(t.s.maps[map].tokens).find(f), mine = () => { const g = viewFor(t.s, false); return options(g, g.map, by((x) => x.heroId), srd).map((o) => o.text); };
+  t.dm('showMap', { map });
+  t.dm('addHeroes', { map, x: 0, y: 8 });
+  const vask = by((x) => x.name === 'Captain Vask').id, me = by((x) => x.heroId).id;
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === me ? 30 : 1 });
+  t.dm('endTurn');
+  assert.ok(!viewFor(t.s, false).map.tokens[vask]);
+  assert.ok(mine().some((x) => /^Walk on/.test(x)), `the left edge is not the end of the map: ${mine()}`);
+  t.dm('attack', { token: vask, attack: 1, target: me, dice: [2] });
+  assert.ok(viewFor(t.s, false).map.tokens[vask], 'whoever shoots is seen');
+  assert.ok(viewFor(t.s, false).rolls.at(-1).label === 'Longbow');
+  assert.ok(mine().some((x) => /Captain Vask/.test(x)), String(mine()));
+  assert.equal(h, by((x) => x.heroId).heroId);
+});
+
+test('Search opens the thing itself', () => {
+  const { t, ids: [h], map } = cellar(1), prop = Object.values(t.s.maps[map].props)[0], me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId).id;
+  t.dm('updateMap', { map, fogAll: true });
+  const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ({ x: prop.x + x, y: prop.y + y })).find((c) => { const m = t.s.maps[map]; return !R.solidAt(m, c.y * m.cols + c.x); });
+  t.dm('moveToken', { token: me, ...beside });
+  const g = viewFor(t.s, false), idea = options(g, g.map, g.map.tokens[me], srd).find((o) => /^Search/.test(o.text));
+  assert.ok(idea?.thing && g.map.props[idea.thing]);
+  assert.ok(!/Press it/.test(idea.text));
+  t.kid('openProp', { hero: h, prop: idea.thing });
 });
 
 test('a player knocks, and the Dungeon Master answers', () => {

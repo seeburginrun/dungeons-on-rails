@@ -19,8 +19,9 @@ export function TryIt({ h, ideas, onClose }) {
 }
 
 /** Does one of the ideas. One that is only words is for saying out loud. */
-export async function tryIdea(o, h, startRoll, choose) {
-  if (o.roll) startRoll({ ...o.roll, hero: h });
+export async function tryIdea(o, h, startRoll, choose, openThing) {
+  if (o.thing) openThing(o.thing);
+  else if (o.roll) startRoll({ ...o.roll, hero: h });
   else if (o.what) choose(o.what);
   else if (!o.act) await sendTry(h, o.text, o.key);
   else if ((await act(...o.act)) && o.act[0] === 'knock') toast(`${h.name} asks to open the door.`);

@@ -12,7 +12,7 @@ const faceOf = (p, book) => ({ name: p.name || '?', icon: book?.[p.face]?.icon, 
 export function People({ game, map, book, teach, onClose }) {
   const kept = game.people ?? [], ahead = game.maps[map?.next]?.name ?? '', fresh = () => somebody([...kept, ...Object.values(game.heroes)].map((p) => p.name), ahead);
   const [p, setP] = useState(fresh), known = kept.find((x) => x.id === p.id), here = map && p.id && Object.values(map.tokens).some((t) => t.person === p.id);
-  const save = async (meet, words) => { const out = await act('savePerson', { person: p, ...(meet && { meet: true, ...(map && !here && { map: map.id }) }) }); if (out) { toast(words); setP(fresh()); } };
+  const save = async (meet, words) => { const out = await act('savePerson', { person: p, ...(meet && { meet: true, ...(map && !here && { map: map.id }) }) }); if (!out) return; toast(words); if (meet) onClose(); else setP(fresh()); };
   return html`<${Dialog} title="Somebody new" wide onClose=${onClose}><div class="stack">
     ${teach && html`<p class="lesson"><strong>Play the want</strong> When the players ask for something, think: does it help this person get what they want? If it does, say yes. If it does not, they say “not unless…”. Do the habit once or twice, and nobody needs a funny voice. Save the secret for players who are kind, clever or nosy.</p>`}
     <div class="person"><${Face} who=${faceOf(p, book)} size="face--xl" /><div class="stack">${PARTS.map(([k, label, most]) => html`<label class="field" key=${k}><span>${label}</span><input name=${`person-${k}`} autocomplete="off" maxlength=${most} value=${p[k]} onInput=${(e) => setP({ ...p, [k]: e.target.value })} /></label>`)}</div></div>

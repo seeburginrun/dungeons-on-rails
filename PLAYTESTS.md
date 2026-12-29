@@ -1,6 +1,27 @@
 # Playtests
 
-## 29 December 2026: twelve new tables
+## 29 December 2026: the same twelve tables, after the fixes
+
+The same invented people played again, with the seven "must fix" problems corrected. **All 12 tables finished a story.** Seven did the first time. Dice and choices fall differently in every game, so small changes in these numbers mean little.
+
+| | First time | After the fixes |
+| --- | --- | --- |
+| Tables that finished a story | 7 of 12 | 12 of 12 |
+| Fights lost with every hero down | 11, at five tables | 1 |
+| Monster turns that reached nobody, in the four stuck games | 156 of 225 | 12 of 85, 11 of them at table 8 |
+| "Search the table" that opened nothing | 18 presses | 0 |
+| Crashes | 0 | 0 |
+
+Table 8 finished The Missing Moon Bell and went on to two more stories before time ran out. Table 9, who lost six fights the first time, lost one, chose to wake up as prisoners, and got to the end.
+
+### What it still showed
+
+- **A box that did not close.** After "The players meet them", the box offered the next stranger. Three Dungeon Masters kept pressing, and one put 100 people on the map. The box closes now.
+- **Walking into the last fight hurt.** Hugo skipped the rest, and four heroes started the last fight on 1 HP. The button to travel did not warn him.
+- **Waiting did not get better.** At the six tables that finished both times, 32 looks passed between one turn and the next. It was 25 before.
+- **Some heroes were still down for a long time.** One of Hugo's players was at 0 HP for 186 of 398 looks. He pressed "Next turn" each time.
+
+## 29 December 2026: twelve new tables, the first time
 
 **These were not real people.** Claude invented 12 Dungeon Masters and 60 players, all new to D&D. A script played them in the real app, with six screens open for each game. Each one pressed only what was on their own screen, in their own style. The feedback below is Claude's reading of what happened to them. It shows where the app gets in the way. It cannot show whether anybody had fun.
 

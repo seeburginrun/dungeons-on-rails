@@ -40,32 +40,26 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 Version 1 is ready when a family that has never played can start a story, finish it, and want another. This list comes from [twelve test games](PLAYTESTS.md) with invented new players. The number of tables that hit each problem is in brackets.
 
-### Must fix: these stop a story
+### Must fix: these stop a story (built)
 
-1. **A fight with a shut door in the way (4 of 12).** Nobody can reach anybody, and the rounds go on for ever. When a hidden monster jumps out, it opens the door. When a whole round passes with nobody in reach, the Dungeon Master gets "Open the door" and "Call the fight off", and players get "Open the door" as an idea.
-2. **Ideas push the story aside (1, badly).** "Tell the story" comes before ideas, and ideas wait until it has been read. A knock on a door comes before ideas too. The box says how many are waiting, and lets the Dungeon Master answer several at once.
-3. **Lost fights (5).** Take away "Start the fight now" while every hero is down. After a loss, offer an easier fight, a rescue or a capture. Check the last fight of The Lost Dragon Egg for five new heroes: one table lost it over and over.
-4. **Heroes who stay down (10 had one, 1 for almost half the evening).** Waking a friend becomes the first idea for anyone who can do it. Tell the Dungeon Master when somebody has been down for two rounds. Give a player who is down something to do.
-5. **"Search the table. Press it on the map" (4 of 12, 18 times).** The button sends a message to the Dungeon Master. It should open the table.
-6. **A roll box that will not go away (1).** When the Dungeon Master closes a roll, the box on the player's screen closes too.
-7. **The Dungeon Master on a tablet (1 of 1).** "What next?" sits below the map, out of sight. Put it first on a small screen.
+The first test games found seven problems that stopped a story: shut doors in a fight, ideas in front of the story, lost fights, heroes who stay down, chests and tables that did not open, a roll box that stayed, and "What next?" out of sight on a tablet. All seven are built. The same twelve tables played again, and every one finished a story.
 
 ### Should fix: these make it slow or confusing
 
-8. **Waiting in a fight with five players.** Put all the cheers for a turn in one message. Give people who wait a small thing to decide. Warn a player before the Dungeon Master ends their turn.
-9. **Too much on the Dungeon Master's page.** Fold away old rolls and finished parts, so the page stays about as long as it was at the start.
-10. **Stories made for three or four heroes.** Let the Dungeon Master say how many are playing, and fit every fight to that before the story starts.
-11. **Moves that cannot be used now.** Hide Rage while raging, and moves that need a short rest.
-12. **Going up a level.** Add "Pick good ones for me", as the hero maker has, and fix "Pick 1 spells".
-13. **Long hero pages on a phone.** Fold the parts a new player does not need yet. The longest was over seven screens.
-14. **"You know how to play D&D now" comes too soon.** Wait until they have finished a story.
+1. **Waiting in a fight with five players.** Put all the cheers for a turn in one message. Give people who wait a small thing to decide. Warn a player before the Dungeon Master ends their turn.
+2. **Too much on the Dungeon Master's page.** Fold away old rolls and finished parts, so the page stays about as long as it was at the start.
+3. **Stories made for three or four heroes.** Let the Dungeon Master say how many are playing, and fit every fight to that before the story starts.
+4. **Moves that cannot be used now.** Hide Rage while raging, and moves that need a short rest.
+5. **Going up a level.** Add "Pick good ones for me", as the hero maker has, and fix "Pick 1 spells".
+6. **Long hero pages on a phone.** Fold the parts a new player does not need yet. The longest was over seven screens.
+7. **"You know how to play D&D now" comes too soon.** Wait until they have finished a story.
+8. **Going on while badly hurt.** When heroes have few HP left, say so on the button that takes them to the next map, and offer a rest there.
 
 ### Before anyone else gets it
 
-15. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
-16. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
-17. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
-18. Play the twelve test games again. Every table should finish a story.
+9. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
+10. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
+11. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
 ### After version 1
 

@@ -429,30 +429,38 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .dice { max-width: 100%; }
 
 /* A desk you can touch: brass, leather, card and wood, all lit from above. Still only looks, so nothing here moves or changes size. */
-.btn:not(.btn--quiet) { box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-rule), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); background: var(--grain), var(--sheen), var(--color-card); }
-.btn--primary:not(.btn--quiet) { background: var(--grain), var(--brass); box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-accent-deep), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); }
+.btn:not(.btn--quiet) { box-shadow: inset 0 0 0 1px var(--trim), inset 0 2px 0 var(--lit), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); background: var(--grain), var(--sheen), var(--color-card); }
+.btn--primary:not(.btn--quiet) { background: var(--grain), var(--brass); text-shadow: 0 1px 0 var(--lit); box-shadow: inset 0 0 0 1px var(--trim-deep), inset 0 2px 0 var(--lit), inset 0 0 0 3px var(--trim), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); }
 .btn--heal:not(.btn--quiet) { background: var(--grain), var(--sheen), var(--color-mint); }
-:is(.die, .die-num) { background: var(--grain), var(--sheen), var(--color-card); box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-rule), 0 4px 0 0 var(--color-edge), 0 6px 5px var(--drop); }
+:is(.die, .die-num) { background: var(--grain), var(--sheen), var(--color-card); box-shadow: inset 0 0 0 1px var(--trim), inset 0 2px 0 var(--lit), 0 4px 0 0 var(--color-edge), 0 6px 5px var(--drop); }
 .die-num:last-child { background: var(--grain), var(--brass); }
 .die-num[aria-pressed="true"] { background: var(--color-ink); box-shadow: var(--sunk); }
 /* A tray is hollow, and so is anything you write in. */
-:is(.board, .hp) { box-shadow: var(--sunk), inset 0 0 0 1px var(--color-edge); }
-:is(input:not([type="checkbox"], [type="range"], [type="file"]), select, textarea) { box-shadow: var(--sunk); }
+:is(.board, .hp) { box-shadow: var(--sunk); border: 2px solid var(--trim); }
+:is(input:not([type="checkbox"], [type="range"], [type="file"]), select, textarea) { box-shadow: var(--sunk); border-color: var(--color-accent-deep); }
 .hp::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--sheen); pointer-events: none; }
-.pill { background: var(--sheen), var(--color-card); box-shadow: inset 0 1px 0 var(--lit), 0 1px 2px var(--drop); }
+.pill { border-color: var(--trim); background: var(--sheen), var(--color-card); box-shadow: inset 0 1px 0 var(--lit), 0 1px 2px var(--drop); }
 .pill[aria-pressed="true"] { background: var(--color-ink); box-shadow: var(--sunk); }
-.card { box-shadow: inset 0 0 0 1px var(--color-edge), inset 0 0 0 4px var(--color-card), inset 0 0 0 5px var(--color-rule), 0 4px 0 0 var(--color-edge), 0 8px 8px -2px var(--drop); }
+.card:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1px var(--color-edge), inset 0 0 0 4px var(--color-card), inset 0 0 0 6px var(--trim), 0 4px 0 0 var(--color-edge), 0 8px 8px -2px var(--drop); }
 /* Leather is sewn along its edge. */
-:is(.guide, .now, .pane > .coach) { background: var(--hide); box-shadow: inset 0 1px 0 var(--lit-low), 0 0 0 1px var(--leather-deep), 0 4px 8px -1px var(--drop); outline: 1.5px dashed var(--stitch); outline-offset: -7px; }
+:is(.guide, .now, .pane > .coach) { border: 3px solid transparent; background: linear-gradient(var(--leather), var(--leather-deep)) padding-box, var(--gold) border-box; box-shadow: inset 0 0 0 1px var(--trim-deep), inset 0 2px 1px 1px var(--lit-low), 0 0 0 1px var(--trim-deep), 0 4px 8px var(--drop); outline: 1.5px dashed var(--stitch); outline-offset: -10px; }
 .guide { padding: var(--space-lg) var(--space-md); }
-.now { padding: var(--space-md); }
+:is(.now, .pane > .coach) { padding: var(--space-md); }
+.bar h1, .guide h2, .now h2, .coach h2 { text-shadow: 0 -1px 0 var(--leather-deep), 0 1px 0 var(--lit-low); }
+.block > h2, .block > .row--between:first-child { border-bottom-color: var(--trim); }
+.trail { box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 4px var(--color-card), inset 0 0 0 5px var(--trim), 0 3px 6px var(--drop); }
+.side { border-left: 3px solid var(--trim); }
+.sheet-head .face, .person .face, .whose .face { box-shadow: 0 0 0 2px var(--trim), 0 0 0 3px var(--trim-deep), 0 3px 6px 2px var(--drop); }
 .bar { box-shadow: inset 0 1px 0 var(--lit-low), 0 3px 8px var(--drop); position: relative; z-index: var(--z-base); }
 .tabs { box-shadow: inset 0 1px 0 var(--lit-low); }
 .tabs [aria-current] { background: var(--brass); box-shadow: inset 0 1px 0 var(--lit), 0 2px 3px var(--leather-deep); }
 /* A brass stud holds down each corner of a page. */
-dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) 6px / 14px 14px no-repeat local, var(--stud) 6px calc(100% - 6px) / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) calc(100% - 6px) / 14px 14px no-repeat local, var(--grain), var(--blotch), var(--color-paper); }
+dialog:not(.tour), .tour-card { border: 6px solid transparent; box-shadow: inset 0 0 0 1px var(--trim-deep), inset 0 0 8px var(--drop), 0 0 0 1px var(--trim-deep), var(--shadow-card); }
+.tour-card { background: linear-gradient(var(--color-paper), var(--color-paper)) padding-box, var(--gold) border-box; }
+dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) 6px / 14px 14px no-repeat local, var(--stud) 6px calc(100% - 6px) / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) calc(100% - 6px) / 14px 14px no-repeat local, var(--blotch) padding-box, linear-gradient(var(--color-paper), var(--color-paper)) padding-box, var(--gold) border-box; }
 /* The map is a sheet lying on a wooden table, and the pieces on it are metal counters. */
 :is(.map, .table-map) { background: var(--wood); }
+.map::after { content: ""; position: absolute; z-index: var(--z-raised); inset: 0; pointer-events: none; border: 3px solid var(--trim); box-shadow: inset 0 0 0 1px var(--trim-deep), inset 0 3px 8px var(--color-scrim); }
 .world { box-shadow: 0 0 0 3px var(--wood-2), 0 10px 26px 4px var(--color-scrim); }
 .token .face { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 3px 2px 1px var(--lit), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
 .token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), inset 0 3px 2px 1px var(--lit-low), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }

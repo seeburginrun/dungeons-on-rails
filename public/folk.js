@@ -10,7 +10,7 @@ const PARTS = [['name', 'Name', 40], ['job', 'What they do', 60], ['habit', 'A h
 const faceOf = (p, book) => ({ name: p.name || '?', icon: book?.[p.face]?.icon, portrait: book?.[p.face]?.portrait });
 /** Rolls up a person, and keeps the ones worth meeting again. */
 export function People({ game, map, book, teach, onClose }) {
-  const kept = game.people ?? [], ahead = game.maps[map?.next]?.name ?? map?.name ?? '', fresh = () => somebody([...kept, ...Object.values(game.heroes)].map((p) => p.name), ahead);
+  const kept = game.people ?? [], ahead = game.maps[map?.next]?.name ?? '', fresh = () => somebody([...kept, ...Object.values(game.heroes)].map((p) => p.name), ahead);
   const [p, setP] = useState(fresh), known = kept.find((x) => x.id === p.id), here = map && p.id && Object.values(map.tokens).some((t) => t.person === p.id);
   const save = async (meet, words) => { const out = await act('savePerson', { person: p, ...(meet && { meet: true, ...(map && !here && { map: map.id }) }) }); if (out) { toast(words); setP(fresh()); } };
   return html`<${Dialog} title="Somebody new" wide onClose=${onClose}><div class="stack">

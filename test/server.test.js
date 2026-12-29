@@ -231,7 +231,7 @@ test('there is a prompt for every world, weapon, armour and piece of starting ge
   // ChatGPT would not paint the sheet with the guns in it, so those two have no picture.
   for (const id of [...Object.keys(srd.weapons).filter((k) => !['musket', 'pistol'].includes(k)), ...Object.keys(srd.armors), 'shield']) assert.ok(items.includes(id), id);
   for (const x of [...Object.values(srd.classes), ...Object.values(srd.backgrounds)]) for (const g of x.kit.gear) assert.ok(itemPicture(g.name, items), g.name);
-  for (const w of Object.keys(WORLDS)) assert.equal(ground.filter((g) => g.startsWith(`${w}-`)).length, 9);
+  for (const w of Object.keys(WORLDS)) assert.equal(ground.filter((g) => g.startsWith(`${w}-`)).length, 12);
   const props = ids('prop-prompts.md'), worlds = ids('world-prompts.md');
   assert.equal(new Set(worlds).size, worlds.length);
   for (const w of Object.keys(WORLDS)) for (const p of [...Object.keys(PROPS), 'chest-open']) assert.ok(props.includes(`${w}-${p}`), `${w}-${p}`);

@@ -51,3 +51,28 @@ The nine, left to right, top row first:
 8. A few stones with glowing blue runes.
 9. A small white fox, whole body, running to the right.
 ```
+
+## Decor 05: things on the tavern table round the map
+
+<!-- fantasy-tavern-mug fantasy-tavern-candle fantasy-tavern-coins fantasy-tavern-dice fantasy-tavern-knife fantasy-tavern-plate fantasy-tavern-keys fantasy-tavern-quill fantasy-tavern-pouch -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square pictures of things that lie on a tavern table, round the map of a family tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each picture: only the one thing, whole and centred, with clear space all round it so that nothing touches the edge of its square. Seen from directly above, as if you look down at the table. No table, no floor, no shadow, no people. The background of all nine squares is one completely flat, even, pure magenta, exactly #FF00FF, with no texture. Nothing in the pictures is magenta.
+
+Style, the same in all nine: hand-painted storybook fantasy, quiet, dark, warm colours lit by candlelight, low contrast, soft dark outline. These stay in the background, so nothing shines or stands out. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork, film, game or real person.
+
+The nine, left to right, top row first:
+1. A wooden tankard with iron bands and a foamy drink, seen from directly above.
+2. A short thick candle, burning, in a small brass dish with drips of wax.
+3. A small loose heap of old copper and silver coins.
+4. Five old bone-coloured dice of different shapes, with no numbers on them.
+5. A small bread knife with a wooden handle, lying flat.
+6. A wooden plate with a piece of bread, some cheese and an apple core.
+7. A ring with three old iron keys.
+8. A feather pen beside a small open pot of black ink.
+9. A small leather pouch, tied with string, lying on its side.
+```

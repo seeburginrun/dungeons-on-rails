@@ -986,6 +986,22 @@ test('the ending shows best moments and treasure, then starts afresh', () => {
   assert.ok(map);
 });
 
+test('when the story is over each player writes a last page, and the story is kept', () => {
+  const { t, h } = fight();
+  assert.throws(() => t.kid('epilogue', { hero: h, text: 'goes home' }), Refused);
+  t.dm('endEncounter');
+  t.dm('endStory', { done: false });
+  assert.equal(t.s.tales, undefined);
+  t.dm('endStory', { done: true, title: 'The Cellar', best: { [h]: 'Fed the rat' } });
+  t.kid('epilogue', { hero: h, text: 'After that, opens an inn' });
+  const v = viewFor(t.s, false), name = t.s.heroes[h].name;
+  assert.deepEqual([v.tales.length, v.tales[0].title, v.tales[0].heroes[0].after, v.ending.heroes[0].after, v.tales[0].heroes[0].text], [1, 'The Cellar', 'opens an inn', 'opens an inn', 'Fed the rat']);
+  t.dm('closeStory');
+  assert.throws(() => t.kid('epilogue', { hero: h, text: 'goes home' }), Refused);
+  t.dm('deleteHero', { hero: h });
+  assert.equal(t.s.tales[0].heroes[0].name, name);
+});
+
 test('friends cheer once each turn, but not for themselves', () => {
   const { t, h, map, heroToken, goblin } = fight();
   t.dm('showMap', { map });

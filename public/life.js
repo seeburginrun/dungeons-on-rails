@@ -139,7 +139,7 @@ export function Life({ map, dm, poke }) {
         if (!calm && (w === 'fantasy' || w === 'epic') && rnd() < (f.big ? 0.22 : 0.05)) spawn(1, () => ({ kind: 'dot', x: f.x + (rnd() - 0.5) * 0.25, y: f.y - 0.1, vx: (rnd() - 0.5) * 0.3, vy: -0.5 - rnd() * 0.7, life: 0.8 + rnd() * 0.8, size: 1 + rnd() * 1.6, rgb }));
       });
       // The air: snow, rain, drifting leaves and fireflies outside, dust in the light inside.
-      const sky = s.inside ? 'dust' : { epic: 'snow' }[w] ?? 'leaf', many = { dust: 0.09, rain: 0.35, snow: 0.3, spore: 0.12, leaf: 0.08 }[sky];
+      const sky = s.inside ? 'dust' : { epic: 'snow' }[w] ?? 'leaf', many = { dust: 0.09, rain: 0.35, snow: 0.3, spore: 0.12, leaf: 0.045 }[sky];
       if (motes?.sky !== sky) motes = { sky, list: Array.from({ length: Math.min(180, Math.round(cols * rows * many)) }, (_, n) => ({ x: rnd() * cols, y: rnd() * rows, n, v: 0.5 + rnd() })) };
       g.globalCompositeOperation = sky === 'dust' || sky === 'spore' ? 'lighter' : 'source-over';
       for (const o of motes.list) {
@@ -149,7 +149,8 @@ export function Life({ map, dm, poke }) {
         if (!clear(m, cell(o.x, o.y))) continue;
         const x = o.x * CELL, y = o.y * CELL;
         if (sky === 'rain') { g.strokeStyle = 'rgba(200,220,255,.34)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - 15); g.stroke(); } else if (sky === 'leaf') {
-          if (o.n % 3) { const flap = Math.abs(Math.sin(t * 9 + o.n)); g.fillStyle = ['#f6d25a', '#f2f2ea', '#e58a4e'][o.n % 3]; for (const side of [-1, 1]) { g.beginPath(); g.ellipse(x + side * 3 * flap, y, 3.6 * flap + 0.6, 4.6, side * 0.4, 0, 7); g.fill(); } } else { g.save(); g.translate(x, y); g.rotate(t * o.v + o.n); g.fillStyle = 'rgba(190,140,60,.85)'; g.beginPath(); g.ellipse(0, 0, 5, 2.4, 0, 0, 7); g.fill(); g.restore(); }
+          // One butterfly or two on a map. The rest are leaves.
+          if (o.n % 11 === 5) { const flap = Math.abs(Math.sin(t * 9 + o.n)); g.fillStyle = ['#f6d25a', '#f2f2ea', '#e58a4e'][o.n % 3]; for (const side of [-1, 1]) { g.beginPath(); g.ellipse(x + side * 3 * flap, y, 3.6 * flap + 0.6, 4.6, side * 0.4, 0, 7); g.fill(); } } else { g.save(); g.translate(x, y); g.rotate(t * o.v + o.n); g.fillStyle = 'rgba(190,140,60,.85)'; g.beginPath(); g.ellipse(0, 0, 5, 2.4, 0, 0, 7); g.fill(); g.restore(); }
         } else { g.fillStyle = sky === 'snow' ? 'rgba(255,255,255,.85)' : `rgba(${rgb},${0.15 + wave(t * 1.3 + o.n) * (sky === 'spore' ? 0.7 : 0.4)})`; g.beginPath(); g.arc(x, y, sky === 'snow' ? 1.3 + o.v : 1 + o.v * 0.8, 0, 7); g.fill(); }
       }
       // Bits thrown up by a press, a step or a flame.

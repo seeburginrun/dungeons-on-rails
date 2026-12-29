@@ -2,7 +2,9 @@
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face, outcomeText, Party, sums } from './ui.js';
 import { Rolled } from './dice.js';
+import { sentence } from './journal.js';
 import { momentsFor } from './sfx.js';
+import { LastPage } from './tale.js';
 
 /** The newest roll, big enough to see from every side of the table. It goes by itself. */
 export function TableRoll({ game }) {
@@ -28,9 +30,10 @@ export function Moments({ game, story, mine, hold, on }) {
 export function Ending({ game, mine, onClose }) {
   const e = game.ending, [closed, setClosed] = useState(() => localStorage.getItem('dor.ending'));
   if (!e || closed === e.id) return null;
-  const heroes = [...e.heroes].sort((a, b) => (b.id === mine) - (a.id === mine)), loot = [...(e.gold ? [`${e.gold} gold`] : []), ...e.items];
+  const me = e.done && e.heroes.find((h) => h.id === mine), heroes = [...e.heroes].sort((a, b) => (b.id === mine) - (a.id === mine)), loot = [...(e.gold ? [`${e.gold} gold`] : []), ...e.items];
   return html`<section class="ending" aria-labelledby="ending-title">${e.done && html`<${Party} />`}<div class="ending-page"><h1 id="ending-title" tabindex="-1">${e.done ? 'You did it!' : 'That is all for today'}</h1><p>${game.name}</p>
-    <ul class="ending-heroes">${heroes.map((h) => html`<li key=${h.id} class=${h.id === mine ? 'is-mine' : ''}><${Face} who=${game.heroes[h.id] ?? h} size="face--xl" /><strong>${h.name}</strong><span>${h.text}</span></li>`)}</ul>
+    <ul class="ending-heroes">${heroes.map((h) => html`<li key=${h.id} class=${h.id === mine ? 'is-mine' : ''}><${Face} who=${game.heroes[h.id] ?? h} size="face--xl" /><strong>${h.name}</strong><span>${h.text}</span>${h.after && html`<span class="after">After that, ${h.name} ${sentence(h.after)}</span>`}</li>`)}</ul>
+    ${me && html`<div class="ending-ask" key=${me.after ?? ''}>${me.after ? html`<details><summary>Change what you do</summary><${LastPage} hero=${me} was=${me.after} /></details>` : html`<h2>What do you do now?</h2><${LastPage} hero=${me} />`}</div>`}
     ${loot.length > 0 && html`<div><h2>What you found</h2><p>${loot.join(', ')}</p></div>`}
     ${e.next && html`<div><h2>Next time…</h2><p class="ending-next">${e.next}</p></div>`}
     <button type="button" class="btn btn--primary" onClick=${() => { localStorage.setItem('dor.ending', e.id); setClosed(e.id); onClose?.(); }}>Close</button></div></section>`;

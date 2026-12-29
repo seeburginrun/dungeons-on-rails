@@ -717,3 +717,20 @@ a.btn { text-decoration: none; }
 .pane > .plate, .page > .plate { margin-bottom: var(--space-sm); }
 .map-part > .plate { margin-block: var(--space-2xs); }
 .map-spot > .plate { position: absolute; z-index: var(--z-dropdown); top: var(--space-xs); left: max(var(--space-sm), env(safe-area-inset-left)); }
+/* What becomes of the heroes when the story is over. */
+.ending-ask { width: min(100%, 36rem); text-align: start; }
+.ending-heroes .after { font-style: italic; }
+.last-page + .last-page { padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.six { display: grid; gap: var(--space-2xs); margin: 0; padding-left: 1.5em; }
+.stuck-line { font-size: var(--text-xl); }
+/* The map view lies on a tavern table. Half of each thing hangs over the edge, so the map keeps its room. */
+.tavern { position: absolute; inset: 0; z-index: var(--z-base); overflow: hidden; pointer-events: none; }
+.tavern img { position: absolute; width: var(--big, 15vmin); height: auto; filter: brightness(0.82) drop-shadow(3px 6px 5px var(--drop)); }
+.tavern-candle { left: -3vmin; top: 9%; }
+.tavern-plate { --big: 21vmin; left: -10vmin; top: 44%; rotate: 20deg; }
+.tavern-quill { --big: 17vmin; right: 26%; top: -9vmin; rotate: 70deg; }
+.tavern-mug { --big: 18vmin; right: -5vmin; top: -3vmin; rotate: 130deg; }
+.tavern-coins { --big: 11vmin; right: -4vmin; top: 27%; }
+.tavern-dice { --big: 11vmin; right: -2vmin; top: 47%; rotate: 25deg; }
+.tavern-keys { --big: 12vmin; left: 34%; top: -7vmin; rotate: 15deg; }
+@media (max-width: 45rem) { .tavern { display: none; } }

@@ -320,6 +320,12 @@ const everyone = {
     s.journal = s.journal.filter((x) => x !== e);
   },
   /** Something a player does not want in the story. Only the Dungeon Master sees it, and nothing here says who asked. */
+  /** What a hero does when the story is over. It goes on every screen, and into the story they keep. */
+  epilogue(s, a) {
+    const h = actingHero(s, a), text = str(a.text, 200).replace(/^(and |then |after that,? )/i, '') || refuse('Write something first.'), tale = s.tales?.at(-1);
+    if (!s.ending?.done || tale?.id !== s.ending.id) refuse('That story is closed already.');
+    for (const list of [s.ending.heroes, tale.heroes]) for (const x of list) if (x.id === h.id) x.after = text;
+  },
   limit(s, a) {
     const text = str(a.text, 200) || refuse('Write something first.');
     if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Dungeon Master.');
@@ -666,6 +672,11 @@ const dmOnly = {
     if (a.up) dmOnly.offerLevel(s, { on: true });
     if (a.done) { for (const h of heroes) earn(h, 'story'); did(s, 'story'); }
     s.ending = { id: id(), done: !!a.done, next: str(a.next ?? '', 300), ...(s.found ?? { gold: 0, items: [] }), heroes: heroes.map((h) => ({ id: h.id, name: h.name, text: str(a.best?.[h.id] ?? '', 160) || h.best?.text || R.NO_DEED })) };
+    if (a.done) {
+      const at = s.tales?.at(-1)?.t ?? 0, map = s.maps[s.activeMap], lines = (s.journal ?? []).filter((e) => e.t > at && !['next', 'moment', 'level', 'idea'].includes(e.kind) && !e.tie).map((e) => e.text).slice(-40);
+      const about = (h) => `${srd.species[h.species].name} ${srd.classes[h.class].name.toLowerCase()}`;
+      s.tales = [...(s.tales ?? []), { ...s.ending, t: Date.now(), title: str(a.title ?? '', 80, 'title') || map?.from || s.name, lines, heroes: s.ending.heroes.map((h) => ({ ...h, about: about(s.heroes[h.id]) })) }].slice(-30);
+    }
     delete s.found;
     delete s.recap;
     for (const h of heroes) if (a.best?.[h.id]?.trim() && a.best[h.id].trim() !== h.best?.text) jot(s, 'moment', `${h.name}’s best moment: ${sentence(a.best[h.id].trim())}`);
@@ -781,7 +792,7 @@ const dmOnly = {
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true, image: scene.image ?? null }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
-      Object.assign(map, { terrain: rows.join(''), start, scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
+      Object.assign(map, { terrain: rows.join(''), start, from: str(adv.name ?? '', 80), scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
@@ -1139,7 +1150,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

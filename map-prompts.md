@@ -51,3 +51,26 @@ The nine, left to right, top row first:
 8. Door wood: dark pine planks running up and down, with two iron bands across.
 9. Pine tree: the dense top of a snowy pine tree, seen from above, dark green needles with a little snow.
 ```
+
+## Ground 05: ice, mud and deep water
+
+<!-- fantasy-ice fantasy-mud fantasy-deep epic-ice epic-mud epic-deep -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 3 x 3 grid of nine equal square ground textures for the map of a family tabletop game.
+
+Layout: three rows of three. Every square is exactly the same size and touches its neighbours, with no gaps, borders, frames, numbers, names or text anywhere. Fill every square right to its edges.
+
+Each texture: seen from directly above, flat and even, the same all over, with small details and no single thing that stands out. No shadows across it, no dark corners and no perspective. Light and calm enough that small round game pieces on top are easy to see.
+
+Style, the same in all nine: hand-painted storybook fantasy, soft even light, clear ink details. Suitable for an 8-year-old. Use original designs, and do not copy any published artwork.
+
+The nine, left to right, top row first:
+1. Ice: smooth pale blue ice with fine white cracks.
+2. Mud: wet, sticky dark brown mud with small puddles and hollows.
+3. Deep water: very dark blue-green water, with slow, wide ripples.
+4. Ice: glassy turquoise ice with white cracks and a little blown snow.
+5. Slush: grey, half-melted snow mixed with dark earth and small puddles.
+6. Deep icy water: very dark navy blue water, with slow, wide ripples.
+7, 8 and 9. Plain flat grey.
+```

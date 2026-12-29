@@ -2,7 +2,7 @@
 import { useLayoutEffect, useState } from './vendor/preact-htm.js';
 import { art } from './ui.js';
 
-const PART = { f: 'floor', O: 'floor', D: 'floor', g: 'grass', t: 'grass', d: 'dirt', w: 'water', l: 'lava' }, SPAN = { bricks: 2, tree: 1.5 }, LOOSE = ['grass', 'dirt', 'water', 'lava', 'tree'], DOT = 128;
+const PART = { f: 'floor', O: 'floor', D: 'floor', g: 'grass', t: 'grass', d: 'dirt', w: 'water', p: 'deep', m: 'mud', i: 'ice', l: 'lava' }, SPAN = { bricks: 2, tree: 1.5 }, LOOSE = ['grass', 'dirt', 'water', 'deep', 'mud', 'ice', 'lava', 'tree'], DOT = 128;
 /** How many big pixels go across one square of ground. */
 export const GRAIN = 32;
 const kept = new Map(), waiting = new Set();

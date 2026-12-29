@@ -47,7 +47,8 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 | `g` | Grass | `D` | Door |
 | `d` | Dirt | `t` | Tree |
 | `w` | Water | `0` | Nothing |
-| `l` | Lava | | |
+| `l` | Lava | `p` | Deep water |
+| `m` | Mud | `i` | Ice |
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
@@ -77,6 +78,23 @@ On an iPad, their turn fills the hero page with a big portrait and only these ch
 Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
 The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+
+## Ground that slows you down
+
+Each square of water, mud, ice or deep water uses two steps. The rules call this difficult terrain. Monsters that fly ignore it, and monsters that swim ignore water.
+
+- **Ice:** a hero who steps onto it makes a Dexterity save of 10 or more, or falls over. Getting up uses half their steps for the turn.
+- **Deep water:** a hero who gets in rolls Athletics, 10 or more, to keep their head up. You decide what the water does if they fail.
+
+In a fight, DoR asks for the roll once a turn. Between fights it stops asking once the hero has managed it on that map. To add slow ground to your own map, open **Map tools** and press **Paint**.
+
+## Days on the road
+
+Press **Travel days** on the **Table** tab to play a journey one day at a time. DoR picks the weather, each player picks a job for their hero, and each can say one thing their hero notices. You choose what they meet. Each day adds a line to the journal, and a night's sleep gives everybody their HP back.
+
+## When you are stuck
+
+Press **I am stuck** on the **Table** tab. Roll a die to answer yes or no, or to find out what goes wrong or what happens next. You can print the same tables and use them with real dice.
 
 ## Fights that fit your party
 
@@ -168,6 +186,10 @@ Open **Map tools** > **Adventures** and press **Bring one in**. DoR shows you wh
 
 Choose several files at once to make a campaign. DoR links them in the order of their names. When it does not have a monster, something of the same strength stands in, and your notes say which. Bring in only what you are allowed to use.
 
+## Ending a story
+
+When you end the last map of a story, everybody gets a last page: what the heroes did, their best moments, and a line from each player about what their hero does next. DoR keeps the finished stories, and you can print them.
+
 ## The journal, and "Last time"
 
 - DoR writes the journal while you play: places, goals, fights, friends, treasure and good ideas. Players add people and clues from their **Bag** tab, and you add yours on the **Notes** tab. Everyone can read it, so DoR leaves out hidden monsters and private letters.
@@ -248,7 +270,7 @@ In a fight, the turn order runs along the top of the map. Press a name to see th
 
 ## A map for the whole table
 
-To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move.
+To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move. **Turn the map round** spins the map half way, for a tablet or a screen that faces the other side of the table. Names stay the right way up for whoever reads the screen. Each device remembers its own choice.
 
 The pieces act out what happens: they walk, lunge, throw, cast, dodge, fall over and cheer, with the damage in large numbers. This works even on a device set to show less motion. To turn it off, press **Stop the moving**. **Full screen** hides the browser's bars. An iPhone does not have it.
 

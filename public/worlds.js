@@ -19,7 +19,7 @@ export const WORLDS = {
     skills: { arcana: 'Rune Lore', history: 'Sagas', religion: 'Gods and Fires' },
     weapons: { battleaxe: 'Rune Axe', greataxe: 'Giant-cleaver', greatsword: 'Great Rune Blade', longbow: 'Skybow', longsword: 'Rune Blade', maul: 'Thunder Maul', quarterstaff: 'Ash Staff', warhammer: 'Forge Hammer' },
     spells: { 'sacred-flame': 'Hearth Flame', 'guiding-bolt': 'Falling Star', thunderwave: 'Thunderclap', 'magic-missile': 'Rune Darts', 'eldritch-blast': 'Pact Bolt', 'cure-wounds': 'Mending Touch', 'healing-word': 'Mending Song', bless: 'Song of Courage', 'mage-armor': 'Rune Ward', 'ray-of-frost': 'Winter’s Finger' },
-    terrain: { g: 'Snow', d: 'Frozen ground', w: 'Icy water', t: 'Pine tree' },
+    terrain: { g: 'Snow', d: 'Frozen ground', w: 'Icy water', p: 'Deep icy water', m: 'Slush', i: 'Black ice', t: 'Pine tree' },
     monsters: { skeleton: ['Frozen Warrior', 'Lost in the first winter, and still on guard.'], wolf: ['Frost Wolf', 'White as the snow, and hungrier.'], 'dire-wolf': ['Great Frost Wolf', 'Big enough to ride, if it liked you.'], 'ice-mephit': ['Ice Imp', 'Throws snowballs with stones in.'], ogre: ['Young Giant', 'Only two hundred years old, and in a mood.'], 'hill-giant': ['Hill Giant', 'Knocks before stepping on your house.'], wight: ['Barrow King', 'Wants his crown back.'], shadow: ['Winter Shadow', 'The cold, standing up.'], cultist: ['Winter Follower', 'Thinks spring is a bad idea.'], 'cultist-fanatic': ['Winter Priest', 'Knows that spring is a bad idea.'], 'winter-wolf': ['Winter’s Hound', 'Its breath turns rain to hail.'], harpy: ['Storm Maiden', 'Sings ships onto the rocks, and is sorry about it.'], 'griffon': ['Sky Griffon', 'Carried heroes, in the old days.'] },
   },
 };

@@ -1,5 +1,5 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ABILITIES, ACTIONS, deathDone, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, out, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
+import { ABILITIES, ACTIONS, deathDone, easyFor, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, out, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
@@ -36,9 +36,9 @@ function monsterTurn(game, map, me, facts) {
   if (e.did === 'attack') { const more = left > 0 && note('Multiattack'); return [{ learn: last?.spared ? 'gentle' : 'end_monster', title: last?.spared ? `${last.spared} is on their last 1 HP` : did || `${me.name} has attacked`, ...(last?.spared ? { text: 'The gentle start stopped them falling in round one.' } : more && { text: more }), ...next }, ...(more && hit ? [{ ...hit, button: `Attack again: ${now.b.a.name}` }] : [])]; }
   if (hit) return [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, own, { title: 'Leave it', ...next }];
   if (!blows.length) return [{ learn: 'cannot', title: `${me.name} is up`, text: 'It has no plain attack. Select it to read what it can do, then press Next turn.', button: `Select ${me.name}`, go: { pick: me.id } }, { title: 'Finished', ...next }];
-  const speed = monsterSpeed(me, facts), spots = standing(map, me, speed, e.from), go = (c) => ({ do: ['moveToken', { token: me.id, x: c.x, y: c.y }] });
+  const speed = monsterSpeed(me, facts), spots = standing(map, me, speed, e.from, easyFor(facts)), go = (c) => ({ do: ['moveToken', { token: me.id, x: c.x, y: c.y }] });
   for (const c of spots) { const f = find(c); if (f) return [{ learn: 'move', title: `${me.name} can get to ${name(f.t)}`, text: `Move it first. Then it can attack with ${f.b.a.name}.`, button: `Move it towards ${name(f.t)}`, ...go(c) }, { title: 'Leave it', ...next }]; }
-  const ways = heroes.map((t) => walk(map, t)), far = (c) => Math.min(...ways.map((d) => d[c.y * map.cols + c.x])), best = spots.reduce((a, b) => (far(b) < far(a) ? b : a), me);
+  const ways = heroes.map((t) => walk(map, t, easyFor(facts))), far = (c) => Math.min(...ways.map((d) => d[c.y * map.cols + c.x])), best = spots.reduce((a, b) => (far(b) < far(a) ? b : a), me);
   if (far(best) < far(me)) return [{ learn: 'move', title: `${me.name} is too far to attack`, text: 'It can get closer this turn.', button: 'Move it closer', ...go(best) }, { title: 'Leave it', ...next }];
   if (e.from && (e.from.x !== me.x || e.from.y !== me.y)) return [{ learn: 'end_monster', title: `${me.name} has moved as far as it can`, ...next }];
   return [{ learn: 'cannot', title: `${me.name} cannot reach anyone`, text: 'It could hide, shout for help or guard its spot.', ...next }];

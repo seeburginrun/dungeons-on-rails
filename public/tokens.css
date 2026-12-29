@@ -25,7 +25,7 @@
   --tracking-display: -0.03em; --display-weight: 600;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
   --hero-red: oklch(62% 0.2 25); --hero-orange: oklch(74% 0.16 58); --hero-yellow: oklch(87% 0.175 96); --hero-green: oklch(70% 0.16 148); --hero-teal: oklch(72% 0.11 195); --hero-blue: oklch(68% 0.13 245); --hero-plum: oklch(66% 0.15 325); --hero-brown: oklch(63% 0.085 62);
-  --map-void: oklch(85% 0.05 82); --map-floor: oklch(80% 0.025 80); --map-grass: oklch(76% 0.085 125); --map-dirt: oklch(76% 0.065 70); --map-water: oklch(70% 0.065 220); --map-lava: oklch(62% 0.18 38);
+  --map-void: oklch(85% 0.05 82); --map-floor: oklch(80% 0.025 80); --map-grass: oklch(76% 0.085 125); --map-dirt: oklch(76% 0.065 70); --map-water: oklch(70% 0.065 220); --map-deep: oklch(52% 0.075 235); --map-mud: oklch(56% 0.05 60); --map-ice: oklch(88% 0.03 220); --map-lava: oklch(62% 0.18 38);
   --map-wall: oklch(33% 0.03 55); --map-wall-top: oklch(50% 0.03 62); --map-door: oklch(47% 0.09 50); --map-tree: oklch(52% 0.085 135);
   --map-line: oklch(25% 0.035 50 / 0.13); --map-fog: oklch(27% 0.03 50); --map-reach: oklch(80% 0.13 85 / 0.28); --view-sky: oklch(74% 0.06 235); --map-mist: oklch(62% 0.03 60 / 0.42); --color-scrim: oklch(18% 0.03 45 / 0.65);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -54,7 +54,7 @@
   --color-paper: oklch(93.5% 0.012 215); --color-paper-2: oklch(91% 0.017 215); --color-paper-3: oklch(86.5% 0.024 215); --color-card: oklch(97.5% 0.008 215); --color-rule: oklch(80% 0.022 215); --color-edge: oklch(66% 0.04 220);
   --color-ink: oklch(25% 0.035 245); --color-ink-2: oklch(31% 0.04 245); --color-muted: oklch(41% 0.035 240); --color-accent-ink: oklch(25% 0.035 245);
   --leather: oklch(33% 0.055 235); --leather-deep: oklch(24% 0.05 240); --on-leather: oklch(94% 0.015 215); --blotch: none; --color-scrim: oklch(18% 0.04 240 / 0.66);
-  --map-void: oklch(78% 0.03 220); --map-floor: oklch(82% 0.014 225); --map-grass: oklch(93% 0.012 215); --map-dirt: oklch(80% 0.025 225); --map-water: oklch(66% 0.075 225);
+  --map-void: oklch(78% 0.03 220); --map-floor: oklch(82% 0.014 225); --map-grass: oklch(93% 0.012 215); --map-dirt: oklch(80% 0.025 225); --map-water: oklch(66% 0.075 225); --map-deep: oklch(48% 0.08 240); --map-mud: oklch(66% 0.03 230); --map-ice: oklch(86% 0.045 215);
   --map-wall: oklch(35% 0.035 240); --map-wall-top: oklch(55% 0.035 230); --map-tree: oklch(46% 0.06 165); --map-fog: oklch(38% 0.045 235); --map-mist: oklch(82% 0.02 220 / 0.45); --view-sky: oklch(82% 0.04 225); --map-line: oklch(25% 0.035 245 / 0.12);
   --wood-1: oklch(40% 0.035 235); --wood-2: oklch(35% 0.035 238);
 }

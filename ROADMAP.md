@@ -76,6 +76,11 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Buttons, dice, panels and maps that look like brass, card, leather and wood.
 - Badges for players and the Dungeon Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
 
+- Pixel art for characters, things and ground on the map, a tavern table around it, and a name on each screen.
+- A last page for a finished story, a shelf of old ones, and dice tables for a Dungeon Master who is stuck.
+- Travel days with weather, jobs and things the heroes notice.
+- Mud, ice, water and deep water that slow heroes down, and a table map you can turn round.
+
 ## Open questions
 
 - Which edition of the 5e rules does the family own: 2014 or 2024?

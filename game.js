@@ -108,8 +108,33 @@ function befriend(s, tokens, heroId) {
   if (found.length) { earn(s.heroes[heroId], 'friend'); did(s, 'peace'); jot(s, 'friend', `${s.heroes[heroId]?.name ?? 'The heroes'} made friends with ${count(found.map(({ token }) => token))}.`); }
   if (found.some(({ token }) => s.encounter?.turn === token.id)) nextTurn(s);
 }
+const pieceOf = (s, heroId) => Object.values(s.maps[s.activeMap]?.tokens ?? {}).find((t) => t.heroId === heroId);
+/** What happens by itself when a roll does not work: a hero falls over on the ice. */
+function itFailed(s, r, heroId) {
+  const h = s.heroes[heroId];
+  if (r.slow === 'i' && h && !h.conditions.includes('prone')) h.conditions.push('prone');
+}
+/** A hero who steps onto ice or into deep water rolls for it: once a turn in a fight, and otherwise until they have managed it on this map. way: the squares they crossed, in order. */
+function footing(s, map, token, was, way) {
+  const h = s.heroes[token.heroId], e = s.encounter?.turn === token.id ? s.encounter : null;
+  let last = was;
+  for (const c of way) {
+    const ground = map.terrain[c.y * map.cols + c.x], { roll } = R.SLOW_HELP[ground] ?? {}, fresh = ground !== last;
+    last = ground;
+    if (!roll || !fresh || h.hp <= 0 || s.requests.length >= 20 || (e ? e.slid : token.sure?.includes(ground)) || s.requests.some((q) => q.slow && q.heroIds.includes(h.id) && !q.results[h.id])) continue;
+    if (e) e.slid = true;
+    s.requests.push({ id: id(), heroIds: [h.id], ...roll, dc: 10, showDc: true, adv: 'normal', results: {}, slow: ground });
+    return;
+  }
+}
 /** What happens by itself when a roll works: a door opens, or a monster makes friends. */
 function itWorked(s, r, heroId) {
+  if (r.slow) {
+    const token = pieceOf(s, heroId), h = s.heroes[heroId];
+    if (token) token.sure = [...new Set([...(token.sure ?? []), r.slow])];
+    // A star turned a fall into a save.
+    if (h && r.slow === 'i' && r.again) h.conditions = h.conditions.filter((c) => c !== 'prone');
+  }
   if (r.door && s.maps[r.door.map]?.terrain[r.door.cell] === 'D') dmOnly.door(s, r.door);
   if (r.friend) befriend(s, r.friend.filter((k) => Object.values(s.maps).some((m) => m.tokens[k])), heroId);
 }
@@ -178,7 +203,7 @@ function nextTurn(s) {
     const { token } = findToken(s, e.order[i].tokenId);
     const h = s.heroes[token.heroId];
     if (h ? R.deathDone(h) : R.out(token)) continue;
-    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [], bonus: false, free: 0, sneak: false, dash: false });
+    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [], bonus: false, free: 0, sneak: false, dash: false, stood: false, slid: false });
     if (h?.hp <= 0) askDeath(s, [h.id]);
     return;
   }
@@ -540,7 +565,7 @@ const everyone = {
     if (q.results[h.id]) refuse('You already rolled this one.');
     const { label, mod } = checkBonus(h, srd, q.key), r = d20(q.adv, a.dice), total = r.kept + mod;
     const outcome = q.dc == null ? null : total >= q.dc ? 'success' : 'fail';
-    const entry = log(s, { kind: 'check', who: heroWho(h), label: q.label || label, adv: q.adv, ...r, mod, total, outcome, dc: q.dc, showDc: q.showDc, text: outcome ? q[outcome] : '', ...(outcome && { words: { success: q.success, fail: q.fail } }) });
+    const entry = log(s, { kind: 'check', who: heroWho(h), label: q.label || label, adv: q.adv, ...r, mod, total, outcome, dc: q.dc, showDc: q.showDc, text: outcome ? q[outcome] : '', ...(outcome && { words: { success: q.success, fail: q.fail } }), ...(q.slow && { slow: q.slow }) });
     // The Dungeon Master tells the story first. Then the screens say it too.
     if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.key.startsWith('save:') && { each: true }), ...(q.door && { door: q.door }), ...(q.friend && { friend: q.friend }) });
     if (outcome === 'success' && q.key !== 'death') deed(s, h.id, r.kept === 20 ? 38 : q.dc + 5, `Rolled ${total} for ${entry.label}`);
@@ -548,6 +573,7 @@ const everyone = {
     if (q.key !== 'death') G.count(h, 'check');
     if (q.key === 'death') entry.text = [deathSave(h, r.kept), entry.text].filter(Boolean).join(' ');
     if (outcome === 'success' && !entry.held) itWorked(s, q, h.id);
+    if (outcome === 'fail' && !entry.held) itFailed(s, q, h.id);
     if (q.key === 'initiative' && s.encounter) {
       for (const o of s.encounter.order) if (findToken(s, o.tokenId).token.heroId === h.id) o.init = total;
       sortTurns(s.encounter);
@@ -573,9 +599,16 @@ const everyone = {
         if (R.walk(map, R.walkStart(map, token, s.encounter.from))[to] > reach) refuse(reach ? `You can go ${reach} feet this turn, and that is further.` : 'You cannot move right now.');
       }
     }
-    const steps = walking ? R.wayTo(map, token, { x, y }) : [];
+    const steps = walking ? R.wayTo(map, token, { x, y }) : [], was = token.y * map.cols + token.x;
     token.x = x;
     token.y = y;
+    if (walking && to !== was) {
+      // Nobody walks lying down: they get up first, which uses half their steps in a fight.
+      const h = s.heroes[token.heroId];
+      if (h.conditions.includes('prone')) { h.conditions = h.conditions.filter((c) => c !== 'prone'); if (s.encounter?.turn === token.id) s.encounter.stood = true; }
+    }
+    // When the Dungeon Master moves the pieces for the players, the ground still counts.
+    if (token.heroId && to !== was && (walking || !s.kidsMove)) footing(s, map, token, map.terrain[was], [...[...steps].reverse(), { x, y }]);
     if (token.heroId) { lookAround(map, [...steps, token]); pickUp(s, map, token); }
   },
   /** A player presses a shut door. The Dungeon Master decides what happens. */
@@ -665,7 +698,7 @@ const dmOnly = {
       delete r.held;
       delete r.each;
       // A star may still turn a bad roll round, so what it was for is kept until it works.
-      if (r.outcome !== 'success') continue;
+      if (r.outcome !== 'success') { if (r.outcome === 'fail') itFailed(s, r, r.who.heroId); continue; }
       itWorked(s, r, r.who.heroId);
       delete r.door;
       delete r.friend;
@@ -1188,6 +1221,6 @@ export function viewFor(s, dm) {
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, friend, words, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),
       // A hero who misses may know by how much.
       ...(r.kind === 'attack' && r.outcome === 'miss' && s.heroes[r.who.heroId] && { need: ac }) })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash, stood: !!e.stood }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

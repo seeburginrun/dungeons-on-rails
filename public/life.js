@@ -44,7 +44,7 @@ export function Life({ map, dm, poke }) {
       if (key === made) return;
       made = key;
       const all = [...m.terrain].map((_, i) => i).filter((i) => clear(m, i)), of = (c) => all.filter((i) => c.includes(m.terrain[i]));
-      scene = { inside: indoors(m.terrain), water: of('w'), lava: of('l'), open: of(OPEN), grass: of('gt'),
+      scene = { inside: indoors(m.terrain), water: of('wp'), lava: of('l'), open: of(OPEN), grass: of('gt'),
         fires: [...clutter(m).filter((f) => f.kind === 'light' && (clear(m, f.i) || clear(m, f.i + cols))).map((f) => ({ x: f.x, y: f.y - 0.12, r: 2.7 })), ...Object.values(m.props ?? {}).filter((p) => (LIGHTS[w] ?? []).includes(p.kind)).map((p) => ({ x: p.x + 0.5, y: p.y + 0.45, r: p.kind === 'campfire' ? 3.4 : 1.8, big: p.kind === 'campfire' }))] };
       // One creature for each few rooms of open ground.
       const want = Math.min(3, Math.floor(scene.open.length / 22));
@@ -65,7 +65,7 @@ export function Life({ map, dm, poke }) {
       pet.wait = 0;
     };
     const splash = (x, y, c) => {
-      const water = c === 'w', lava = c === 'l', grass = c && 'gt'.includes(c);
+      const water = c === 'w' || c === 'p', lava = c === 'l', grass = c && 'gt'.includes(c);
       if (water || lava) spawn(2, (j) => ({ kind: 'ring', x, y, life: 1 + j * 0.4, rgb: lava ? '255,200,80' : '235,250,255' }));
       spawn(water || lava ? 9 : grass ? 8 : 7, () => { const a = rnd() * 6.28, v = 0.5 + rnd() * 1.3; return { kind: grass ? 'leaf' : 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (water || lava ? 1.4 : 0.6), fall: water || lava ? 4 : 1.2, life: 0.5 + rnd() * 0.5, size: 1.5 + rnd() * 2.5, rgb: water ? '215,240,255' : lava ? '255,150,40' : grass ? (rnd() > 0.5 ? '170,200,80' : '235,200,90') : '215,195,160' }; });
     };

@@ -19,8 +19,8 @@
         "ggggggggggtgggwwgggggggg",
         "tgggggggggggtgwwggtgggtg",
         "ggggtgggggggggwwgggggggg",
-        "ggtgggtgdddddddddddddddd",
-        "ggggggggdddddddddddddddd",
+        "ggtgggtgddmmmddddddddddd",
+        "ggggggggdddmmmdddddddddd",
         "ddddddddddggggwwgggggggg",
         "ddddddddddggggwwgggggggt",
         "gggggggggggtggwwggtggtgg",
@@ -38,7 +38,7 @@
         "x": 23,
         "y": 5
       },
-      "notes": "The goblins guard the bridge. The wolf is their pet, called Biscuit, and it is hidden in the trees until the fight starts.\nThe goblins can be tricked, bribed with food or frightened away.\nOne of them drops a map that shows the burrow.",
+      "notes": "The goblins guard the bridge. The wolf is their pet, called Biscuit, and it is hidden in the trees until the fight starts.\nThe mud on the road is slow: each square uses two steps, for heroes and goblins.\nThe goblins can be tricked, bribed with food or frightened away.\nOne of them drops a map that shows the burrow.",
       "rolls": [
         {
           "label": "Follow the footprints",
@@ -160,8 +160,8 @@
         "########ddddddd#####D###",
         "###########D########D###",
         "#########dddddd###ddddd#",
-        "#########dddwwd###ddddd#",
-        "#########dddwwd###ddddd#",
+        "#########dddmmd###ddddd#",
+        "#########dddmmd###ddddd#",
         "########################"
       ],
       "goal": "Get through the goblins’ home, and find where they keep the bell.",

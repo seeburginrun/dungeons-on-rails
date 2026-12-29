@@ -13,8 +13,8 @@ export const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.co
 export const gap = (c, t, wide = 1) => 5 * Math.max(t.x - (c.x + wide - 1), c.x - (t.x + t.size - 1), t.y - (c.y + wide - 1), c.y - (t.y + t.size - 1), 0);
 const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id !== me.id).flatMap((t) => Array.from({ length: t.size * t.size }, (_, i) => (t.y + Math.floor(i / t.size)) * map.cols + t.x + (i % t.size))));
 /** The squares a piece could stand on this turn, nearest first. The one it is on comes first. */
-export function standing(map, me, reach, from) {
-  const total = R.walk(map, R.walkStart(map, me, from)), now = R.walk(map, me), busy = taken(map, me);
+export function standing(map, me, reach, from, easy) {
+  const total = R.walk(map, R.walkStart(map, me, from), easy), now = R.walk(map, me, easy), busy = taken(map, me);
   const fits = (i) => Array.from({ length: me.size * me.size }, (_, k) => [(i % map.cols) + (k % me.size), Math.floor(i / map.cols) + Math.floor(k / me.size)]).every(([x, y]) => x < map.cols && y < map.rows && !busy.has(y * map.cols + x) && !R.solidAt(map, y * map.cols + x));
   return total.flatMap((d, i) => (d <= reach && (now[i] === 0 || fits(i)) ? [{ x: i % map.cols, y: Math.floor(i / map.cols), far: now[i] }] : [])).sort((a, b) => a.far - b.far);
 }

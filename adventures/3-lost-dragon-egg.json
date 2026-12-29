@@ -14,21 +14,21 @@
         "y": 7
       },
       "map": [
-        "ggggggggggwwwwgggggggggg",
-        "ggggggggggwwwwggtggggggg",
-        "gggggggtggwwwwgggg#####g",
-        "ggtgggggggwwwwgggg#fff#g",
-        "gggggtggggwwwwgggg#fff#g",
-        "ggggggggggwwwwgggg##D##g",
-        "ggggggggggwwwwgggggggggg",
+        "ggggggggggwppwgggggggggg",
+        "ggggggggggwppwggtggggggg",
+        "gggggggtggwppwgggg#####g",
+        "ggtgggggggwppwgggg#fff#g",
+        "gggggtggggwppwgggg#fff#g",
+        "ggggggggggwppwgggg##D##g",
+        "ggggggggggwppwgggggggggg",
         "ddddddddddffffdddddddddd",
         "ddddddddddffffdddddddddd",
-        "ggggggggggwwwwgggggggggg",
-        "ggggggggtgwwwwggggggggtg",
-        "gggtggggggwwwwggtggggggg",
-        "ggggggtgggwwwwgggggtgggg",
-        "gtggggggggwwwwgggggggggg",
-        "ggggggggggwwwwgggggggggg"
+        "ggggggggggwppwgggggggggg",
+        "ggggggggtgwppwggggggggtg",
+        "gggtggggggwppwggtggggggg",
+        "ggggggtgggwppwgggggtgggg",
+        "gtggggggggwppwgggggggggg",
+        "ggggggggggwppwgggggggggg"
       ],
       "goal": "Get across the bridge, and find out who took the dragon’s egg.",
       "read": "A copper dragon as big as a barn blocks the road, looking worried. \"Someone has taken my egg,\" she says. \"They went over the bridge, to the fire caves. I am too big to follow. Please hurry. It hatches tonight.\"",
@@ -37,7 +37,7 @@
         "x": 23,
         "y": 7
       },
-      "notes": "Dunk the ogre charges one shiny thing each to cross. He is bored and lonely more than mean.\nHe saw the thieves: hobgoblins with a covered cart.\nHe can be paid, beaten in an arm wrestle, out-riddled or fought.",
+      "notes": "Dunk the ogre charges one shiny thing each to cross. He is bored and lonely more than mean.\nHe saw the thieves: hobgoblins with a covered cart.\nHe can be paid, beaten in an arm wrestle, out-riddled or fought.\nThe middle of the river is deep. Anyone who swims rolls Athletics, 10 or more.",
       "rolls": [
         {
           "label": "Arm wrestle Dunk", "when": "meet",

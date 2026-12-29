@@ -3,14 +3,14 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/pre
 import { art, Piece, PropFace, toast } from './ui.js';
 import { Cloth, HEM, Wear } from './cloth.js';
 import { propNames } from './worlds.js';
-import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
+import { doorUpright, feet, PROPS, SLOW, slowOn, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, GRAIN, painted, partOf, sheet, sprite, usePainted } from './ground.js';
 import { drawClutter, Life } from './life.js';
 
 export const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava', '#': '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
+const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', p: '--map-deep', m: '--map-mud', i: '--map-ice', l: '--map-lava', '#': '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
 
 /** The same "random" number every time for a square, so the ground does not shimmer when it is redrawn. */
 const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -30,7 +30,9 @@ function marks(g, c, i, x, y, colour, paints) {
   if (c === 'g') for (let k = 1; k < 4; k++) if (r(k) > 0.45) { const a = at(k + 3), b = at(k + 6); line([a - 4, b - 5], [a - 1, b], [a, b - 7], [a + 1, b], [a + 5, b - 4]); }
   if (c === 'd') for (let k = 1; k < 5; k++) if (r(k) > 0.5) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 1.5 + r(k + 12) * 2, 1.3, 0, 0, 7); g.stroke(); }
   if (c === 'f') { const a = 14 + r(1) * 20, b = 14 + r(2) * 20; g.globalAlpha = 0.28; line([0, b], [CELL, b]); line([a, 0], [a, b]); line([CELL - a, b], [CELL - a, CELL]); }
-  if (c === 'w') { wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
+  if (c === 'w' || c === 'p') { wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
+  if (c === 'm') for (let k = 1; k < 4; k++) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 4 + r(k + 12) * 5, 2.4, 0, 0, 7); g.stroke(); }
+  if (c === 'i') { const a = at(1), b = at(2); line([a - 9, b + 6], [a, b], [a + 5, b - 9]); line([a, b], [a + 11, b + 5]); }
   if (c === 'l') { g.globalAlpha = 0.85; g.strokeStyle = colour('--map-glow'); g.lineWidth = 2.5; wave(12 + r(1) * 10, 3 + r(2) * 14); wave(30 + r(3) * 10, 8 + r(4) * 16); }
   if (c === '#' && r(1) > 0.4) { const a = at(2), b = 8 + r(3) * 12; line([a - 6, b + 5], [a, b], [a + 7, b + 3]); }
   if (c === 't') {
@@ -76,9 +78,9 @@ function door(g, x, y, open, upright, colour) {
   wood(g, ...box, colour);
   g.restore();
 }
-/** An ink line wherever wall, water or lava meets something else. An open door is part of the floor, so no line crosses the way through. Squares nobody has seen yet get none. */
+/** An ink line wherever wall, water, ice or lava meets something else. An open door is part of the floor, so no line crosses the way through. Squares nobody has seen yet get none. */
 function shores(g, { cols, rows }, at, colour) {
-  const kind = (c) => ('#wl'.includes(c) ? c : c === 'D' ? '#' : '.');
+  const kind = (c) => ('#wil'.includes(c) ? c : c === 'D' ? '#' : c === 'p' ? 'w' : '.');
   g.strokeStyle = colour('--map-ink');
   g.lineWidth = 3;
   g.beginPath();
@@ -251,7 +253,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (far <= (rule.reach ?? 1e9)) { setGoal(null); settle(walker, c.x, c.y); return; }
     setGoal(c);
     setTimeout(() => setGoal((g) => (g === c ? null : g)), 2500);
-    toast(far === Infinity ? 'There is no way through from here.' : `That is ${far / 5} squares. You can go ${rule.reach / 5} this turn.`);
+    toast(far === Infinity ? 'There is no way through from here.' : `That is ${far / 5} steps${slowOn(map, rule.from, c) ? ', because slow ground counts twice' : ''}. You can go ${rule.reach / 5} this turn.`);
   };
   const down = (e) => {
     if (e.target.closest('.map-tools') || e.button > 1) return;
@@ -298,7 +300,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
       if (!rule) g.to = aim;
       else {
         // Go to the open square nearest the finger. A long way round means there is a wall between, so the piece waits on this side.
-        const last = g.to ?? g.token, near = walk(map, last), far = walk(map, rule.from), at = (c) => c.y * map.cols + c.x;
+        const last = g.to ?? g.token, near = walk(map, last, SLOW), far = walk(map, rule.from), at = (c) => c.y * map.cols + c.x;
         let best = Infinity;
         for (let i = 0; i < near.length; i++) {
           const c = { x: i % map.cols, y: Math.floor(i / map.cols) }, gap = Math.hypot(c.x - aim.x, c.y - aim.y);
@@ -307,7 +309,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
         g.to ??= { x: last.x, y: last.y };
         const steps = far[at(g.to)] / 5;
         setGoal(far[at(aim)] < Infinity ? aim : g.to);
-        g.says = `${steps}${rule.reach == null ? '' : ` of ${rule.reach / 5}`} ${steps === 1 && rule.reach == null ? 'square' : 'squares'}${best ? (far[at(aim)] > rule.reach && far[at(aim)] < Infinity ? ', no further' : ', blocked') : ''}`;
+        g.says = `${steps}${rule.reach == null ? '' : ` of ${rule.reach / 5}`} ${steps === 1 && rule.reach == null ? 'step' : 'steps'}${best ? (far[at(aim)] > rule.reach && far[at(aim)] < Infinity ? ', no further' : ', blocked') : ''}`;
         if (best) { setDrag({ id: g.token.id, ...g.to, live: true, says: g.says }); return; }
       }
       setDrag({ id: g.token.id, x: g.token.x + p.x - g.from.x, y: g.token.y + p.y - g.from.y, live: true, says: g.says ?? `${feet(g.token, g.to)} feet` });
@@ -342,18 +344,19 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
 
   const now = map.tokens[turn], rule = now && guide?.(now), spots = rule?.show && rule.reach != null ? walk(map, rule.from).flatMap((d, i) => (d <= rule.reach && (!map.fogOn || map.fog[i] === '1') ? [`M${(i % map.cols) * CELL} ${Math.floor(i / map.cols) * CELL}h${CELL}v${CELL}h${-CELL}z`] : [])) : [];
   // The way to where they point, or the way they have come this turn.
-  const free = walker && guide(walker), to = free && (goal && !(map.fogOn && map.fog[goal.y * map.cols + goal.x] !== '1') ? goal : free.reach == null ? null : walker), far = to && walk(map, free.from)[to.y * map.cols + to.x];
-  const way = far > 0 && far < Infinity ? [free.from, ...wayTo(map, free.from, to).reverse(), to] : [], most = (free?.reach ?? 1e9) / 5, mid = (c) => `${(c.x + 0.5) * CELL} ${(c.y + 0.5) * CELL}`, line = (list) => list.length > 1 && `M${list.map(mid).join('L')}`;
+  const free = walker && guide(walker), to = free && (goal && !(map.fogOn && map.fog[goal.y * map.cols + goal.x] !== '1') ? goal : free.reach == null ? null : walker), cost = to && walk(map, free.from), far = to && cost[to.y * map.cols + to.x];
+  const steps = (c) => cost[c.y * map.cols + c.x] / 5;
+  const way = far > 0 && far < Infinity ? [free.from, ...wayTo(map, free.from, to).reverse(), to] : [], most = way.slice(1).filter((c) => steps(c) * 5 <= (free.reach ?? 1e9)).length, mid = (c) => `${(c.x + 0.5) * CELL} ${(c.y + 0.5) * CELL}`, line = (list) => list.length > 1 && `M${list.map(mid).join('L')}`;
   return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => gesture.current || setGoal(null)}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
       <${Cloth} w=${map.cols * CELL} h=${map.rows * CELL} id=${map.id} />
-      ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
+      ${map.image && html`<img class=${`map-img ${map.turned ? 'is-turned' : ''}`} src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Life} key=${`life ${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} poke=${poke} />
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
       <${Wear} w=${map.cols * CELL} h=${map.rows * CELL} id=${map.id} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
-      ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}
+      ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${steps(c)}</text></g>`)}</svg>`}
       ${exit && html`<div class=${`way-out ${exit.x > map.cols - 4 ? 'at-right' : exit.x < 3 ? 'at-left' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${exit.x * CELL}px, ${exit.y * CELL}px)` }}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path d="M17 38V10l18 7-18 8" /></svg><span class="token-name">${exit.name ? `To ${exit.name}` : 'Goal'}</span></div>`}
       ${Object.values(map.props ?? {}).map((p) => {
         const at = drag?.id === p.id ? drag : p, name = propNames(PROPS, document.documentElement.dataset.world)[p.kind];

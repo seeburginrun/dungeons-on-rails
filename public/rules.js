@@ -71,7 +71,18 @@ export function moodNow({ music, encounter, maps, activeMap }) {
   if (encounter?.mapId === map.id) return 'battle';
   return map.scene?.mood ?? ([...map.terrain].filter((c) => c === 'g' || c === 't').length > map.terrain.length / 4 ? 'forest' : 'cave');
 }
-export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', l: 'Lava', '#': 'Wall', D: 'Shut door', O: 'Open door', t: 'Tree' };
+export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', p: 'Deep water', m: 'Mud', i: 'Ice', l: 'Lava', '#': 'Wall', D: 'Shut door', O: 'Open door', t: 'Tree' };
+/** Slow ground, which the rules call difficult terrain: every step on it costs two. */
+export const SLOW = 'wpmi';
+/** What each slow ground does. player: on the hero's screen. dm: why, and what to do with it. roll: what a hero rolls when they step onto it. */
+export const SLOW_HELP = {
+  w: { player: 'Wading is slow. Each square of water uses two steps.', dm: 'Shallow water is difficult terrain: each square costs two. Put some between the heroes and what they want, and they have a choice to make.' },
+  m: { player: 'Mud is slow. Each square of it uses two steps.', dm: 'Mud is difficult terrain: each square costs two. Heroes with bows love it when the monsters are the ones who are stuck.' },
+  p: { player: 'Swimming is slow. Each square of deep water uses two steps.', dm: 'Swimming costs two for each square, and heroes roll Athletics when they get in. If they fail, do not drown them. Let the water carry off a boot, or put them down a bit further along.',
+    roll: { key: 'skill:athletics', label: 'Swim', success: 'You kick hard and keep your head up.', fail: 'You go under, and come up coughing.' } },
+  i: { player: 'Ice is slow. Each square of it uses two steps.', dm: 'Ice is difficult terrain, and slippery. A hero who steps onto it makes a Dexterity save of 10 or more, or falls over. Getting up uses half their steps. Monsters can slip too: roll a d20 for them and add their Dexterity.',
+    roll: { key: 'save:dex', label: 'Stay on your feet', success: 'You wobble, and stay up.', fail: 'Your feet slide away. Bump! You are on the floor.' } },
+};
 
 export const mod = (score) => Math.floor((score - 10) / 2);
 export const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -160,9 +171,11 @@ export const monsterHits = (facts) => {
   return [...first.matchAll(/\b(one|two|three|four|five|six)\b(?= [\w ]*?attacks?\b)/g)].reduce((n, m) => n + WORDS[m[1]], 0) || 1;
 };
 export const monsterSpeed = (t, facts) => (t.hp <= 0 || t.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : Math.max(...[...(facts?.speed ?? '30').matchAll(/(?:^|fly )(\d+)/g)].map((m) => Number(m[1]))));
+/** Slow ground that does not slow this monster down: it flies over, or swims. */
+export const easyFor = (facts) => (/fly/.test(facts?.speed) ? SLOW : /swim/.test(facts?.speed) ? 'wp' : '');
 /** What is left of this turn, in squares and attacks. did is what they used their one thing on, if it was not an attack. */
-export function turnLeft(e, map, piece, reach, most) {
-  const gone = walk(map, walkStart(map, piece, e.from))[piece.y * map.cols + piece.x], other = e.did && e.did !== 'attack' ? e.did : null;
+export function turnLeft(e, map, piece, reach, most, easy) {
+  const gone = walk(map, walkStart(map, piece, e.from), easy)[piece.y * map.cols + piece.x], other = e.did && e.did !== 'attack' ? e.did : null;
   return { steps: Math.max(0, Math.floor((reach - gone) / 5)), mostSteps: reach / 5, hits: other ? 0 : Math.max(0, most - (e.did ? e.hits ?? 1 : 0)), mostHits: most, did: other };
 }
 /** The maps of one story in order, from the first to the last. */
@@ -296,8 +309,8 @@ export const NO_MOVE = ['grappled', 'paralyzed', 'petrified', 'restrained', 'unc
 /** What comes with being this species, and with what they did before. */
 export const traitsOf = (h, srd) => [...srd.species[h.species].traits, ...(srd.species[h.species].kinds[h.kind]?.traits.filter((t) => t.level <= h.level).map((t) => t.id) ?? []), ...(srd.backgrounds[h.background].traits ?? [])].map((k) => srd.traits[k]).filter(Boolean);
 export const speedNow = (h, srd) => (h.hp <= 0 || h.conditions.some((c) => NO_MOVE.includes(c)) ? 0 : srd.species[h.species].speed);
-/** How far they can go this turn, in feet. Running is one more go at moving, and so is running before an Action Surge. */
-export const reachNow = (h, srd, e) => speedNow(h, srd) * (1 + (e?.did === 'dash') + !!e?.dash);
+/** How far they can go this turn, in feet. Running is one more go at moving, and so is running before an Action Surge. Getting up off the floor uses half their speed. */
+export const reachNow = (h, srd, e) => Math.max(0, speedNow(h, srd) * (1 + (e?.did === 'dash') + !!e?.dash) - (e?.stood || h.conditions.includes('prone') ? Math.floor(speedNow(h, srd) / 10) * 5 : 0));
 /** Things that can stand on a map. Any of them can have treasure inside. */
 export const PROPS = { chest: 'Treasure chest', barrel: 'Barrel', table: 'Table', campfire: 'Campfire', bookshelf: 'Bookshelf', bed: 'Bed', statue: 'Statue', cart: 'Cart' };
 /** The part of a map to show: every square the players can see within room of these points, with one square of space. Null when there are no points. */
@@ -343,23 +356,33 @@ export function doorUpright(at, cols, rows, i) {
   const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#DO'.includes(c) ? 1 : -1; };
   return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
 }
-/** Feet to walk from one square to every other, round walls and shut doors. Infinity where there is no way. Nobody cuts the corner of a wall. */
-export function walk(map, from) {
-  const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), queue = [from.y * cols + from.x], solid = (x, y) => solidAt(map, y * cols + x);
-  out[queue[0]] = 0;
+/** The same map seen from the other side of the table: turned half way round. Turning it twice gives it back. */
+export function turned(map) {
+  const back = (s) => [...s].reverse().join(''), spot = (p, size = 1) => ({ ...p, x: map.cols - size - p.x, y: map.rows - size - p.y }), all = (list, size) => Object.fromEntries(Object.entries(list ?? {}).map(([k, p]) => [k, spot(p, size && p.size)]));
+  return { ...map, turned: !map.turned, terrain: back(map.terrain), ...(map.fog && { fog: back(map.fog) }), tokens: all(map.tokens, true), props: all(map.props), ...(map.exit && { exit: spot(map.exit) }), ...(map.sparks && { sparks: map.sparks.map((i) => map.terrain.length - 1 - i) }) };
+}
+/** What it costs to step onto a square, in feet. easy: slow ground that does not slow them. */
+const stepCost = (map, i, easy = '') => (SLOW.includes(map.terrain[i]) && !easy.includes(map.terrain[i]) ? 10 : 5);
+/** Feet to walk from one square to every other, round walls and shut doors. Slow ground costs double. Infinity where there is no way. Nobody cuts the corner of a wall. */
+export function walk(map, from, easy) {
+  const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), start = from.y * cols + from.x, solid = (x, y) => solidAt(map, y * cols + x);
+  // Squares wait in a list for each distance, so the nearest always goes next.
+  const lists = [[start]];
+  out[start] = 0;
   // Someone inside a wall steps out to the nearest open squares.
   if (solid(from.x, from.y)) {
     const gap = (i) => Math.max(Math.abs((i % cols) - from.x), Math.abs(Math.floor(i / cols) - from.y)), open = out.flatMap((_, i) => (solid(i % cols, Math.floor(i / cols)) ? [] : [i])), near = open.reduce((n, i) => Math.min(n, gap(i)), Infinity);
-    queue.length = 0;
-    for (const i of open) if (gap(i) === near) { out[i] = near * 5; queue.push(i); }
+    lists[0] = [];
+    for (const i of open) if (gap(i) === near) { out[i] = near * 5; (lists[near] ??= []).push(i); }
   }
-  for (const i of queue) {
+  for (let n = 0; n < lists.length; n++) for (const i of lists[n] ?? []) {
+    if (out[i] < n * 5) continue;
     const x = i % cols, y = Math.floor(i / cols);
     for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
       const a = x + dx, b = y + dy, j = b * cols + a;
-      if (a < 0 || b < 0 || a >= cols || b >= rows || out[j] !== Infinity || solid(a, b) || (dx && dy && (solid(a, y) || solid(x, b)))) continue;
-      out[j] = out[i] + 5;
-      queue.push(j);
+      if (a < 0 || b < 0 || a >= cols || b >= rows || solid(a, b) || (dx && dy && (solid(a, y) || solid(x, b)))) continue;
+      const far = n * 5 + stepCost(map, j, easy);
+      if (far < out[j]) { out[j] = far; (lists[far / 5] ??= []).push(j); }
     }
   }
   return out;
@@ -376,13 +399,17 @@ export function sees(map, a, b) {
 /** The squares walked through on the shortest way, last one first. */
 export function wayTo(map, from, to) {
   const { cols } = map, far = walk(map, from), out = [];
-  for (let at = to; far[at.y * cols + at.x] > 5 && far[at.y * cols + at.x] < Infinity;) {
-    const back = walk(map, at), i = far.findIndex((d, j) => back[j] === 5 && d === far[at.y * cols + at.x] - 5);
+  for (let at = to; far[at.y * cols + at.x] < Infinity;) {
+    const here = at.y * cols + at.x, left = far[here] - stepCost(map, here);
+    if (left <= 0) break;
+    const back = walk(map, at, SLOW), i = far.findIndex((d, j) => back[j] === 5 && d === left);
     if (i < 0) break;
     out.push((at = { x: i % cols, y: Math.floor(i / cols) }));
   }
   return out;
 }
+/** The first slow ground on the way from one square to another, or undefined. */
+export const slowOn = (map, from, to) => [to, ...wayTo(map, from, to)].reverse().map((c) => map.terrain[c.y * map.cols + c.x]).find((c) => SLOW.includes(c));
 /** Where this turn's walking is counted from. If the Dungeon Master put the hero somewhere cut off, counting starts again there. */
 export const walkStart = (map, piece, from) => (from && Number.isFinite(walk(map, from)[piece.y * map.cols + piece.x]) ? from : { x: piece.x, y: piece.y });
 /** What a hero can do on their turn. about: for the player. dm: what it means for the Dungeon Master. check: the roll it needs. */

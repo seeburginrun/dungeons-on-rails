@@ -17,7 +17,7 @@ function rgb(token) {
   g.fillRect(0, 0, 1, 1);
   return (shades[kept] = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3));
 }
-const FLOOR = { f: '--map-floor', O: '--map-floor', g: '--map-grass', t: '--map-grass', d: '--map-dirt', w: '--map-water', l: '--map-lava' };
+const FLOOR = { f: '--map-floor', O: '--map-floor', g: '--map-grass', t: '--map-grass', d: '--map-dirt', w: '--map-water', p: '--map-deep', m: '--map-mud', i: '--map-ice', l: '--map-lava' };
 
 /** Paints the scene, and returns how far away the nearest solid thing is in each column. */
 function paint(g, map, at, [, dx, dy]) {
@@ -57,8 +57,8 @@ function paint(g, map, at, [, dx, dy]) {
       if (!down) { put(x, y, '--map-wall', dim(d) * (line ? 0.6 : 0.9)); continue; }
       const c = cell(Math.floor(wx), Math.floor(wy)), pic = dot(partOf(c) ?? 'floor', wx / 4, wy / 4);
       if (pic) { daub(x, y, pic, dim(d)); continue; }
-      const wave = 'wl'.includes(c) && Math.sin(wx * 9 + Math.sin(wy * 7)) > 0.7;
-      put(x, y, FLOOR[c] ?? '--map-floor', dim(d) * (wave ? 1.15 : line && !'gtwl'.includes(c) ? 0.7 : 0.85 + 0.15 * chance(Math.floor(wx * 6), Math.floor(wy * 6))));
+      const wave = 'wpl'.includes(c) && Math.sin(wx * 9 + Math.sin(wy * 7)) > 0.7;
+      put(x, y, FLOOR[c] ?? '--map-floor', dim(d) * (wave ? 1.15 : line && !'gtwpmil'.includes(c) ? 0.7 : 0.85 + 0.15 * chance(Math.floor(wx * 6), Math.floor(wy * 6))));
     }
   }
 

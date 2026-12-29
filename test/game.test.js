@@ -1021,6 +1021,57 @@ test('days on the road: jobs, what they notice, a night of sleep, and a line in 
   assert.equal(viewFor(t.s, false).road, null);
 });
 
+test('the table map can be turned half way round, and turned back', () => {
+  const map = { cols: 4, rows: 2, terrain: 'gfwDmitl', fog: '11110000', tokens: { a: { x: 0, y: 0, size: 1 }, b: { x: 1, y: 0, size: 2 } }, props: { c: { x: 3, y: 1 } }, exit: { x: 3, y: 0 }, sparks: [1] }, half = R.turned(map);
+  assert.deepEqual([half.terrain, half.fog, half.tokens.a.x, half.tokens.a.y, half.tokens.b.x, half.tokens.b.y, half.props.c.x, half.exit, half.sparks], ['ltimDwfg', '00001111', 3, 1, 1, 0, 0, { x: 0, y: 1 }, [6]]);
+  assert.deepEqual(R.turned(half), { ...map, turned: false });
+});
+
+test('slow ground costs two steps, and the way round it is taken when it is shorter', () => {
+  const map = { cols: 5, rows: 3, terrain: 'fmmmf' + 'fffff' + '#####' }, at = (x, y) => y * 5 + x;
+  assert.equal(R.walk(map, { x: 0, y: 0 })[at(4, 0)], 20, 'round the mud');
+  assert.equal(R.walk(map, { x: 0, y: 0 })[at(1, 0)], 10);
+  assert.equal(R.walk(map, { x: 0, y: 0 }, R.SLOW)[at(1, 0)], 5, 'unless they fly');
+  assert.ok(R.wayTo(map, { x: 0, y: 0 }, { x: 4, y: 0 }).every((c) => c.y === 1));
+  assert.deepEqual(R.wayTo({ cols: 4, rows: 1, terrain: 'fimf' }, { x: 0, y: 0 }, { x: 3, y: 0 }).map((c) => c.x), [2, 1]);
+  assert.equal(R.slowOn({ cols: 4, rows: 1, terrain: 'fimf' }, { x: 0, y: 0 }, { x: 3, y: 0 }), 'i');
+  assert.equal(R.easyFor({ speed: '10 ft., fly 60 ft.' }), R.SLOW);
+});
+
+test('a hero who steps onto ice rolls to stay up, falls over, and gets up when they walk on', () => {
+  const { t, h, map, heroToken } = fight(), go = (x) => t.kid('moveToken', { hero: h, token: heroToken, x, y: 1 }), me = () => t.s.heroes[h], ask = () => t.s.requests.filter((q) => q.slow);
+  t.dm('showMap', { map });
+  t.dm('paint', { map, layer: 'terrain', value: 'i', cells: [12, 13, 14] });
+  t.dm('moveToken', { token: heroToken, x: 1, y: 1 });
+  go(2);
+  assert.deepEqual([ask().length, ask()[0].key, ask()[0].dc], [1, 'save:dex', 10]);
+  t.kid('answer', { hero: h, request: ask()[0].id, dice: [1] });
+  assert.ok(!me().conditions.includes('prone'), 'the Dungeon Master tells it first');
+  t.dm('tell');
+  assert.ok(me().conditions.includes('prone'));
+  go(3);
+  assert.ok(!me().conditions.includes('prone'), 'walking on gets them up');
+  assert.equal(ask().length, 0, 'already on the ice');
+  go(1);
+  go(2);
+  t.kid('answer', { hero: h, request: ask()[0].id, dice: [20] });
+  t.dm('tell');
+  go(1);
+  go(2);
+  assert.equal(ask().length, 0, 'they have the knack of it now');
+  // In a fight, getting up uses half their steps.
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: o.tokenId === heroToken ? 20 : 1 });
+  t.dm('endTurn');
+  assert.equal(t.s.encounter.turn, heroToken);
+  const full = R.speedNow(me(), srd);
+  me().conditions.push('prone');
+  assert.equal(R.reachNow(me(), srd, t.s.encounter), full - Math.floor(full / 10) * 5);
+  go(1);
+  assert.ok(t.s.encounter.stood && !me().conditions.includes('prone'));
+  assert.equal(R.reachNow(me(), srd, t.s.encounter), full - Math.floor(full / 10) * 5, 'and it stays used');
+});
+
 test('friends cheer once each turn, but not for themselves', () => {
   const { t, h, map, heroToken, goblin } = fight();
   t.dm('showMap', { map });

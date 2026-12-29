@@ -105,11 +105,13 @@ Press **I am stuck** on the **Table** tab. Roll a die to answer yes or no, or to
 
 ## Fights that fit your party
 
-The ready-made adventures are made for three or four heroes. With fewer, or with small heroes against a crowd, **What next?** offers to set the weakest monsters aside until the fight is fair. **Bring back** on the **Table** tab puts them on the map again. Hidden monsters stay out of a fight until you show them, or until they are the only ones left.
+The ready-made adventures are made for three or four heroes. With fewer, or with small heroes against a crowd, **What next?** offers to set the weakest monsters aside until the fight is fair. When one strong monster is the problem, it offers to make that one weaker. **Bring back** on the **Table** tab undoes both. Hidden monsters stay out of a fight until you show them, or until they are the only ones left.
 
 **Gentle start to fights** is on from the beginning. In round one, a hit that would drop a hero leaves them on 1 HP, so everyone gets a turn. Turn it off in **Settings**.
 
-When a hero falls, their screen asks for a death save on each of their turns, and DoR counts the good and bad rolls. After three bad ones, you decide what happens to them.
+When a hero falls, their screen asks for a death save on each of their turns, and DoR counts the good and bad rolls. After three bad ones, you decide what happens to them. A friend who can wake them sees that as their first idea. While they wait, they can shout to a friend: that gives the friend a star, which lets them roll a die again. **What next?** tells you when somebody has been down for two rounds.
+
+If every hero falls, the story goes on. Choose what happens: they try again against a weaker enemy, somebody rescues them, or they wake up as prisoners.
 
 ## Magic items and more monsters
 
@@ -278,7 +280,7 @@ Each screen follows its device. To choose for yourself, use **Colours on this sc
 
 ## Doors and walls
 
-Players walk round walls and stop at shut doors, in a fight or out of one. To open a door, a player stands next to it and presses it. You then choose: open it, leave it shut, or say it is stuck and ask for a roll. If the roll works, the door opens by itself. You can also open or shut any door by pressing it on your map with the **Move** tool. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
+Players walk round walls and stop at shut doors, in a fight or out of one. To open a door, a player stands next to it and presses it. You then choose: open it, leave it shut, or say it is stuck and ask for a roll. If the roll works, the door opens by itself. You can also open or shut any door by pressing it on your map with the **Move** tool. When a fight starts, DoR opens any shut door between the heroes and the monsters, so that both sides can reach each other. On a picture map, DoR cannot see the walls in the picture, so nothing stops players there.
 
 ## My view
 
@@ -401,7 +403,7 @@ The newest 20 stay in `data/backups`, along with every backup you make yourself.
 
 ## Work on it
 
-`npm run dev` restarts on changes and `npm test` runs the tests. [game.js](game.js) holds the game and decides what kids may see. [public/rules.js](public/rules.js) holds the D&D maths. `node scripts/build-srd.mjs` rebuilds the rules data.
+`npm run dev` restarts on changes and `npm test` runs the tests. If you use Claude Code, `/table-test` plays the game as a table of new people and looks for places where they get stuck. The steps are in [SKILL.md](.claude/skills/table-test/SKILL.md). [game.js](game.js) holds the game and decides what kids may see. [public/rules.js](public/rules.js) holds the D&D maths. `node scripts/build-srd.mjs` rebuilds the rules data.
 
 ## Credits
 

@@ -671,6 +671,42 @@ test('damage that is dodged can be halved or skipped', () => {
   assert.deepEqual(t.last().applied, [goblin]);
 });
 
+test('everybody hears whether a dodge worked', () => {
+  const { t, map, goblin } = fight(), h = t.kid('createHero', hero({ name: 'Wren', class: 'cleric', skills: ['history', 'medicine'], spells: ['sacred-flame'] })).hero;
+  t.dm('showMap', { map });
+  for (const [die, words] of [[20, /dodged! No damage/], [1, /did not dodge: 2 damage/]]) {
+    t.kid('attack', { hero: h, attack: 'sacred-flame', target: goblin });
+    const { roll } = t.kid('damage', { hero: h, roll: t.last().id, total: 2 }), seen = () => viewFor(t.s, false).rolls.find((r) => r.id === roll);
+    assert.equal(R.dodged(seen()), null);
+    t.dm('applyDamage', { roll, target: goblin, dodge: true, dice: [die] });
+    assert.match(R.dodged(seen()), words);
+  }
+});
+
+test('a small animal can bite, for a flat 1 damage', () => {
+  for (const m of ['badger', 'rat', 'cat', 'sprite']) assert.ok(monsters[m].attacks.some((a) => a.dice === '1'), m);
+  const { t, map, heroToken } = fight(), g = () => viewFor(t.s, true);
+  t.dm('addMonster', { map, monster: 'badger' });
+  const badger = Object.values(t.s.maps[map].tokens).find((x) => x.monster === 'badger');
+  t.dm('attack', { token: badger.id, attack: 0, target: heroToken, dice: [20] });
+  t.dm('damage', { roll: t.last().id });
+  assert.equal(t.last().total, 1);
+  assert.deepEqual(attackFrom({ name: 'Bite', desc: 'Melee Weapon Attack: +0 to hit, reach 5 ft., one target. Hit: 1 piercing damage.' }), { name: 'Bite', bonus: 0, dice: '1', type: 'Piercing' });
+  assert.ok(g());
+});
+
+test('an empty map of your own is a beginning, not the end', () => {
+  const { t, map } = fight();
+  const mine = t.dm('addMap', { name: 'The wood', cols: 9, rows: 9 }).map;
+  t.dm('showMap', { map: mine });
+  t.dm('addHeroes', { map: mine, x: 2, y: 2 });
+  const g = viewFor(t.s, true), steps = nextSteps(g, g.maps[mine], monsters);
+  assert.ok(!steps.some((s) => s.title === 'You made it to the end'));
+  assert.ok(steps.some((s) => s.title === 'What happens in The wood?'));
+  assert.ok(steps.some((s) => s.button === 'Finish the story'));
+  assert.ok(map);
+});
+
 test('hits take the HP off by themselves', () => {
   const { t, h, heroToken, goblin } = fight(), full = t.s.heroes[h].hp;
   t.dm('attack', { token: goblin, attack: 0, target: heroToken, dice: [20] });

@@ -127,7 +127,7 @@ export function SaveAdventure({ game, map, onClose }) {
 /** Ready-made, imported and home-made adventures. */
 export function Adventures({ game, map, path, onClose, onMade, go }) {
   const [list, setList] = useState(null), [busy, setBusy] = useState(false), [world, setWorld] = useState(game.world), [gone, setGone] = useState(null);
-  const load = () => api('/api/adventures').then(setList, (e) => toast(e.message));
+  const [broken, setBroken] = useState(''), load = () => { setBroken(''); api('/api/adventures').then(setList, (e) => setBroken(e.message)); };
   useEffect(() => { load(); }, []);
   const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
   const to = (kind) => (e) => { e.target.closest('dialog').close(); setTimeout(() => go(kind)); }, shown = (list ?? []).filter((a) => a.world === world);
@@ -136,6 +136,7 @@ export function Adventures({ game, map, path, onClose, onMade, go }) {
   return html`<${Dialog} title="Adventures" onClose=${onClose}><div class="stack"><p>The maps are added to yours, with monsters, story and rolls ready. Made for three or four heroes.</p>${path && html`<${Ladder} done=${path} map=${map} go=${(kind) => { document.querySelector('dialog[open]').close(); setTimeout(() => go(kind)); }} />`}
     <${Pills} label="World" options=${worldPills()} value=${world} onPick=${setWorld} />
     ${world !== game.world && html`<p role="status" class="muted">Adding one of these changes your world to ${WORLDS[world].name}. Heroes stay the same, with new names for what they are and carry.</p>`}
+    ${broken ? html`<div role="alert"><p><strong>The list of adventures did not load.</strong> ${broken}</p><button type="button" class="btn btn--primary" onClick=${load}>Try again</button></div>` : !list && html`<p role="status" class="muted">Getting the adventures...</p>`}
     <ul class="party">${shown.map((a) => html`<li key=${a.own ?? a.name}><div><strong>${a.name}</strong>${a === upNext ? html`<p><strong>A good one to play next</strong></p>` : have(a) && html`<p>On your table</p>`}<p class="muted">${a.own ? 'Yours. ' : ''}${a.levels}, ${a.scenes.length === 1 ? '1 map' : `${a.scenes.length} maps`}. ${a.about}</p></div><div class="row">${a.own && html`<button type="button" class="btn btn--quiet" aria-label=${`Delete ${a.name}`} onClick=${() => setGone(a)}>Delete</button>`}<button type="button" class="btn" aria-label=${`Add ${a.name}`} disabled=${busy} onClick=${(e) => add(a, e.target.closest('dialog'))}>Add</button></div></li>`)}</ul>
     <h2>Make your own</h2><ol class="how"><li>Press New map and draw it with Paint.</li><li>Add monsters from the Monsters tab, and drag them into place.</li><li>Add chests and furniture from the Things tab.</li><li>Press Write the story on the Table tab.</li><li>Come back here and press Save as an adventure.</li></ol><p class="muted">You can also add a ready-made one, change it, and save it under a new name.</p>
     <div class="row"><button type="button" class="btn" onClick=${to('map')}>New map</button>${Object.keys(game.maps).length > 0 && html`<button type="button" class="btn" onClick=${to('save')}>Save as an adventure</button>`}

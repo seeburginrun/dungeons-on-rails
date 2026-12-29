@@ -35,7 +35,7 @@ It starts a fresh game in a temporary folder, so the family's own game is safe. 
 
 Three players show most problems. Use five to test waiting. To test a Dungeon Master on a tablet, change the size of `dm` in `SCREENS`.
 
-Take one `look` at every screen before you hand over, to be sure the table works.
+Before you hand over, take one `look` at every screen, open **Adventures** on `dm` to see that the stories are listed, and run `errors`. Then start the table again, so the tester gets a fresh one. Run `errors` once more after the first few minutes of play. The first blind test lost its whole story part to a fault nobody looked for.
 
 ## 2. Pick the people
 

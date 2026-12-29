@@ -1,5 +1,35 @@
 # Playtests
 
+## 29 December 2026: the first blind test
+
+**These were not real people.** One Claude agent, who had not seen the code or the notes, played a parent as Dungeon Master, an 8-year-old, a 13-year-old and a grandparent. It judged only from pictures of the screens.
+
+**No ready-made story was played.** An empty folder went missing from the test game's data, and the Adventures box came up blank with no message. We do not know what removed the folder. The parent made an empty map, added two animals by hand, and the family played one scene and won one fight.
+
+| Who | Play again? (0 to 10) | The moment that decided it |
+| --- | --- | --- |
+| Parent, Dungeon Master | 3 | An Adventures box with nothing in it |
+| Player, 8 | 7 | Throwing fire, and "Hit!" |
+| Player, 13 | 7 | A critical hit, though it did only 4 damage |
+| Grandparent | 4 | Told about 6 damage when the badger had dodged it all |
+
+### Fixed after this test
+
+- A missing folder no longer hides the ready-made adventures or stops backups. If the list fails to load, the box says so and offers **Try again**.
+- When a spell can be dodged, the player hears that it can, and then whether it was. The Dungeon Master's card says so too.
+- The badger had no attack to press. Seventeen small animals and other monsters do a flat 1 damage, and DoR had left those attacks out.
+- An empty map of your own said "You made it to the end". It now asks what happens there.
+
+### What worked
+
+- The 13-year-old typed "Ride one of the rats", and it became a real roll. The tester called this the best moment.
+- Picking a hero, seeing whose turn it is, moving, and the big dice results.
+- Refreshing in the middle of a fight lost nothing.
+
+### What it did not cover
+
+Ready-made stories, a monster attacking, a hero getting hurt, healing, resting, doors, chests, real dice, saved heroes, practice mode and sound. The other problems it found are in the [roadmap](ROADMAP.md).
+
 ## 29 December 2026: the same twelve tables, after the fixes
 
 The same invented people played again, with the seven "must fix" problems corrected. **All 12 tables finished a story.** Seven did the first time. Dice and choices fall differently in every game, so small changes in these numbers mean little.

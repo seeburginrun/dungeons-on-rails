@@ -84,6 +84,20 @@ test('heroes with no picture get the one for their class and species', { timeout
   assert.equal(heroes.b.portrait, 'mine.png');
 });
 
+test('the adventures and backups survive a missing folder', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-')), app = createApp(dir);
+  t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.address().port}`;
+  const cookie = (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"pin":"2468"}' })).headers.get('set-cookie').split(';')[0];
+  for (const f of ['adventures', 'backups']) rmSync(join(dir, f), { recursive: true, force: true });
+  for (const [path, least] of [['adventures', 6], ['backups', 0]]) {
+    const res = await fetch(`${base}/api/${path}`, { headers: { cookie } });
+    assert.equal(res.status, 200, path);
+    assert.ok(Object.values(await res.json()).length >= least);
+  }
+});
+
 test('the family can swap a picture, and put the first one back', { timeout: 20000 }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dor-')), app = createApp(dir);
   t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });

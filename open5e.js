@@ -28,6 +28,8 @@ export function attackFrom(a) {
   // The damage is in the first sentence after "Hit:", or after the bonus in books that leave that word out.
   const rest = text.slice(bonus.index + bonus[0].length), hit = (/\bHit:(.*)/s.exec(rest)?.[1] ?? rest).split(/\.\s+(?=[A-Z])|\bor \d+ \(/)[0];
   const dice = [...hit.matchAll(/\((\d+d\d+(?:\s*[+-]\s*\d+)?)\)/g)].map((m) => m[1].replace(/\s/g, '')).slice(0, 3);
+  // Small animals do a flat 1 damage.
+  if (!dice.length) dice.push(.../^\s*(\d+) \w+ damage/.exec(hit)?.slice(1) ?? []);
   if (!dice.length) return null;
   return { name: str(a.name, 60), bonus: Number(bonus[1] ?? bonus[2]), dice: dice.join('+'), type: /(\w+) damage/.exec(hit)?.[1].replace(/^./, (c) => c.toUpperCase()) ?? '' };
 }

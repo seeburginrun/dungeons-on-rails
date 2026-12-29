@@ -112,8 +112,9 @@ export function createApp(dataDir) {
 
   // Adventures made here are plain files, so they can be copied, shared and backed up.
   const shelf = join(dataDir, 'adventures');
-  mkdirSync(shelf, { recursive: true });
-  const ownAdventures = () => readdirSync(shelf).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { try { const a = readJson(join(shelf, f)); if (a.format === 'dor-adventure' && Array.isArray(a.scenes)) return [{ ...a, world: worldOf(a.world), own: f }]; } catch { /* Said below. */ } { console.log(`Not used: adventures/${f} is damaged.`); return []; } });
+  // Copying or cleaning tools can drop an empty folder. That must not hide the ready-made adventures or stop the backups.
+  const folder = (dir) => { mkdirSync(dir, { recursive: true }); return dir; };
+  const ownAdventures = () => readdirSync(folder(shelf)).filter((f) => f.endsWith('.json')).sort().flatMap((f) => { try { const a = readJson(join(shelf, f)); if (a.format === 'dor-adventure' && Array.isArray(a.scenes)) return [{ ...a, world: worldOf(a.world), own: f }]; } catch { /* Said below. */ } { console.log(`Not used: adventures/${f} is damaged.`); return []; } });
   function saveAdventure({ adventure, remove }) {
     if (remove) {
       if (!ownAdventures().some((a) => a.own === remove)) throw httpError(404, 'That adventure is not here any more.');
@@ -124,16 +125,15 @@ export function createApp(dataDir) {
     const { name, about, levels } = adventure, short = (v, max, what) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw httpError(400, `Write ${what} for the adventure.`); };
     short(name, 60, 'a name'); short(about, 200, 'a short description'); short(levels, 20, 'a level');
     const file = `${name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'adventure'}.json`;
-    writeFileSync(join(shelf, file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
+    writeFileSync(join(folder(shelf), file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
   }
 
   // Backups are plain files too. They never hold the PIN, who is signed in, or the address of the AI.
   const backups = join(dataDir, 'backups'), BACKUP = /^dor-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3})-(auto|mine|before)\.json$/, HOUR = 3600e3, KEPT = 20;
-  mkdirSync(backups, { recursive: true });
-  const allBackups = () => readdirSync(backups).filter((f) => BACKUP.test(f)).sort().reverse();
+  const allBackups = () => readdirSync(folder(backups)).filter((f) => BACKUP.test(f)).sort().reverse();
   let lastAuto = Math.max(0, ...allBackups().filter((f) => f.endsWith('-auto.json')).map((f) => statSync(join(backups, f)).mtimeMs));
   function backUp(kind) {
-    const { auth, sessions, ai, ...saved } = state, path = join(backups, `dor-${new Date().toISOString().slice(0, -1).replace(/[:.]/g, '-')}-${kind}.json`);
+    const { auth, sessions, ai, ...saved } = state, path = join(folder(backups), `dor-${new Date().toISOString().slice(0, -1).replace(/[:.]/g, '-')}-${kind}.json`);
     writeFileSync(`${path}.tmp`, JSON.stringify(saved));
     renameSync(`${path}.tmp`, path);
     // The ones somebody asked for stay. The others make room for newer ones.

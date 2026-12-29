@@ -55,11 +55,23 @@ The first test games found seven problems that stopped a story: shut doors in a 
 7. **"You know how to play D&D now" comes too soon.** Wait until they have finished a story.
 8. **Going on while badly hurt.** When heroes have few HP left, say so on the button that takes them to the next map, and offer a rest there.
 
+From the first [blind test](PLAYTESTS.md), each seen once:
+
+9. **A monster's panel hides "What next?".** Close the panel when the turn moves on, and when the fight is won.
+10. **One player can undo another's friendship.** Ask before an attack on a friend, and tell the table when a friend turns away.
+11. **The player's prompt can sit above the top of an iPad.** Bring it into view when the table asks what they do.
+12. **The map on a phone is a thin strip on your turn.** Give it more room, and keep messages such as Rage off it.
+13. **Hard words for new adults.** "Passive Perception", "1d6+2 bludgeoning" and "Spell save DC 13" need the plain words that younger players get.
+14. **Two buttons that end a turn.** Keep one of "Finish your turn" and "I am done".
+15. **Attacks with nobody to hit.** Before a map is showing, say that this is practice, or wait.
+16. **"Pick an adventure" inside the Adventures box** seems to do nothing. Take it out, or move to the list.
+
 ### Before anyone else gets it
 
-9. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
-10. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
-11. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
+17. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
+18. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
+19. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
+20. Run the blind test again, with a ready-made story from start to finish.
 
 ### After version 1
 

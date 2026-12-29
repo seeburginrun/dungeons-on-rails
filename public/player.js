@@ -66,9 +66,10 @@ function App({ srd: plain }) {
   }, [h?.id, h?.hp, h?.tempHp]);
 
   // The Dungeon Master has said how a roll went. The open roll box shows it, or this does.
-  const held = useRef(new Set()), cheers = useRef(0);
+  const held = useRef(new Set()), dodging = useRef(new Set()), cheers = useRef(0);
   useEffect(() => {
-    for (const r of game?.rolls ?? []) if (r.who.heroId === heroId) { if (r.held) held.current.add(r.id); else if (held.current.delete(r.id) && !flow) toast(`${r.label}: ${r.outcome === 'success' ? 'you did it!' : 'not this time.'} ${r.text}`.trim()); }
+    for (const r of game?.rolls ?? []) if (r.who.heroId === heroId) { if (r.held) held.current.add(r.id); else if (held.current.delete(r.id) && !flow) toast(`${r.label}: ${r.outcome === 'success' ? 'you did it!' : 'not this time.'} ${r.text}`.trim());
+      if (r.kind === 'damage' && r.save && r.target) { if (!r.applied.length) dodging.current.add(r.id); else if (dodging.current.delete(r.id) && !flow) toast(R.dodged(r)); } }
     const list = isMine ? fight.cheers ?? [] : [];
     if (list.length > cheers.current) toast(`${game.heroes[list.at(-1)]?.name ?? 'Somebody'} is cheering for you!`);
     cheers.current = list.length;

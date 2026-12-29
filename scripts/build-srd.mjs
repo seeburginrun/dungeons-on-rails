@@ -91,9 +91,12 @@ const monsters = by(db.Monsters, (m) => ({
   name: m.name, size: SIZES[m.size] ?? 1, type: m.type, cr: m.challenge_rating, ac: m.armor_class[0].value, hp: m.hit_points,
   dex: Math.floor((m.dexterity - 10) / 2), speed: Object.entries(m.speed).map(([k, v]) => (k === 'walk' ? v : `${k} ${v}`)).join(', '),
   stats: [m.strength, m.dexterity, m.constitution, m.intelligence, m.wisdom, m.charisma],
-  attacks: (m.actions ?? []).filter((a) => a.attack_bonus != null && a.damage?.some((d) => d.damage_dice)).map((a) => {
+  attacks: (m.actions ?? []).flatMap((a) => {
+    // Small animals do a flat 1 damage, with no dice to find.
+    const flat = /Attack Roll: \+(\d+).*?Hit: (\d+) (\w+) damage/.exec(a.desc);
+    if (a.attack_bonus == null || !a.damage?.some((d) => d.damage_dice)) return flat ? [{ name: a.name, bonus: Number(flat[1]), dice: flat[2], type: flat[3] }] : [];
     const extra = /if the attack roll had Advantage/.test(a.desc) ? a.damage.slice(0, 1) : a.damage;
-    return { name: a.name, bonus: a.attack_bonus, dice: extra.map((d) => d.damage_dice?.replace(/\s/g, '')).filter(Boolean).join('+'), type: a.damage[0].damage_type?.name ?? '' };
+    return [{ name: a.name, bonus: a.attack_bonus, dice: extra.map((d) => d.damage_dice?.replace(/\s/g, '')).filter(Boolean).join('+'), type: a.damage[0].damage_type?.name ?? '' }];
   }),
   notes: ['special_abilities', 'actions', 'bonus_actions', 'reactions', 'legendary_actions'].flatMap((k) => (m[k] ?? []).map((a) => ({ name: a.name, text: clean(a.desc) }))),
 }));

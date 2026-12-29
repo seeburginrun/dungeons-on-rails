@@ -264,6 +264,9 @@ export function healDice(h, srd, heal, at) {
   return `${heal.n + heal.more * (slot - srd.spells[heal.id].level)}d${heal.d}${signed((heal.flat ? 0 : mod(h.abilities[spellAbility(h, srd)])) + disciple)}`;
 }
 
+/** What became of damage that can be dodged, or null while nobody has rolled for it. */
+export const dodged = (r) => (!r?.save || !r.applied?.length ? null : r.took === 0 ? `${r.target.name} dodged! No damage.` : r.took < r.total ? `${r.target.name} dodged part of it: ${r.took} damage.` : `${r.target.name} did not dodge: ${r.took} damage.`);
+
 export function parseDice(expr) {
   const text = String(expr).replace(/\s/g, '').replace(/−/g, '-');
   if (!/^[+-]?\d+(d\d+)?([+-]\d+(d\d+)?)*$/i.test(text) || /-\d+d/i.test(text)) return null;

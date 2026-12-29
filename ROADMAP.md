@@ -38,48 +38,29 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## Version 1
 
-Version 1 is ready when a family that has never played can start a story, finish it, and want another. This list comes from [twelve test games](PLAYTESTS.md) with invented new players. The number of tables that hit each problem is in brackets.
+Version 1 is ready when a family that has never played can start a story, finish it, and want another. This list comes from [twelve test games](PLAYTESTS.md) with invented new players.
 
 ### Must fix: these stop a story (built)
 
 The first test games found seven problems that stopped a story: shut doors in a fight, ideas in front of the story, lost fights, heroes who stay down, chests and tables that did not open, a roll box that stayed, and "What next?" out of sight on a tablet. All seven are built. The same twelve tables played again, and every one finished a story.
 
-### Should fix: these make it slow or confusing
+### Should fix: these make it slow or confusing (built)
 
-1. **Waiting in a fight with five players.** Put all the cheers for a turn in one message. Give people who wait a small thing to decide. Warn a player before the Dungeon Master ends their turn.
-2. **Too much on the Dungeon Master's page.** Fold away old rolls and finished parts, so the page stays about as long as it was at the start.
-3. **Stories made for three or four heroes.** Let the Dungeon Master say how many are playing, and fit every fight to that before the story starts.
-4. **Moves that cannot be used now.** Hide Rage while raging, and moves that need a short rest.
-5. **Going up a level.** Add "Pick good ones for me", as the hero maker has, and fix "Pick 1 spells".
-6. **Long hero pages on a phone.** Fold the parts a new player does not need yet. The longest was over seven screens.
-7. **"You know how to play D&D now" comes too soon.** Wait until they have finished a story.
-8. **Going on while badly hurt.** When heroes have few HP left, say so on the button that takes them to the next map, and offer a rest there.
+Twenty-two smaller problems came from the same games and from two [blind tests](PLAYTESTS.md). All are built: something to do while waiting, stories fitted to the number of players, shorter pages, plain words for new adults, moves that hide when they cannot be used, and a clearer last page.
 
-From the first [blind test](PLAYTESTS.md), each seen once:
+### Easier for children (built)
 
-9. **A monster's panel hides "What next?".** Close the panel when the turn moves on, and when the fight is won.
-10. **One player can undo another's friendship.** Ask before an attack on a friend, and tell the table when a friend turns away.
-11. **The player's prompt can sit above the top of an iPad.** Bring it into view when the table asks what they do.
-12. **The map on a phone is a thin strip on your turn.** Give it more room, and keep messages such as Rage off it.
-13. **Hard words for new adults.** "Passive Perception", "1d6+2 bludgeoning" and "Spell save DC 13" need the plain words that younger players get.
-14. **Two buttons that end a turn.** Keep one of "Finish your turn" and "I am done".
-15. **Attacks with nobody to hit.** Before a map is showing, say that this is practice, or wait.
-16. **"Pick an adventure" inside the Adventures box** seems to do nothing. Take it out, or move to the list.
-
-From the second blind test, each seen once unless it says more:
-
-17. **New adults get less help than children.** Explain a word such as initiative before the first roll, at every level, until the player has done it once.
-18. **Tips push the gold button out of sight (4 times).** Put the button above the tip, or shorten the tip.
-19. **"Next turn" is gold while a player is still choosing.** Make it plain until they have done something.
-20. **Presses with no answer.** Say why when a player presses a dark square, or a floor square they cannot walk to.
-21. **The last page.** Balloons run behind pale words, and a phone does not show that there is more below.
-22. **The first talk asks what players have answered already.** Fill in what they said while making their heroes.
+- A speaker button reads questions, letters and moves out loud.
+- Up to three picture buttons on a turn, with the rest folded away.
+- A plan and something to spot while others play.
+- An answer to every press on the map.
+- A second chance before hurting a friend or ending a turn too soon.
 
 ### Before anyone else gets it
 
-23. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
-24. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
-25. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
+1. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
+2. Try it on a real iPad and iPhone, listen to the speaker buttons, and print a map, a hero and the paper pieces.
+3. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
 ### After version 1
 

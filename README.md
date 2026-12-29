@@ -31,6 +31,8 @@ Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero'
 
 Before a fight, the **Table** tab shows how hard it is for the heroes on the map.
 
+**A voice for anyone who does not read yet.** At 8+, a speaker button sits on questions, letters, moves and tips. Press it, and the device reads that box out loud. Press again to stop. It uses a voice that is already on the device, so the words go nowhere. Anyone can turn the buttons on or off at the bottom of the **Hero** page, under **Change how this screen looks and sounds**.
+
 ## Adventures
 
 Select **Adventures** on the Dungeon Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
@@ -74,11 +76,15 @@ When it is a player's turn in a fight, their screen asks **What do you want to d
 - **Something else:** cast a spell, dodge, hide or help a friend. They get one main thing: this or an attack. **Heal** joins the first choices when somebody they can heal is at half HP or less.
 - **I am done:** ends the turn.
 
+At 8+ and 11+, the screen shows up to three big buttons with pictures, and the best one is gold. The rest is under **More choices**. If they press **I am done** too soon, it asks them to press again.
+
+**While they wait,** players choose a plan for their next turn, such as **Help Kit**. It comes first when their turn starts. Then they get something to spot, such as how many monsters can still fight. **Ask if they are finished** on your screen gives a slow player a nudge before you move on.
+
 On an iPad, their turn fills the hero page with a big portrait and only these choices. **Show my whole page** brings the rest back. On a phone, the map follows the hero. **See it all** shows everything they have seen, and pressing it again goes back.
 
-Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
+Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. A friend is never picked, and an attack on one asks first. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
-The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Each player can press **Turn tips off**, and turn them on again at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Players at 14+ and Adult can press **Turn tips off** on their turn. Anyone can turn tips off or on at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
 ## Ground that slows you down
 
@@ -105,7 +111,7 @@ Press **I am stuck** on the **Table** tab. Roll a die to answer yes or no, or to
 
 ## Fights that fit your party
 
-The ready-made adventures are made for three or four heroes. With fewer, or with small heroes against a crowd, **What next?** offers to set the weakest monsters aside until the fight is fair. When one strong monster is the problem, it offers to make that one weaker. **Bring back** on the **Table** tab undoes both. Hidden monsters stay out of a fight until you show them, or until they are the only ones left.
+When you add a ready-made adventure, say how many players you have. DoR then sets the weakest monsters aside, or makes a strong one weaker, before the story starts. If the party changes later, **What next?** offers to do the same again. **Bring back** on the **Table** tab undoes both. Hidden monsters stay out of a fight until you show them, or until they are the only ones left.
 
 **Gentle start to fights** is on from the beginning. In round one, a hit that would drop a hero leaves them on 1 HP, so everyone gets a turn. Turn it off in **Settings**.
 

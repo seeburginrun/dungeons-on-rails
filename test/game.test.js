@@ -309,7 +309,7 @@ const cellar = (heroes) => {
 };
 test('a small party gets a smaller fight, and the extras can come back', () => {
   for (const [n, left] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
-    const { t, map, steps, foes } = cellar(n), first = steps()[0];
+    const { t, map, steps, foes } = cellar(n), first = (t.dm('updateMap', { map, told: true, skip: 'letter:A note nailed to the cellar door' }), steps()[0]);
     assert.equal(first.learn === 'fit', n < 4, `${n} heroes`);
     if (n < 4) t.dm(...first.do);
     assert.equal(foes().filter((x) => !x.hidden).length, left);
@@ -324,13 +324,14 @@ test('a small party gets a smaller fight, and the extras can come back', () => {
 test('the guide waits until they meet, and forgets what is skipped', () => {
   const { t, map, ids, steps, foes } = cellar(4), has = (w) => steps().some((s) => w.test(s.title + s.button));
   t.dm('updateMap', { map, told: true });
+  assert.equal(steps()[0].button, 'Send: A note nailed to the cellar door');
+  t.dm('updateMap', { map, skip: steps()[0].skip });
   assert.equal(steps()[0].button, 'H0 tries: Listen at the door');
   assert.deepEqual(steps()[1].do[1].adv, 'advantage', 'a friend can help');
   assert.ok(!has(/Make friends with a rat/), 'no rat to befriend yet');
   t.dm('updateMap', { map, skip: steps()[0].skip });
   assert.ok(!has(/Listen at the door/));
   t.dm('updateMap', { map, skip: 'roll:Climb over the barrels' });
-  t.dm('updateMap', { map, skip: steps().find((s) => s.skip?.startsWith('letter'))?.skip ?? 'x' });
   assert.equal(steps()[0].title, 'Let them explore');
   assert.match(steps()[1].button, /^Open the door to the (east|south)$/);
   t.dm('door', { map, cell: 3 * 18 + 6 });
@@ -389,6 +390,7 @@ test('one strong monster is made fair for small heroes, and strong again', () =>
   t.dm('showMap', { map });
   t.dm('addHeroes', { map, x: 2, y: 8 });
   t.dm('talk', { talk: {} });
+  t.dm('updateMap', { map, told: true, skip: 'letter:The wizard’s letter' });
   const g = viewFor(t.s, true), step = nextSteps(g, g.maps[map], monsters, srd)[0], was = structuredClone(vask());
   assert.match(step.title, /Captain Vask: too strong for 5 heroes/);
   t.dm(...step.do);
@@ -495,7 +497,7 @@ test('Search opens the thing itself', () => {
 
 test('a player knocks, and the Dungeon Master answers', () => {
   const { t, ids: [h], map, steps } = cellar(1), door = 3 * 18 + 6, me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId).id;
-  t.dm('updateMap', { map, fogAll: true });
+  t.dm('updateMap', { map, fogAll: true, told: true, skip: 'letter:A note nailed to the cellar door' });
   assert.throws(() => t.kid('knock', { hero: h, cell: door }), /Walk up/);
   t.dm('moveToken', { token: me, x: 5, y: 3 });
   assert.throws(() => t.kid('knock', { hero: h, cell: 0 }), /no shut door/);
@@ -705,6 +707,29 @@ test('an empty map of your own is a beginning, not the end', () => {
   assert.ok(steps.some((s) => s.title === 'What happens in The wood?'));
   assert.ok(steps.some((s) => s.button === 'Finish the story'));
   assert.ok(map);
+});
+
+test('the story comes first, then the letter, and only then doors and too many monsters', () => {
+  const t = table();
+  t.kid('createHero', hero());
+  const map = t.dm('importAdventure', { adventure: adventures.find((a) => a.name === 'The Rats of Barrel Inn') }).map, order = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters).map((s) => s.learn).filter(Boolean); }, kids = () => viewFor(t.s, false);
+  t.dm('showMap', { map });
+  t.dm('addHeroes', { map, ...t.s.maps[map].start });
+  t.dm('talk', { talk: {} });
+  const before = order();
+  assert.ok(before.includes('fit'));
+  assert.equal(before[0], 'read');
+  const me = kids(), h = Object.values(me.heroes)[0], mine = Object.values(me.map.tokens).find((x) => x.heroId === h.id).id;
+  assert.equal(playerNext(me, h, mine, []).title, 'The story is about to start');
+  t.dm('updateMap', { map, told: true });
+  assert.equal(order()[0], 'letter');
+  assert.notEqual(playerNext(kids(), h, mine, []).title, 'The story is about to start');
+  // Standing on the flag is a question for the Dungeon Master, while there is no next map.
+  t.dm('moveToken', { map, token: mine, ...t.s.maps[map].exit });
+  const goal = nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters)[0];
+  assert.equal(goal.learn, 'goal');
+  t.dm(...goal.do);
+  assert.ok(!order().includes('goal'));
 });
 
 test('hits take the HP off by themselves', () => {

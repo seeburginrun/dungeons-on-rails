@@ -66,12 +66,20 @@ From the first [blind test](PLAYTESTS.md), each seen once:
 15. **Attacks with nobody to hit.** Before a map is showing, say that this is practice, or wait.
 16. **"Pick an adventure" inside the Adventures box** seems to do nothing. Take it out, or move to the list.
 
+From the second blind test, each seen once unless it says more:
+
+17. **New adults get less help than children.** Explain a word such as initiative before the first roll, at every level, until the player has done it once.
+18. **Tips push the gold button out of sight (4 times).** Put the button above the tip, or shorten the tip.
+19. **"Next turn" is gold while a player is still choosing.** Make it plain until they have done something.
+20. **Presses with no answer.** Say why when a player presses a dark square, or a floor square they cannot walk to.
+21. **The last page.** Balloons run behind pale words, and a phone does not show that there is more below.
+22. **The first talk asks what players have answered already.** Fill in what they said while making their heroes.
+
 ### Before anyone else gets it
 
-17. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
-18. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
-19. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
-20. Run the blind test again, with a ready-made story from start to finish.
+23. Play two evenings with real people, one of them on paper. Watch, and write down where they stop.
+24. Try it on a real iPad and iPhone, and print a map, a hero and the paper pieces.
+25. Choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
 ### After version 1
 

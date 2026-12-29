@@ -144,14 +144,18 @@ function TurnTray({ game, book, srd, teach }) {
 
 function Guide({ game, map, book, srd, go, lessons, setLessons }) {
   const [main, ...rest] = nextSteps(game, map, book, srd), [idea, setIdea] = useState(null), [busy, setBusy] = useState(false), ideas = ideasFor(game, map);
+  // Somebody else can change this box just as the Dungeon Master presses it. That press was meant for the old one.
+  const box = useRef(null), mine = useRef(false), changed = useRef({}), now = [main.title, main.button, ...rest.map((s) => s.button)].join('|');
+  if (changed.current.now !== now) changed.current = { now, at: Date.now() };
+  useEffect(() => { if (mine.current && box.current.getBoundingClientRect().top < 60) box.current.scrollIntoView({ block: 'start' }); mine.current = false; }, [now]);
   const lesson = !lessons.off && !lessons.done.includes(main.learn) && LESSONS[main.learn];
-  const run = async (step) => { setBusy(true); const ok = !step.do || (await act(...step.do)); setBusy(false); setIdea(null); if (ok && step.go) go(step.go); };
-  return html`<section class="guide" data-tour="guide" data-help="The next thing to do. The gold button does it for you." aria-label="What next?"><div role="status"><h2>${main.title}</h2></div>${main.text && html`<p>${main.text}</p>`}${main.say && html`<p class="say">${main.say}</p>`}
+  const run = async (step) => { if (Date.now() - changed.current.at < 500) return toast('This box just changed. Read it, then press again.'); mine.current = true; setBusy(true); const ok = !step.do || (await act(...step.do)); setBusy(false); setIdea(null); if (ok && step.go) go(step.go); };
+  return html`<section class="guide" ref=${box} data-tour="guide" data-help="The next thing to do. The gold button does it for you." aria-label="What next?"><div role="status"><h2>${main.title}</h2></div>${main.text && html`<p>${main.text}</p>`}${main.say && html`<p class="say">${main.say}</p>`}
     ${lesson && html`<div class="lesson"><p><strong>${lesson[0]}</strong> ${lesson[1]}</p><button type="button" class="btn btn--quiet" onClick=${() => setLessons({ ...lessons, done: [...lessons.done, main.learn] })}>Got it</button></div>`}
     ${main.button && html`<button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => run(main)}>${main.button}</button>`}
     ${main.skip && html`<button type="button" class="btn btn--quiet" data-tip="Leaves this out, and shows the next step." disabled=${busy} onClick=${() => run({ do: ['updateMap', { map: map.id, skip: main.skip }] })}>Skip this</button>`}
-    ${rest.filter((s) => s.button).slice(0, main.more ?? 2).map((s) => html`<button type="button" class="btn btn--quiet" key=${s.button} disabled=${busy} onClick=${() => run(s)}>Or: ${s.button}</button>`)}
-    ${map && html`<button type="button" class="btn" data-tip="Something to say or do when the story slows down." onClick=${() => setIdea(idea == null ? 0 : (idea + 1) % ideas.length)}>${idea == null ? 'Give me a story idea' : 'Another idea'}</button><button type="button" class="btn" data-tip="The players talk to somebody you did not plan? Get a name, a habit, a want and a secret." onClick=${() => go({ dialog: 'people' })}>They talk to somebody new</button>`}${ideas[idea] && html`<p role="status">${ideas[idea]}</p>`}</section>`;
+    <div class="loose">${rest.filter((s) => s.button).slice(0, main.more ?? 2).map((s) => html`<button type="button" class="btn btn--quiet" key=${s.button} disabled=${busy} onClick=${() => run(s)}>Or: ${s.button}</button>`)}</div>
+    <div class="loose">${map && html`<button type="button" class="btn" data-tip="Something to say or do when the story slows down." onClick=${() => setIdea(idea == null ? 0 : (idea + 1) % ideas.length)}>${idea == null ? 'Give me a story idea' : 'Another idea'}</button><button type="button" class="btn" data-tip="The players talk to somebody you did not plan? Get a name, a habit, a want and a secret." onClick=${() => go({ dialog: 'people' })}>They talk to somebody new</button>`}</div>${ideas[idea] && html`<p role="status">${ideas[idea]}</p>`}</section>`;
 }
 
 /** Story, notes and ready-made rolls that came with this map. */

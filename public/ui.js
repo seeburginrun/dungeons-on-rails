@@ -244,7 +244,7 @@ export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${pro
  */
 function RollSteps({ flow, onClose }) {
   const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
-  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(flow.targets?.[0]?.id ?? ''), [choosing, setChoosing] = useState(false);
+  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(() => { const t = flow.targets?.[0]; return t && (!t.friend || t.id === flow.aim) ? t.id : ''; }), [choosing, setChoosing] = useState(false);
   const hero = flow.hero, atk = flow.attack, brief = R.PLAY[hero?.play]?.brief;
   const run = async (type, data) => {
     setBusy(true);
@@ -269,18 +269,18 @@ function RollSteps({ flow, onClose }) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
     // The Dungeon Master may tell them the result while this is open.
-    const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', more = roll.kind === 'attack' && roll.outcome !== 'miss';
+    const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', piece = (game.map ?? game.maps?.[game.activeMap])?.tokens[roll.target?.tokenId], beaten = piece && !piece.heroId && R.out(piece), more = roll.kind === 'attack' && roll.outcome !== 'miss';
     const star = hero && game.heroes[hero.id]?.star && ['check', 'attack'].includes(roll.kind) && roll.dice.length > 0 && !roll.again && !['Initiative', 'Death save'].includes(roll.label) && (live.held || !['success', 'hit'].includes(live.outcome)) && game.rolls.findLast((r) => r.who.heroId === hero.id)?.id === roll.id;
     body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>${star && html`<div class="star-box"><p><${Star} /> <strong>You have a star.</strong> Roll again? You must keep the new roll.</p><div class="row row--center"><button type="button" class="btn" disabled=${busy} onClick=${() => again()}>Use my star</button><label class="field field--inline"><span>Real die</span><input type="number" inputmode="numeric" name="star-die" autocomplete="off" min="1" max="20" value=${real} onInput=${(e) => setReal(e.target.value)} /></label>${real && html`<button type="button" class="btn" disabled=${busy} onClick=${() => again(Number(real))}>I rolled ${real}</button>`}</div></div>`}`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
-        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Dungeon Master rolls for that.'}` : roll.applied?.length ? '. It is off their HP.' : ''}</p>`}</${Rolled}>`;
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Dungeon Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Rolled}>`;
   } else {
     body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
       ${atk && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}
       ${atk && flow.targets.length > 0 && (choosing || !target) && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
-        <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>`}
+        <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}${t.friend ? ' (a friend)' : ''}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
         : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Dungeon Master says you get two dice.'}</p>`}`}
           ${flow.request && adv !== 'normal' && html`<p class="ask">${explain ? `${why} This is called ${adv}.` : `You have ${adv}.`}</p>`}

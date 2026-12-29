@@ -1,5 +1,38 @@
 # Playtests
 
+## 29 December 2026: the second blind test, a whole story
+
+**These were not real people.** A new Claude agent, who had not seen the code or the notes, played a 67-year-old Dungeon Master, two players aged 8 and 11, and a tired parent with real dice. It judged only from pictures of the screens.
+
+**They played The Rats of Barrel Inn from setting up to the last page.** It took 220 looks. Setting up took 41 of them.
+
+| Who | Play again? (0 to 10) | The moment that decided it |
+| --- | --- | --- |
+| Dungeon Master, 67 | 8 | Being asked "Could it go wrong in an interesting way?" |
+| Player, 8 | 8 | "17, Hit!", and telling everyone how they beat the rat |
+| Player, 11 | 10 | A star turned a failed roll into a new friend |
+| Parent | 6 | One attack all evening, and the rat dodged it |
+
+### Fixed after this test
+
+- **Buttons moved as somebody pressed them.** A drawing fault put the buttons of "What next?" in the wrong order, and another player's move could change the box under a finger. The order holds now, and a press in the first half second after a change does nothing but say so. On the last page, your own ending now stays above everybody else's.
+- **The story came too late.** It now comes before doors, too many monsters and the dark. On the first map, the letter follows it. Until then, players are told to listen.
+- **An attack aimed at a friend.** Friends come last in the list, are marked, and are never picked for you.
+- **Nobody told the Dungeon Master that a hero had reached the goal,** when there was no next map.
+- **The players' screens said the story was over** before the Dungeon Master had told the ending.
+- The box scrolls back to its top after you press a button in it. A beaten monster is named as down. The last page has the story's name, and never praises a hit for 0.
+
+### What worked
+
+- "I want to try...", with the Dungeon Master choosing yes, no or a roll.
+- Making friends with a monster counts as a win.
+- The number grid for real dice, and something to do while waiting.
+- Refreshing in the middle of a fight, and the next story picking up from the last one.
+
+### What it did not cover
+
+A hero falling, a second map, going up a level, an attack roll with real dice, and the Dungeon Master's settings and music. The tester pressed faster than people do, so moving buttons may be rarer at a real table. One refused request on a player's screen has no known cause.
+
 ## 29 December 2026: the first blind test
 
 **These were not real people.** One Claude agent, who had not seen the code or the notes, played a parent as Dungeon Master, an 8-year-old, a 13-year-old and a grandparent. It judged only from pictures of the screens.

@@ -756,7 +756,8 @@ const dmOnly = {
     if (a.done) {
       const at = s.tales?.at(-1)?.t ?? 0, map = s.maps[s.activeMap], lines = (s.journal ?? []).filter((e) => e.t > at && !['next', 'moment', 'level', 'idea'].includes(e.kind) && !e.tie).map((e) => e.text).slice(-40);
       const about = (h) => `${srd.species[h.species].name} ${srd.classes[h.class].name.toLowerCase()}`;
-      s.tales = [...(s.tales ?? []), { ...s.ending, t: Date.now(), title: str(a.title ?? '', 80, 'title') || map?.from || s.name, lines, heroes: s.ending.heroes.map((h) => ({ ...h, about: about(s.heroes[h.id]) })) }].slice(-30);
+      s.ending.title = str(a.title ?? '', 80, 'title') || map?.from || s.name;
+      s.tales = [...(s.tales ?? []), { ...s.ending, t: Date.now(), lines, heroes: s.ending.heroes.map((h) => ({ ...h, about: about(s.heroes[h.id]) })) }].slice(-30);
     }
     delete s.found;
     delete s.recap;
@@ -1115,7 +1116,7 @@ const dmOnly = {
       if (amount > 0) { delete token.friend; earn(s.heroes[r.who.heroId], 'hit'); }
       hurt(token, token.maxHp, -amount);
       if (up && token.hp <= 0) deed(s, r.who.heroId, R.fightWon(s) ? 55 : 42, `${R.fightWon(s) ? 'Won the fight against' : 'Beat'} ${token.name} with ${r.label}`);
-      else deed(s, r.who.heroId, r.total, `Hit ${token.name} for ${amount} with ${r.label}`);
+      else if (amount > 0) deed(s, r.who.heroId, r.total, `Hit ${token.name} for ${amount} with ${r.label}`);
     }
     r.applied.push(token.id);
   },

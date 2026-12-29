@@ -199,14 +199,14 @@ export function progress({ maps, encounter }, map) {
 export function storyFor(s, map) {
   const { at, of, done, list, told } = progress(s, map), next = done && list[at];
   // The goal waits until the Dungeon Master has told the start of the story.
-  if (!done && !told) return { at, of, done, name: map.scene.goal ? map.name : null, goal: null, next: null, exit: null };
+  if (!done && !told) return { at, of, done, wait: true, name: map.scene.goal ? map.name : null, goal: null, next: null, exit: null };
   return { at, of, done, name: map.scene ? map.name : null, goal: map.scene?.goal || null, next: next ? next.name : null, exit: (!(done && !next) && map.exit) || null };
 }
 /** One or two sentences on what to do now. from is the player's own piece, when there is one. walk is whether players move themselves. */
 export function storyWords(story, from, walk) {
   const x = from && story.exit ? story.exit.x - from.x : 0, y = from && story.exit ? story.exit.y - from.y : 0, side = [Math.abs(y) > 1 && (y > 0 ? 'down' : 'up'), Math.abs(x) > 1 && (x > 0 ? 'to the right' : 'to the left')].filter(Boolean).join(' and ');
   if (!story.done) return story.goal ? `Your goal: ${story.goal}${story.exit ? ` ${from && !side ? 'You are at the gold flag, so look around.' : `Look for the gold flag${side ? `, ${side}` : ''}.`}` : ''}` : '';
-  if (!story.next) return 'You did it! That was the last part of this story.';
+  if (!story.next) return 'You did it! Look around for anything you missed. The Dungeon Master will tell you how it ends.';
   if (!story.exit || !walk) return `You did it! Next: ${story.next}. Tell the Dungeon Master when you are ready to go.`;
   return `You did it! Next: ${story.next}. ${from && !side ? 'You are at the gold flag, so tell the Dungeon Master you are ready.' : `Walk to the gold flag${side ? `, ${side}` : ''}.`}`;
 }

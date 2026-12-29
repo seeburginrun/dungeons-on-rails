@@ -63,6 +63,9 @@ function App({ srd: plain }) {
     if (old) act('learn', { hero: h.id, keys: old.filter((k) => CONCEPTS.some(([key]) => key === k)) }).then((ok) => { if (ok) localStorage.removeItem(at); });
   }, [h?.id, game?.practice]);
 
+  // When the table turns to them, the question has to be on the screen.
+  const asked_ = isMine || (!!h && game.spot === h.id);
+  useEffect(() => { if (asked_) { document.querySelector('.pane')?.scrollTo(0, 0); scrollTo(0, 0); } }, [asked_]);
   useEffect(() => { setWhole(false); setAim(null); if (isMine && wide) setTab('hero'); }, [isMine, fight?.round]);
 
   // Say so when health changes, whoever changed it. This is a tip, so it stops when tips do.

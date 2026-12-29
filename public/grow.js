@@ -6,7 +6,7 @@ export const count = (h, what) => { h.done = { ...h.done, [what]: (h.done?.[what
 /** They have done this enough times that they do not need it explained. */
 export const knows = (h, what) => (h.done?.[what] ?? 0) >= 5;
 /** Ready to try it all on paper. */
-export const seasoned = (h) => (h.done?.turn ?? 0) >= 8 && (h.done?.check ?? 0) >= 5;
+export const seasoned = (h) => (h.done?.turn ?? 0) >= 8 && (h.done?.check ?? 0) >= 5 && !!h.badges?.includes('story');
 
 // How many skills a hero is an expert in from each of these.
 const EXPERT = { Expertise: 2, 'Deft Explorer': 1, Scholar: 1 }, SCHOLAR = ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'];
@@ -66,6 +66,7 @@ export function levelGains(h, srd, picks = {}) {
   };
 }
 export const LEVEL_WORDS = { feat: 'feat', boost: 'ability points', skills: 'new skills', list: 'kind of magic', minor: 'cantrips for Magic Initiate', first: 'spell for Magic Initiate', expertise: 'skills to be an expert in', styles: 'way to fight', cantrips: 'cantrips', spells: 'spells' };
+const ONE_WORD = { boost: 'ability point', skills: 'new skill', minor: 'cantrip for Magic Initiate', expertise: 'skill to be an expert in', cantrips: 'cantrip', spells: 'spell' };
 export const NO_PICKS = Object.fromEntries(Object.keys(LEVEL_WORDS).map((k) => [k, []]));
 /** What is wrong with these choices, or null. picks: { feat: ['skilled'], skills: [...], ... }, with the same keys as LEVEL_WORDS. No feat means ability points. */
 export function levelProblem(h, srd, picks) {
@@ -73,7 +74,7 @@ export function levelProblem(h, srd, picks) {
   const { need, from, feat, most } = levelGains(h, srd, picks), all = { ...NO_PICKS, ...picks, feat: feat ? [feat] : [] };
   for (const [k, n] of Object.entries(need)) {
     const list = all[k];
-    if (list.length !== n) return `Pick ${n} ${n === 1 && k === 'boost' ? 'ability point' : LEVEL_WORDS[k]}. You have ${list.length}.`;
+    if (list.length !== n) return `Pick ${n} ${(n === 1 && ONE_WORD[k]) || LEVEL_WORDS[k]}. You have ${list.length}.`;
     if (!list.every((x) => from[k].includes(x)) || (k !== 'boost' && new Set(list).size !== list.length)) return 'You cannot pick that one.';
   }
   const magic = [...all.minor, ...all.first, ...all.cantrips, ...all.spells];
@@ -164,9 +165,9 @@ export function workings(h, srd, { check, attack }) {
   if (kind === 'ability') return { name: R.ABILITIES[k], total: ability(k)[1], parts: [ability(k)] };
   return null;
 }
-/** The rule behind a press, in one or two short sentences. It says a little more as they play more. Nothing for adults, who asked for nothing extra. */
+/** The rule behind a press, in one or two short sentences. It says a little more as they play more. Adults asked for nothing extra, so they get it for the first few rolls only. */
 export function ruleText(h, srd, what) {
-  const w = R.PLAY[h.play]?.help && workings(h, srd, what), n = h.done?.[what.attack ? 'attack' : 'check'] ?? 0;
+  const n = h.done?.[what.attack ? 'attack' : 'check'] ?? 0, w = (R.PLAY[h.play]?.help || n < 3) && workings(h, srd, what);
   if (!w) return null;
   const d20 = `d20 ${w.total < 0 ? '−' : '+'} ${Math.abs(w.total)}`, from = w.parts.map(([name, x]) => `${R.signed(x)} from ${name}`).join(', ').replace(/^\+8 from every spell/, '8 to start with').replace(/, ([^,]*)$/, ' and $1');
   if (w.save) return n < 3 ? null : `They need ${w.total} or more on a ${R.ABILITIES[w.save]} save. That is your spell save DC${n < 10 ? '.' : `: ${from}.`}`;

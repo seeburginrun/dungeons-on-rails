@@ -268,8 +268,8 @@ function RollSteps({ flow, onClose }) {
   const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
 
   const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
-  // One line for each odd word, where it first matters. Adults asked for nothing extra.
-  const explain = R.PLAY[hero?.play]?.help, why = { advantage: 'Something is helping you, so you roll two dice and the higher one counts.', disadvantage: 'Something is in your way, so you roll two dice and the lower one counts.' }[adv];
+  // One line for each odd word, where it first matters. Adults get them for their first few rolls.
+  const explain = hero && (R.PLAY[hero.play]?.help || (hero.done?.[atk ? 'attack' : 'check'] ?? 0) < 3), why = { advantage: 'Something is helping you, so you roll two dice and the higher one counts.', disadvantage: 'Something is in your way, so you roll two dice and the lower one counts.' }[adv];
   // The Dungeon Master took the question back, or rolled for them: there is nothing left to answer here.
   const open = flow.request && game.requests.find((q) => q.id === flow.request.id), gone = !!flow.request && !roll && !busy && (!open || !!open.results[hero.id]);
   useEffect(() => { if (gone) { toast(open ? 'That roll was made for you.' : 'You do not need to roll any more.'); onClose(); } }, [gone]);
@@ -289,7 +289,7 @@ function RollSteps({ flow, onClose }) {
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
         ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Dungeon Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Rolled}>`;
   } else {
-    body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}
+    body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}${hero && atk && !flow.targets.length && html`<p class="ask">Nobody is here to hit, so this one is only for practice.</p>`}
       ${atk && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}
       ${atk && flow.targets.length > 0 && (choosing || !target) && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}${t.friend ? ' (a friend)' : ''}</option>`)}</select></label>`}

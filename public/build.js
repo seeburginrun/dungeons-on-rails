@@ -129,11 +129,12 @@ export function Adventures({ game, map, path, onClose, onMade, go }) {
   const [list, setList] = useState(null), [busy, setBusy] = useState(false), [world, setWorld] = useState(game.world), [gone, setGone] = useState(null);
   const [broken, setBroken] = useState(''), load = () => { setBroken(''); api('/api/adventures').then(setList, (e) => setBroken(e.message)); };
   useEffect(() => { load(); }, []);
-  const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
+  const [players, setPlayers] = useState(Math.min(6, Object.keys(game.heroes).length) || 4);
+  const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure, players }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
   const to = (kind) => (e) => { e.target.closest('dialog').close(); setTimeout(() => go(kind)); }, shown = (list ?? []).filter((a) => a.world === world);
   // An adventure is on the table when one of its maps is. The one after it is a good one to play next.
   const have = (a) => a.scenes.some((x) => x.read && Object.values(game.maps).some((m) => m.scene?.read === x.read)), after = shown[shown.findLastIndex(have) + 1], upNext = shown.some(have) && after && !after.own ? after : null;
-  return html`<${Dialog} title="Adventures" onClose=${onClose}><div class="stack"><p>The maps are added to yours, with monsters, story and rolls ready. Made for three or four heroes.</p>${path && html`<${Ladder} done=${path} map=${map} go=${(kind) => { document.querySelector('dialog[open]').close(); setTimeout(() => go(kind)); }} />`}
+  return html`<${Dialog} title="Adventures" onClose=${onClose}><div class="stack"><p>The maps are added to yours, with monsters, story and rolls ready.</p><${Pills} label="How many players? The fights are made to fit." options=${[1, 2, 3, 4, 5, 6].map((n) => [n, n === 6 ? '6 or more' : String(n)])} value=${players} onPick=${setPlayers} />${path && html`<${Ladder} done=${path} map=${map} go=${(kind) => { if (kind === 'adventures') return document.querySelector('dialog[open] .party')?.scrollIntoView({ block: 'center' }); document.querySelector('dialog[open]').close(); setTimeout(() => go(kind)); }} />`}
     <${Pills} label="World" options=${worldPills()} value=${world} onPick=${setWorld} />
     ${world !== game.world && html`<p role="status" class="muted">Adding one of these changes your world to ${WORLDS[world].name}. Heroes stay the same, with new names for what they are and carry.</p>`}
     ${broken ? html`<div role="alert"><p><strong>The list of adventures did not load.</strong> ${broken}</p><button type="button" class="btn btn--primary" onClick=${load}>Try again</button></div>` : !list && html`<p role="status" class="muted">Getting the adventures...</p>`}

@@ -1533,7 +1533,10 @@ test('the rule behind a press says more as they play more, and always adds up', 
   assert.equal(say(0, { check: 'skill:athletics' }), 'Roll a d20 and add 5.');
   assert.equal(say(3, { check: 'skill:athletics' }), 'This uses Athletics: d20 + 5.');
   assert.equal(say(10, { check: 'skill:athletics' }), 'This uses Athletics, which comes from Strength: d20 + 5. You get +3 from Strength and +2 from being trained.');
-  assert.equal(G.ruleText({ ...h, play: 'adult' }, srd, { check: 'skill:athletics' }), null);
+  // Adults get it for their first few rolls, and then nothing extra.
+  const grown = (check) => G.ruleText({ ...h, play: 'adult', done: { check } }, srd, { check: 'skill:athletics' });
+  assert.match(grown(0), /^Roll a d20/);
+  assert.equal(grown(3), null);
   assert.equal(say(0, { check: 'death' }), null);
   t.dm('updateHero', { hero: id, patch: { level: 5 } });
   for (const styles of [[], ['archery']]) {
@@ -2196,4 +2199,34 @@ test('the Dungeon Master asks before ending a turn, and a hurt friend is a loss 
   const was = view();
   t.dm('befriend', { tokens: [goblin], on: false });
   assert.ok(momentsFor(was, view()).some((m) => m.title === 'Not a friend any more'));
+});
+
+test('a ready-made story is made to fit the number of players before it starts', () => {
+  const adventure = load('../adventures/1-rats-of-barrel-inn.json'), monstersFor = (players) => {
+    const t = table(), first = t.dm('importAdventure', { adventure, ...(players && { players }) }).map;
+    return { t, first, up: Object.values(t.s.maps).reduce((n, m) => n + R.wave(m).length, 0), aside: Object.values(t.s.maps).flatMap((m) => m.spare ?? []).length };
+  };
+  const all = monstersFor(), one = monstersFor(1), six = monstersFor(6);
+  assert.ok(one.up < all.up, `${one.up} of ${all.up}`);
+  assert.ok(one.aside > 0, 'they can come back');
+  assert.equal(six.up, all.up);
+  assert.throws(() => monstersFor(99), Refused);
+  // Nothing is left to fix on any map once the hero is made.
+  const { t } = one;
+  t.kid('createHero', hero());
+  for (const m of Object.values(t.s.maps)) assert.throws(() => t.dm('fitFight', { map: m.id }), /already fits/);
+});
+
+test('heroes who are badly hurt are offered a rest before the next map', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, first = t.dm('importAdventure', { adventure: load('../adventures/2-missing-moon-bell.json') }).map, steps = () => nextSteps(t.s, t.s.maps[first], monsters, srd), go = () => steps().find((s) => s.learn === 'travel');
+  t.dm('showMap', { map: first });
+  t.dm('addHeroes', { map: first });
+  t.dm('updateMap', { map: first, told: true });
+  t.dm('updateMap', { map: first, finished: true });
+  assert.doesNotMatch(go().button, /hurt/);
+  t.dm('hp', { hero: h, delta: -8 });
+  assert.match(go().text, /Mia is badly hurt/);
+  assert.match(go().button, /hurt as they are/);
+  t.dm(...steps().find((s) => s.title === 'Rest first').do);
+  assert.doesNotMatch(go().button, /hurt/);
 });

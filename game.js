@@ -206,6 +206,15 @@ function dropToken(s, map, tid) {
   if (!e.order.length) s.encounter = null;
   else if (e.turn === tid) e.turn = null;
 }
+/** Sets monsters aside, and weakens the rest, until the fight on a map suits heroes of these levels. False when it did already. */
+function fit(map, levels, monsters) {
+  const foes = R.wave(map), extra = R.tooMany(levels, foes, monsters), soft = R.softBy(levels, foes, monsters);
+  if (!extra.length && soft === 1) return false;
+  if (soft < 1) for (const t of foes) if (!extra.includes(t)) soften(t, soft);
+  map.spare = [...(map.spare ?? []), ...extra];
+  for (const t of extra) delete map.tokens[t.id];
+  return true;
+}
 function nextTurn(s) {
   const was = Object.values(s.maps[s.encounter.mapId]?.tokens ?? {}).find((t) => t.id === s.encounter.turn), up = s.heroes[was?.heroId], start = s.encounter.from;
   if (up?.hp > 0) { G.count(up, 'turn'); if (start && (start.x !== was.x || start.y !== was.y)) G.count(up, 'move'); }
@@ -914,6 +923,11 @@ const dmOnly = {
       return mapId;
     });
     made.forEach((m, i) => { s.maps[m].next = made[i + 1] ?? null; });
+    // players: how many are at the table. Heroes who are not made yet count as the level the story is for.
+    if (a.players != null) {
+      const have = Object.values(s.heroes).map((h) => h.level), level = Math.min(20, Math.max(1, Number(/\d+/.exec(adv.levels)?.[0] ?? 1))), levels = Array.from({ length: int(a.players, 1, 8, 'number of players') }, (_, i) => have[i] ?? level);
+      for (const m of made) fit(s.maps[m], levels, ctx.monsters);
+    }
     return { map: made[0] ?? refuse('That adventure has no scenes.') };
   },
   /** Writes the story of one map: what to read out, notes, rolls, ideas, where heroes start and which map comes next. */
@@ -1042,11 +1056,7 @@ const dmOnly = {
       for (const t of Object.values(map.tokens)) if (t.was) { Object.assign(t, t.was, t.hp > 0 && { hp: t.was.maxHp }); delete t.was; }
       return;
     }
-    const levels = R.partyOn(s, map).map((h) => h.level), extra = R.tooMany(levels, R.wave(map), monsters), soft = R.softBy(levels, R.wave(map), monsters);
-    if (!extra.length && soft === 1) refuse('This fight already fits your heroes.');
-    if (soft < 1) for (const t of R.wave(map)) if (!extra.includes(t)) soften(t, soft);
-    map.spare = [...(map.spare ?? []), ...extra];
-    for (const t of extra) delete map.tokens[t.id];
+    if (!fit(map, R.partyOn(s, map).map((h) => h.level), monsters)) refuse('This fight already fits your heroes.');
   },
   /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
   startPractice(s, a, ctx) {

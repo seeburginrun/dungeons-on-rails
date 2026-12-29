@@ -783,3 +783,6 @@ a.btn { text-decoration: none; }
 .coach .hurry { padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-stock); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; }
 .fold > summary h2 { font-size: var(--text-lg); }
 .fold > :is(fieldset, .pills) { margin-top: var(--space-sm); }
+/* On the last page the balloons stay at the sides, away from the words. */
+.ending .party-air { -webkit-mask-image: linear-gradient(to right, #000 8%, transparent 24%, transparent 76%, #000 92%); mask-image: linear-gradient(to right, #000 8%, transparent 24%, transparent 76%, #000 92%); }
+.more-below { position: sticky; z-index: var(--z-sticky); bottom: max(var(--space-md), env(safe-area-inset-bottom)); display: block; margin: 0 auto; }

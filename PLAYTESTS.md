@@ -1,5 +1,25 @@
 # Playtests
 
+## 29 December 2026: the same twelve tables, after the changes for children
+
+**These were not real people.** The same script played the same invented tables again, after the "should fix" list and the changes for children. **All 12 tables finished a story, and nothing crashed.** Dice and choices fall differently in every game, so small changes in these numbers mean little.
+
+| | Before these changes | After |
+| --- | --- | --- |
+| Tables that finished a story | 12 of 12 | 12 of 12 |
+| Most words on the Dungeon Master's page | 1,103 to 2,016 | 478 to 562 |
+| Looks between one turn and the next, middle case | 29 | 30 |
+| Crashes | 0 | 0 |
+
+### What it showed
+
+- **Waiting is not shorter.** Players now have a plan to make and something to spot while they wait. The script cannot say whether that makes the wait feel better.
+- **One press could take away all the help.** "Turn tips off" sat under "More choices" on a child's turn. Without tips, a child sees only "I am done". At 8+ and 11+, the button is now only at the bottom of the Hero page.
+
+### A run we threw away
+
+The first try finished 10 of 12. The script pressed "Turn tips off" inside a closed box, where nobody could have seen it, so some children skipped turn after turn. It also spent presses on the speaker buttons. We corrected the script, made the change above, and played all 12 again. The table shows that second run. The script no longer presses the speaker buttons, so this run does not test them.
+
 ## 29 December 2026: the second blind test, a whole story
 
 **These were not real people.** A new Claude agent, who had not seen the code or the notes, played a 67-year-old Dungeon Master, two players aged 8 and 11, and a tired parent with real dice. It judged only from pictures of the screens.

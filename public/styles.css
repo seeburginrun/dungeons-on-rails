@@ -428,6 +428,40 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 .result-words { display: grid; justify-items: center; gap: var(--space-2xs); }
 .dice { max-width: 100%; }
 
+/* A desk you can touch: brass, leather, card and wood, all lit from above. Still only looks, so nothing here moves or changes size. */
+.btn:not(.btn--quiet) { box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-rule), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); background: var(--grain), var(--sheen), var(--color-card); }
+.btn--primary:not(.btn--quiet) { background: var(--grain), var(--brass); box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-accent-deep), 0 var(--edge) 0 0 var(--edge-c), 0 calc(var(--edge) + 2px) 4px var(--drop); }
+.btn--heal:not(.btn--quiet) { background: var(--grain), var(--sheen), var(--color-mint); }
+:is(.die, .die-num) { background: var(--grain), var(--sheen), var(--color-card); box-shadow: inset 0 1px 0 var(--lit), inset 0 0 0 1px var(--color-rule), 0 4px 0 0 var(--color-edge), 0 6px 5px var(--drop); }
+.die-num:last-child { background: var(--grain), var(--brass); }
+.die-num[aria-pressed="true"] { background: var(--color-ink); box-shadow: var(--sunk); }
+/* A tray is hollow, and so is anything you write in. */
+:is(.board, .hp) { box-shadow: var(--sunk), inset 0 0 0 1px var(--color-edge); }
+:is(input:not([type="checkbox"], [type="range"], [type="file"]), select, textarea) { box-shadow: var(--sunk); }
+.hp::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--sheen); pointer-events: none; }
+.pill { background: var(--sheen), var(--color-card); box-shadow: inset 0 1px 0 var(--lit), 0 1px 2px var(--drop); }
+.pill[aria-pressed="true"] { background: var(--color-ink); box-shadow: var(--sunk); }
+.card { box-shadow: inset 0 0 0 1px var(--color-edge), inset 0 0 0 4px var(--color-card), inset 0 0 0 5px var(--color-rule), 0 4px 0 0 var(--color-edge), 0 8px 8px -2px var(--drop); }
+/* Leather is sewn along its edge. */
+:is(.guide, .now, .pane > .coach) { background: var(--hide); box-shadow: inset 0 1px 0 var(--lit-low), 0 0 0 1px var(--leather-deep), 0 4px 8px -1px var(--drop); outline: 1.5px dashed var(--stitch); outline-offset: -7px; }
+.guide { padding: var(--space-lg) var(--space-md); }
+.now { padding: var(--space-md); }
+.bar { box-shadow: inset 0 1px 0 var(--lit-low), 0 3px 8px var(--drop); position: relative; z-index: var(--z-base); }
+.tabs { box-shadow: inset 0 1px 0 var(--lit-low); }
+.tabs [aria-current] { background: var(--brass); box-shadow: inset 0 1px 0 var(--lit), 0 2px 3px var(--leather-deep); }
+/* A brass stud holds down each corner of a page. */
+dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) 6px / 14px 14px no-repeat local, var(--stud) 6px calc(100% - 6px) / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) calc(100% - 6px) / 14px 14px no-repeat local, var(--grain), var(--blotch), var(--color-paper); }
+/* The map is a sheet lying on a wooden table, and the pieces on it are metal counters. */
+:is(.map, .table-map) { background: var(--wood); }
+.world { box-shadow: 0 0 0 3px var(--wood-2), 0 10px 26px 4px var(--color-scrim); }
+.token .face { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 3px 2px 1px var(--lit), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
+.token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), inset 0 3px 2px 1px var(--lit-low), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
+
+/* Somebody new, and the talk before the first night */
+.person { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.tie { display: flex; align-items: end; gap: var(--space-sm); }
+@media (max-width: 30rem) { .person { grid-template-columns: minmax(0, 1fr); justify-items: center; } .person > .stack { width: 100%; } }
+
 /* Dark. Each world keeps its own tint, set in tokens.css. */
 [data-theme="dark"] .hp-fill { background: var(--color-mint-deep); }
 [data-theme="dark"] :is(.hp--badly-hurt, .hp--down) .hp-fill { background: var(--color-error); opacity: 0.6; }

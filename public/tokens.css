@@ -34,6 +34,14 @@
   --map-ink: oklch(25% 0.035 50); --map-glow: oklch(84% 0.15 80);
   --blotch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .28 0 0 0 0 .1 .9 0 0 0 -.33'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23b)'/%3E%3C/svg%3E");
   --hide: var(--grain), linear-gradient(var(--leather), var(--leather-deep));
+  /* Light falls from above on everything you can press or pick up. */
+  --lit: oklch(100% 0 0 / 0.6); --lit-low: oklch(100% 0 0 / 0.14); --drop: oklch(20% 0.03 50 / 0.3); --sunk: inset 0 2px 4px oklch(20% 0.03 50 / 0.28), inset 0 -1px 0 oklch(100% 0 0 / 0.4);
+  --sheen: linear-gradient(oklch(100% 0 0 / 0.32), transparent 45%, oklch(20% 0.03 50 / 0.1));
+  --brass: linear-gradient(oklch(90% 0.09 90), oklch(78% 0.12 84) 45%, oklch(70% 0.12 78));
+  --stud: radial-gradient(circle at 38% 32%, oklch(94% 0.07 92), oklch(74% 0.12 82) 45%, oklch(48% 0.09 70) 68%, transparent 74%);
+  --stitch: oklch(80% 0.07 78 / 0.5);
+  --wood-1: oklch(37% 0.055 52); --wood-2: oklch(31% 0.05 48);
+  --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .16' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .008 0 0 0 0 .003 0 0 0 0 0 1.8 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23w)'/%3E%3C/svg%3E"), repeating-linear-gradient(oklch(15% 0.02 45) 0 2px, transparent 2px 100px), repeating-linear-gradient(var(--wood-1) 0 100px, var(--wood-2) 100px 200px);
 }
 /* Worlds. Each changes only colours and lettering. Papers stay light, so every pair of colours keeps the contrast of the first set. */
 :root[data-world="epic"] {
@@ -42,6 +50,7 @@
   --leather: oklch(33% 0.055 235); --leather-deep: oklch(24% 0.05 240); --on-leather: oklch(94% 0.015 215); --blotch: none; --color-scrim: oklch(18% 0.04 240 / 0.66);
   --map-void: oklch(78% 0.03 220); --map-floor: oklch(82% 0.014 225); --map-grass: oklch(93% 0.012 215); --map-dirt: oklch(80% 0.025 225); --map-water: oklch(66% 0.075 225);
   --map-wall: oklch(35% 0.035 240); --map-wall-top: oklch(55% 0.035 230); --map-tree: oklch(46% 0.06 165); --map-fog: oklch(38% 0.045 235); --map-mist: oklch(82% 0.02 220 / 0.45); --view-sky: oklch(82% 0.04 225); --map-line: oklch(25% 0.035 245 / 0.12);
+  --wood-1: oklch(40% 0.035 235); --wood-2: oklch(35% 0.035 238);
 }
 /* Dark. One set for every world, tinted with that world's colour. It comes last, so it wins. */
 :root[data-theme="dark"] {
@@ -49,6 +58,7 @@
   --color-paper: oklch(21% 0.02 var(--tone)); --color-paper-2: oklch(24% 0.022 var(--tone)); --color-paper-3: oklch(28% 0.025 var(--tone)); --color-card: oklch(30% 0.026 var(--tone)); --color-fringe: oklch(35% 0.025 var(--tone));
   --color-ink: var(--color-text); --color-ink-2: oklch(86% 0.025 var(--tone)); --color-muted: oklch(76% 0.03 var(--tone)); --color-rule: oklch(41% 0.03 var(--tone)); --color-edge: oklch(50% 0.035 var(--tone));
   --color-accent-2: oklch(77% 0.11 32); --color-mint-deep: oklch(44% 0.09 138); --color-focus: oklch(78% 0.12 250); --color-error: oklch(58% 0.19 27); --color-sand: oklch(35% 0.035 var(--tone)); --color-kraft: oklch(40% 0.04 var(--tone));
-  --blotch: none; --shadow-card: 0 12px 28px -10px oklch(5% 0.01 60 / 0.7);
+  --blotch: none; --shadow-card: 0 12px 28px -10px oklch(5% 0.01 60 / 0.7); --lit: oklch(100% 0 0 / 0.16); --drop: oklch(5% 0.01 60 / 0.5); --sunk: inset 0 2px 4px oklch(5% 0.01 60 / 0.6), inset 0 -1px 0 oklch(100% 0 0 / 0.08);
+  --sheen: linear-gradient(oklch(100% 0 0 / 0.09), transparent 45%, oklch(5% 0.01 60 / 0.18)); --wood-1: oklch(26% 0.035 var(--tone)); --wood-2: oklch(22% 0.03 var(--tone));
 }
 :root[data-theme="dark"][data-world="epic"] { --tone: 235; }

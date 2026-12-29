@@ -14,6 +14,7 @@ import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
 import * as J from '../public/journal.js';
 import { somebody } from '../public/people.js';
+import { HEM, tatter } from '../public/cloth.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
@@ -1769,4 +1770,11 @@ test('the talk before a first game is offered once, and quiet wishes carry no na
   t.kid('limit', { text: 'Clowns' });
   t.dm('endPractice');
   assert.deepEqual(t.s.limits.map((l) => l.text), ['Spiders', 'Clowns']);
+});
+
+test('a map tears the same way every time, and stays inside its room', () => {
+  const one = tatter(960, 480, 'm1');
+  assert.deepEqual(one, tatter(960, 480, 'm1'));
+  assert.notEqual(one.edge, tatter(960, 480, 'm2').edge);
+  for (const [x, y] of one.edge.slice(1, -1).split('L').map((p) => p.split(' ').map(Number))) assert.ok(x >= -HEM && y >= -HEM && x <= 960 + HEM && y <= 480 + HEM && !(x > 20 && x < 940 && y > 20 && y < 460), `${x} ${y}`);
 });

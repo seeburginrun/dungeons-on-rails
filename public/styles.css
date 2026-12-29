@@ -462,9 +462,16 @@ dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local,
 :is(.map, .table-map) { background: var(--wood); }
 .map::after { content: ""; position: absolute; z-index: var(--z-raised); inset: 0; pointer-events: none; border: 2px solid var(--trim); box-shadow: inset 0 2px 6px var(--color-scrim); }
 @media (max-width: 40rem) { .eye { width: 9.6rem; } }
-/* The cloth: a stitched linen hem, a fringe at both ends, and the weave and folds over everything that is not a piece. */
-.world::before { content: ""; position: absolute; inset: -9px -16px; pointer-events: none; background: var(--weave) padding-box, linear-gradient(var(--linen), var(--linen)) padding-box, repeating-linear-gradient(var(--linen) 0 2px, transparent 2px 4px) border-box; border: solid transparent; border-width: 0 7px; filter: drop-shadow(0 4px 5px var(--color-scrim)); }
-.world::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--folds), var(--weave); outline: 2px dashed var(--thread); outline-offset: 3px; }
+/* The cloth, from cloth.js: a torn edge with loose threads underneath, and on top the weave, folds, stains, burns and rips. */
+.cloth, .wear { position: absolute; max-width: none; pointer-events: none; }
+.cloth { filter: drop-shadow(0 5px 5px var(--color-scrim)); }
+.cloth-edge { fill: var(--linen); }
+.cloth-threads { fill: none; stroke: var(--linen); stroke-width: 1.2; opacity: 0.55; }
+.wear { color: var(--burn); }
+.wear stop { stop-color: currentColor; }
+.wear-burn { fill: none; stroke: currentColor; stroke-opacity: 0.2; stroke-linejoin: round; }
+.wear-rip { fill: var(--wood-2); stroke: var(--burn); stroke-width: 2.5; stroke-linejoin: round; }
+.world::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--folds), var(--weave); }
 .token .face { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 3px 2px 1px var(--lit), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
 .token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), inset 0 3px 2px 1px var(--lit-low), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
 

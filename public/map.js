@@ -1,6 +1,7 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Piece, PropFace, toast } from './ui.js';
+import { Cloth, HEM, Wear } from './cloth.js';
 import { propNames } from './worlds.js';
 import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
@@ -156,8 +157,8 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   };
   // Where to put the map to see the middle of a box, without showing empty space past its sides or top.
   // The bottom may show a gap: the buttons and My view sit there, and would cover a hero in the last row.
-  // Room for the hem and fringe of the cloth, and a little of the table.
-  const HEM = 16, GAP = 8;
+  // Room for the torn edge of the cloth, and a little of the table.
+  const GAP = 4;
   const over = (a, s, box) => {
     const rim = GAP + HEM * s;
     const w = map.cols * CELL * s, h = map.rows * CELL * s, x = box.width / 2 - (a.x + a.w / 2) * CELL * s, y = box.height / 2 - (a.y + a.h / 2) * CELL * s;
@@ -326,10 +327,12 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   const way = far > 0 && far < Infinity ? [free.from, ...wayTo(map, free.from, to).reverse(), to] : [], most = (free?.reach ?? 1e9) / 5, mid = (c) => `${(c.x + 0.5) * CELL} ${(c.y + 0.5) * CELL}`, line = (list) => list.length > 1 && `M${list.map(mid).join('L')}`;
   return html`<div class=${`map ${tool ? 'is-painting' : ''}`} ref=${port} role="region" aria-label="Map" data-help=${dm ? 'The map. Drag a piece to move it, or press it to see more. Press a door to open or shut it. Drag an empty spot to look around.' : 'The map. Drag your own hero to move. Drag an empty spot to look around, and pinch to zoom.'} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => gesture.current || setGoal(null)}>
     <div class="world" ref=${world} style=${{ width: `${map.cols * CELL}px`, height: `${map.rows * CELL}px` }}>
+      <${Cloth} w=${map.cols * CELL} h=${map.rows * CELL} id=${map.id} />
       ${map.image && html`<img class="map-img" src=${`/uploads/${map.image}`} alt="" width=${map.cols * CELL} height=${map.rows * CELL} draggable=${false} />`}
       <canvas ref=${canvas} width=${Math.floor(map.cols * CELL * sharp(map))} height=${Math.floor(map.rows * CELL * sharp(map))}></canvas>
       <${Life} key=${`life ${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} poke=${poke} />
       <${Fog} key=${`${map.id} ${map.cols} ${map.rows}`} map=${map} dm=${dm} wet=${wet} layer=${tool?.layer} nudge=${mist} />
+      <${Wear} w=${map.cols * CELL} h=${map.rows * CELL} id=${map.id} />
       ${spots.length > 0 && html`<svg class="reach" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="reach-out" d=${`M0 0H${map.cols * CELL}V${map.rows * CELL}H0z${spots.join('')}`} /><path d=${spots.join('')} /></svg>`}
       ${way.length > 1 && html`<svg class="way" width=${map.cols * CELL} height=${map.rows * CELL} aria-hidden="true"><path class="way-ok" d=${line(way.slice(0, most + 1)) || ''} /><path class="way-far" d=${line(way.slice(most)) || ''} />${way.slice(1).map((c, i) => html`<g key=${i} class=${i >= most ? 'is-far' : ''}><circle cx=${(c.x + 0.5) * CELL} cy=${(c.y + 0.5) * CELL} r="10" /><text x=${(c.x + 0.5) * CELL} y=${(c.y + 0.5) * CELL}>${i + 1}</text></g>`)}</svg>`}
       ${exit && html`<div class=${`way-out ${exit.x > map.cols - 4 ? 'at-right' : exit.x < 3 ? 'at-left' : ''}`} style=${{ width: `${CELL}px`, height: `${CELL}px`, transform: `translate(${exit.x * CELL}px, ${exit.y * CELL}px)` }}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path d="M17 38V10l18 7-18 8" /></svg><span class="token-name">${exit.name ? `To ${exit.name}` : 'Goal'}</span></div>`}

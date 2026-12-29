@@ -126,6 +126,8 @@ export const Ideas = ({ list, onPick }) => list.length > 0 && html`<ul class="id
 
 export const Star = () => html`<span class="star" role="img" aria-label="Has a star">★</span>`;
 /** The DoR badge. It only decorates, so it always sits next to the name. */
+/** A small brass plate that says whose screen this is. */
+export const Plate = ({ name }) => html`<p class="plate">${name} view</p>`;
 export const Logo = ({ size = 32 }) => html`<img class="logo" src="/logo.svg" alt="" width=${size} height=${size} />`;
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">

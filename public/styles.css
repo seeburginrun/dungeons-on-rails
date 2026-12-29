@@ -712,3 +712,8 @@ a.btn { text-decoration: none; }
 .gear li > div:not(.stepper) { flex: 1; min-width: 0; }
 .magic { font-size: var(--text-sm); }
 .magic summary { cursor: pointer; padding-block: var(--space-2xs); }
+/* Says whose screen this is. Flat, so nobody takes it for a button. */
+.plate { flex: none; align-self: center; width: fit-content; margin: 0; padding: 0 var(--space-xs); border: 1px solid var(--trim); border-radius: var(--space-2xs); background: var(--leather-deep); color: var(--gilt); font-size: var(--text-sm); white-space: nowrap; }
+.pane > .plate, .page > .plate { margin-bottom: var(--space-sm); }
+.map-part > .plate { margin-block: var(--space-2xs); }
+.map-spot > .plate { position: absolute; z-index: var(--z-dropdown); top: var(--space-xs); left: max(var(--space-sm), env(safe-area-inset-left)); }

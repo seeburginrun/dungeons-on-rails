@@ -13,7 +13,7 @@ import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
-const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props', 'decor'];
+const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props', 'decor', 'pieces'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -88,8 +88,11 @@ export function createApp(dataDir) {
   // A world that looks different never borrows fantasy pictures. Without its own, it uses the drawn ones.
   const inWorld = (all, world) => ({ ...(WORLDS[world].plain ? {} : all.fantasy), ...all[world] });
   const view = (dm) => {
-    const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock);
-    return { ...v, tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`] }])) };
+    const v = viewFor(state, dm), mine = (all) => inWorld(all, v.world), faces = mine(stock), small = v.pixels === false ? {} : pictures.pieces;
+    // A monster's pixel character has the same name as its portrait. A species from an extra book has one for every class.
+    const stand = (t) => { const url = t.heroId ? null : small[/^monsters\/([\w-]+)\./.exec(t.portrait ?? '')?.[1]]?.url; return url ? { ...t, piece: url } : t; };
+    const dressed = (m) => m && { ...m, tokens: Object.fromEntries(Object.entries(m.tokens).map(([k, t]) => [k, stand(t)])) };
+    return { ...v, ...(v.maps && { maps: Object.fromEntries(Object.entries(v.maps).map(([k, m]) => [k, dressed(m)])) }), ...(v.map && { map: dressed(v.map) }), tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: mine(props), decor: mine(decor), spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`], piece: (small[`${h.class}-${h.species}`] ?? small[h.species])?.url }])) };
   };
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state;

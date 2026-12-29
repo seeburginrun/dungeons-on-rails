@@ -1,6 +1,8 @@
 # Cuts data/sheets/sheet-NN.png into monster portraits and hero-NN.png into hero portraits,
-# ground-NN.png into map textures item-NN.png into item pictures and spell-NN.png into spell pictures, using the ids in the -prompts.md files.
+# piece-NN.png into pixel characters for the map, ground-NN.png into map textures, item-NN.png into item pictures and spell-NN.png into spell pictures, using the ids in the -prompts.md files.
 # Run on Windows from the project folder: npm run portraits
+# Only one kind: npm run portraits -- piece
+param([string]$only)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path $PSScriptRoot
@@ -13,6 +15,7 @@ $kinds = @{
 $kinds.prop = @{ out = Join-Path $root 'data/uploads/props'; prompts = [IO.File]::ReadAllText((Join-Path $root 'prop-prompts.md')); cut = $true; max = 256 }
 $kinds.decor = @{ out = Join-Path $root 'data/uploads/decor'; prompts = [IO.File]::ReadAllText((Join-Path $root 'decor-prompts.md')); cut = $true; max = 192 }
 $kinds.spell = @{ out = Join-Path $root 'data/uploads/spells'; prompts = [IO.File]::ReadAllText((Join-Path $root 'spell-prompts.md')); max = 192 }
+$kinds.piece = @{ out = Join-Path $root 'data/uploads/pieces'; prompts = [IO.File]::ReadAllText((Join-Path $root 'piece-prompts.md')); cut = $true; pixels = 75 }
 $world = [IO.File]::ReadAllText((Join-Path $root 'world-prompts.md'))
 foreach ($k in 'sheet', 'hero', 'item') { $kinds[$k].prompts += $world }
 # Turns the flat pink background see-through, and takes the pink tint off the edges.
@@ -31,6 +34,42 @@ public static class Pink {
     }
     Marshal.Copy(p, 0, d.Scan0, p.Length); b.UnlockBits(d);
   }
+  // One character of a 4 x 4 sheet, on a real grid of n x n pixels, standing on the bottom row in the middle.
+  public static Bitmap Piece(Bitmap sheet, int index, int n) {
+    int w = sheet.Width / 4, h = sheet.Height / 4, x0 = index % 4 * w, y0 = index / 4 * h;
+    var d = sheet.LockBits(new Rectangle(x0, y0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+    var p = new byte[d.Stride * h]; for (int y = 0; y < h; y++) Marshal.Copy(d.Scan0 + y * d.Stride, p, y * d.Stride, w * 4);
+    int stride = d.Stride; sheet.UnlockBits(d);
+    // Each new pixel is the middle colour of the block it stands for, so soft edges between blocks do not smear it.
+    var c = new Color[n, n]; var full = new bool[n, n];
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+      var some = new System.Collections.Generic.List<int[]>(); int all = 0;
+      for (int j = y * h / n; j < (y + 1) * h / n; j++) for (int i = x * w / n; i < (x + 1) * w / n; i++) {
+        int k = j * stride + i * 4, b = p[k], g = p[k + 1], r = p[k + 2]; all++;
+        if (Math.Min(r, b) - g > 105 && r > 130 && b > 130) continue;
+        some.Add(new[] { r, g, b, r * 3 + g * 6 + b });
+      }
+      if (some.Count * 2 <= all) continue;
+      some.Sort((a, b) => a[3] - b[3]); var m = some[some.Count / 2];
+      // Pink that bled into a dark edge goes grey.
+      if (Math.Min(m[0], m[2]) - m[1] > 60 && m[1] < 60) m[0] = m[2] = m[1] + 12;
+      full[x, y] = true; c[x, y] = Color.FromArgb(Math.Min(255, m[0] / 8 * 8 + 4), Math.Min(255, m[1] / 8 * 8 + 4), Math.Min(255, m[2] / 8 * 8 + 4));
+    }
+    // Crumbs of a neighbour that reach over the side go.
+    var seen = new bool[n, n]; int l = n, rr = -1, bottom = -1;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+      if (!full[x, y] || seen[x, y]) continue;
+      var part = new System.Collections.Generic.List<Point>(); var todo = new System.Collections.Generic.Stack<Point>(); todo.Push(new Point(x, y)); seen[x, y] = true; bool side = false;
+      while (todo.Count > 0) { var q = todo.Pop(); part.Add(q); side |= q.X == 0 || q.Y == 0 || q.X == n - 1 || q.Y == n - 1;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { int a = q.X + i, b = q.Y + j; if (a >= 0 && b >= 0 && a < n && b < n && full[a, b] && !seen[a, b]) { seen[a, b] = true; todo.Push(new Point(a, b)); } } }
+      if (part.Count < 4 || (side && part.Count < 60)) { foreach (var q in part) full[q.X, q.Y] = false; continue; }
+      foreach (var q in part) { l = Math.Min(l, q.X); rr = Math.Max(rr, q.X); bottom = Math.Max(bottom, q.Y); }
+    }
+    var made = new Bitmap(n, n, PixelFormat.Format32bppArgb); if (bottom < 0) return made;
+    int dx = (n - (rr - l + 1)) / 2 - l, dy = n - 1 - bottom;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (full[x, y]) made.SetPixel(x + dx, y + dy, c[x, y]);
+    return made;
+  }
 }
 '@
 foreach ($kind in $kinds.Values) { New-Item -ItemType Directory -Force $kind.out | Out-Null }
@@ -39,8 +78,8 @@ $quality = New-Object Drawing.Imaging.EncoderParameters 1
 $quality.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 90L
 
 foreach ($file in Get-ChildItem (Join-Path $root 'data/sheets') -File) {
-  if ($file.Name -notmatch '^(sheet|hero|ground|item|prop|spell|decor)-(\d\d)\.(png|jpe?g)$') { Write-Host "Skipped $($file.Name): name it like sheet-02.png or hero-02.png"; continue }
-  $word = $Matches[1]; $number = $Matches[2]; $out = $kinds[$word].out
+  if ($file.Name -notmatch '^(sheet|hero|ground|item|prop|spell|decor|piece)-(\d\d)\.(png|jpe?g)$') { Write-Host "Skipped $($file.Name): name it like sheet-02.png or hero-02.png"; continue }
+  $word = $Matches[1]; $number = $Matches[2]; if ($only -and $word -ne $only) { continue } $out = $kinds[$word].out
   if ($kinds[$word].prompts -notmatch "## $word $number\b[^\r\n]*\s+<!-- ([a-z0-9 -]+?) -->") { Write-Host "Skipped $($file.Name): no such sheet"; continue }
   $ids = $Matches[1] -split ' '
   $sheet = [Drawing.Image]::FromFile($file.FullName)
@@ -54,6 +93,7 @@ foreach ($file in Get-ChildItem (Join-Path $root 'data/sheets') -File) {
       $path = Join-Path $out "$($ids[$i]).$(if ($kinds[$word].cut) { 'png' } else { 'jpg' })"
       # Leave pictures that are newer than the sheet alone.
       if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -gt $file.LastWriteTime) { continue }
+      if ($kinds[$word].pixels) { $tile = [Pink]::Piece($sheet, $i, $kinds[$word].pixels); $tile.Save($path, [Drawing.Imaging.ImageFormat]::Png); $tile.Dispose(); $made++; continue }
       $tile = New-Object Drawing.Bitmap $size, $size
       $g = [Drawing.Graphics]::FromImage($tile)
       $g.InterpolationMode = 'HighQualityBicubic'

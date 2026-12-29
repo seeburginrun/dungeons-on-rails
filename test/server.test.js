@@ -198,6 +198,27 @@ test('map and item pictures reach the players, and fantasy items stay out of a w
   assert.match(fantasy.props.chest, /fantasy-chest/);
 });
 
+test('monsters and heroes stand on the map as pixel characters, unless that is turned off', { timeout: 20000 }, async (t) => {
+  const seen = async (more) => {
+    const dir = mkdtempSync(join(tmpdir(), 'dor-')), piece = { id: 'w', name: 'Wolf', monster: 'wolf', size: 1, x: 1, y: 1, hp: 5, maxHp: 5, conditions: [], attacks: [] };
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...newState(), ...more, activeMap: 'm', maps: { m: { id: 'm', name: 'M', cols: 4, rows: 4, terrain: '.'.repeat(16), fog: '1'.repeat(16), fogOn: false, image: null, props: {}, tokens: { w: piece } } } }));
+    mkdirSync(join(dir, 'uploads', 'pieces'), { recursive: true });
+    writeFileSync(join(dir, 'uploads', 'pieces', 'wolf.png'), 'x');
+    const app = createApp(dir);
+    t.after(async () => { await new Promise((ok) => { app.close(ok); app.closeAllConnections(); }); rmSync(dir, { recursive: true, force: true }); });
+    await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+    const reader = (await fetch(`http://127.0.0.1:${app.address().port}/api/events`)).body.getReader();
+    let text = '';
+    while (!text.includes('\n\n')) text += new TextDecoder().decode((await reader.read()).value);
+    await reader.cancel();
+    return JSON.parse(/data: (.*)/.exec(text)[1]).map.tokens.w;
+  };
+  const [on, off] = await Promise.all([seen({}), seen({ pixels: false })]);
+  assert.match(on.piece, /^pieces\/wolf\.png\?v=/);
+  assert.match(on.portrait, /^monsters\/wolf\./);
+  assert.equal(off.piece, undefined);
+});
+
 test('there is a prompt for every world, weapon, armour and piece of starting gear', () => {
   const ids = (f) => [...readFileSync(join(import.meta.dirname, '..', f), 'utf8').matchAll(/<!-- (.*?) -->/g)].flatMap((m) => m[1].split(' '));
   const items = ids('item-prompts.md'), ground = ids('map-prompts.md'), srd = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'srd.json'), 'utf8'));

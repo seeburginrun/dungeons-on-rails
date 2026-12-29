@@ -1,6 +1,6 @@
 // The battle map: pan, pinch, drag pieces, paint. One canvas for ground and grid, one for fog; pieces are buttons on top.
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Face, PropFace, toast } from './ui.js';
+import { Piece, PropFace, toast } from './ui.js';
 import { propNames } from './worlds.js';
 import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
@@ -156,12 +156,15 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   };
   // Where to put the map to see the middle of a box, without showing empty space past its sides or top.
   // The bottom may show a gap: the buttons and My view sit there, and would cover a hero in the last row.
+  // Room for the hem and fringe of the cloth, and a little of the table.
+  const HEM = 16, GAP = 8;
   const over = (a, s, box) => {
+    const rim = GAP + HEM * s;
     const w = map.cols * CELL * s, h = map.rows * CELL * s, x = box.width / 2 - (a.x + a.w / 2) * CELL * s, y = box.height / 2 - (a.y + a.h / 2) * CELL * s;
-    return focus ? { x: w > box.width ? Math.min(0, Math.max(box.width - w, x)) : (box.width - w) / 2, y: Math.min(Math.max(0, (box.height - h) / 2), y) } : { x, y };
+    return focus ? { x: w > box.width - 2 * rim ? Math.min(rim, Math.max(box.width - w - rim, x)) : (box.width - w) / 2, y: Math.min(Math.max(rim, (box.height - h) / 2), y) } : { x, y };
   };
   const fit = (all) => {
-    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map, exit), s = Math.min(focus ? 2.4 : 1.6, box.width / (a.w * CELL), box.height / (a.h * CELL)) * 0.96;
+    const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map, exit), s = Math.min(focus ? 2.4 : 1.6, (box.width - 2 * GAP) / (a.w * CELL + 2 * HEM), (box.height - 2 * GAP) / (a.h * CELL + 2 * HEM));
     if (!box.width) return;
     view.current = { s, ...over(a, s, box), touched: false };
     place();
@@ -343,7 +346,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
         return html`<button type="button" key=${t.id} data-token=${t.id} class=${`token ${drag?.id === t.id && drag.live ? 'is-held' : ''} ${picked === t.id ? 'is-picked' : ''} ${turn === t.id ? 'is-turn' : ''} ${walker?.id === t.id ? 'is-mine' : ''} ${down ? 'is-down' : ''} ${t.hidden ? 'is-hidden' : ''} ${t.friend ? 'is-friend' : ''}`}
           style=${{ zIndex: drag?.id === t.id ? map.rows + 1 : Math.max(1, map.rows - at.y), width: `${t.size * CELL}px`, height: `${t.size * CELL}px`, transform: `translate(${at.x * CELL}px, ${at.y * CELL}px)` }}
           aria-label=${`${name}${state ? `, ${state}` : ''}${t.friend ? ', a friend' : ''}${t.hidden ? ', hidden from kids' : ''}`} onClick=${(e) => e.detail === 0 && onPick?.(t)} onKeyDown=${(e) => keys(e, t)}>
-          <${Face} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : t.friend ? ' (friend)' : ''}`}</span></button>`;
+          <${Piece} who=${hero ?? { ...t, name }} /><span class=${`token-name ${number ? 'token-name--number' : ''}`}>${drag?.id === t.id && drag.live ? drag.says : `${number || name}${down ? ' (down)' : t.hidden ? ' (hidden)' : t.friend ? ' (friend)' : ''}`}</span></button>`;
       })}
       <div class="fx" aria-hidden="true" style=${{ zIndex: map.rows + 2 }}></div>
     </div>

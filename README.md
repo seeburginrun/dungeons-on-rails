@@ -287,7 +287,9 @@ Each screen follows its own device's motion setting. If your maps stand still, a
 
 ## Pictures
 
-DoR comes with about 980 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the two worlds. They are in [art](art).
+DoR comes with about 980 painted pictures: monsters, heroes, items, spells, ground, furniture and decorations, in the styles of the two worlds. It also has about 470 small pixel characters, which stand on the map for the heroes and monsters. They are in [art](art).
+
+To see round portraits on the map instead, open **Settings** and clear **Pixel characters on the map**.
 
 ### Use your own
 
@@ -307,6 +309,7 @@ Save the files in these folders, then restart. Use PNG, JPEG or WebP. Square pic
 | --- | --- | --- |
 | `monsters` | The id in [monsters.json](monsters.json) | `owlbear.png` |
 | `heroes` | Class and species | `wizard-elf.jpg` |
+| `pieces` | The same names as `monsters` and `heroes`, as PNG with a see-through background | `wizard-elf.png` |
 | `items` | Words in the item's name | `key.jpg` is used for "2 silver keys" |
 | `spells` | The spell | `fire-bolt.jpg` |
 | `ground` | World and part: `floor`, `grass`, `dirt`, `water`, `lava`, `wall`, `bricks`, `door` or `tree` | `fantasy-floor.jpg` |
@@ -320,7 +323,7 @@ A species from Tome of Heroes has one picture for every class, such as `toh-catf
 The prompt files make nine pictures at a time in an image generator such as ChatGPT: [monsters](portrait-prompts.md), [heroes](hero-prompts.md), [items](item-prompts.md), [spells](spell-prompts.md), [ground](map-prompts.md), [furniture](prop-prompts.md), [decorations](decor-prompts.md) and [the other worlds](world-prompts.md).
 
 1. Save each finished sheet in `data/sheets` under the name in the prompt file, such as `sheet-01.png`.
-2. On Windows, run `npm run portraits` to cut the sheets up. The results go in `data/uploads`, so they replace the pictures that came with DoR.
+2. On Windows, run `npm run portraits` to cut the sheets up. To cut up one kind only, add its name: `npm run portraits -- piece`. The results go in `data/uploads`, so they replace the pictures that came with DoR.
 3. Restart DoR.
 
 If you have Codex signed in with a ChatGPT account, `npm run art item-03` paints one sheet for you. Without a name, `npm run art` paints every sheet that is not in `data/sheets`. On a new copy of DoR that is all of them, at about a minute each, and it uses your ChatGPT allowance.

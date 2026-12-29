@@ -1,6 +1,6 @@
 // A small first-person view of the map, in the style of old dungeon crawlers. It is drawn from the players' map, so it never shows more than they may see.
 import { html, useLayoutEffect, useRef, useState } from './vendor/preact-htm.js';
-import { Face } from './ui.js';
+import { Piece } from './ui.js';
 import { dot, partOf, usePainted } from './ground.js';
 
 const W = 176, H = 112, F = W / 2, BACK = 0.4; // Pixels, then pixels per square at one square away, then how far behind the middle of the square the eye is.
@@ -115,7 +115,7 @@ export function Eye({ map, piece, heroes, onWalk }) {
   const arrow = (d) => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d=${d} /></svg>`;
   return html`<section class="eye" aria-label="My view" data-help="What your hero sees. Turn left or right, or walk forward one square.">
     <div class="eye-view"><canvas ref=${canvas} width=${W} height=${H} role="img" aria-label=${`Looking ${name}`}></canvas>
-      ${others.map(({ t, style }) => html`<span class=${`eye-one ${t.status === 'Down' || heroes[t.heroId]?.hp <= 0 ? 'is-down' : ''}`} key=${t.id} style=${style}><${Face} who=${heroes[t.heroId] ?? t} /></span>`)}
+      ${others.map(({ t, style }) => html`<span class=${`eye-one ${t.status === 'Down' || heroes[t.heroId]?.hp <= 0 ? 'is-down' : ''}`} key=${t.id} style=${style}><${Piece} who=${heroes[t.heroId] ?? t} /></span>`)}
       <button type="button" class="eye-hide" onClick=${flip}>Hide</button></div>
     <div class="eye-keys"><button type="button" class="btn" aria-label="Turn left" onClick=${() => setWay((way + 3) % 4)}>${arrow('M20 19v-6a4 4 0 0 0-4-4H5M10 4 5 9l5 5')}</button>
       <button type="button" class="btn" aria-label="Walk forward" disabled=${!onWalk || piece.x + dx < 0 || piece.y + dy < 0 || piece.x + dx >= map.cols || piece.y + dy >= map.rows} onClick=${() => onWalk(piece.x + dx, piece.y + dy)}>${arrow('M12 20V5M6 11l6-6 6 6')}</button>

@@ -460,10 +460,30 @@ dialog:not(.tour), .tour-card { border: 6px solid transparent; box-shadow: inset
 dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) 6px / 14px 14px no-repeat local, var(--stud) 6px calc(100% - 6px) / 14px 14px no-repeat local, var(--stud) calc(100% - 6px) calc(100% - 6px) / 14px 14px no-repeat local, var(--blotch) padding-box, linear-gradient(var(--color-paper), var(--color-paper)) padding-box, var(--gold) border-box; }
 /* The map is a sheet lying on a wooden table, and the pieces on it are metal counters. */
 :is(.map, .table-map) { background: var(--wood); }
-.map::after { content: ""; position: absolute; z-index: var(--z-raised); inset: 0; pointer-events: none; border: 3px solid var(--trim); box-shadow: inset 0 0 0 1px var(--trim-deep), inset 0 3px 8px var(--color-scrim); }
-.world { box-shadow: 0 0 0 3px var(--wood-2), 0 10px 26px 4px var(--color-scrim); }
+.map::after { content: ""; position: absolute; z-index: var(--z-raised); inset: 0; pointer-events: none; border: 2px solid var(--trim); box-shadow: inset 0 2px 6px var(--color-scrim); }
+@media (max-width: 40rem) { .eye { width: 9.6rem; } }
+/* The cloth: a stitched linen hem, a fringe at both ends, and the weave and folds over everything that is not a piece. */
+.world::before { content: ""; position: absolute; inset: -9px -16px; pointer-events: none; background: var(--weave) padding-box, linear-gradient(var(--linen), var(--linen)) padding-box, repeating-linear-gradient(var(--linen) 0 2px, transparent 2px 4px) border-box; border: solid transparent; border-width: 0 7px; filter: drop-shadow(0 4px 5px var(--color-scrim)); }
+.world::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--folds), var(--weave); outline: 2px dashed var(--thread); outline-offset: 3px; }
 .token .face { box-shadow: inset 0 0 0 2px var(--gilt), inset 0 3px 2px 1px var(--lit), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
 .token .face--monster { box-shadow: inset 0 0 0 2px var(--color-accent-2), inset 0 3px 2px 1px var(--lit-low), 0 1px 0 1px var(--map-ink), 0 4px 4px var(--color-scrim); }
+
+/* Pixel characters. They stand on a ring in their own colour, a little taller than their square. */
+.token .face.piece, .eye-one .face.piece { overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; }
+.piece::before { content: ""; position: absolute; inset: 64% 6% 0; border: 3px solid var(--ring); border-radius: 50%; background: var(--color-scrim); box-shadow: 0 0 0 1.5px var(--map-ink); }
+.piece.face--monster::before { --ring: var(--color-error); }
+.is-friend .piece::before { --ring: var(--hero-green); }
+.piece img { position: absolute; inset: -16% -4% auto; width: 108%; height: 108%; max-width: none; border: 0; border-radius: 0; object-fit: contain; image-rendering: pixelated; transform-origin: 50% 88%; }
+.token.is-turn .piece::before { border-color: var(--gilt); box-shadow: 0 0 0 1.5px var(--map-ink), 0 0 12px 5px var(--gilt); }
+.token.is-picked .piece::before { border-color: var(--color-fringe); box-shadow: 0 0 0 4px var(--color-accent-2); }
+.token.is-hidden .piece::before { border-style: dashed; border-color: var(--color-paper); }
+.token[data-left] .piece img { scale: -1 1; }
+.token.is-down .piece { opacity: 0.6; }
+.token.is-down .piece img { rotate: 90deg; }
+.token.is-mine:has(.piece)::before { inset: 62% -4% -12%; }
+.piece + .token-name:not(.token-name--number) { inset: calc(100% - 13px) auto auto 50%; }
+.eye-one .piece::before { border: 0; box-shadow: none; }
+.eye-one .piece img { inset: 0; width: 100%; height: 100%; }
 
 /* Somebody new, and the talk before the first night */
 .person { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: start; }

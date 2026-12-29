@@ -27,6 +27,12 @@ export function Stage({ game, on }) {
     const move = (id, frames, duration, delay, easing = 'ease-in-out') => face(id)?.animate(frames, { duration, delay, easing, fill: 'backwards' });
     for (const p of playsFor(was, game)) {
       const delay = p.at * 1000;
+      // They look the way they go, and hop with every step.
+      if (p.kind === 'walk') {
+        const to = p.path.findLast((c, i) => i && c.x !== p.path[i - 1].x), from = to && p.path[p.path.lastIndexOf(to) - 1];
+        if (to) piece(p.on)?.toggleAttribute('data-left', to.x < from.x);
+        if (p.on !== dropped) face(p.on)?.matches('.piece') && move(p.on, Array.from({ length: Math.min(p.path.length - 1, 12) * 2 + 1 }, (_, i) => ({ translate: `0px ${i % 2 ? -5 : 0}px` })), Math.min(p.path.length - 1, 12) * STEP * 1000, 0, 'linear');
+      }
       if (p.kind === 'walk' && p.on !== dropped) piece(p.on)?.animate(p.path.map(({ x, y }) => ({ transform: `translate(${x * CELL}px, ${y * CELL}px)` })), { duration: Math.min(p.path.length - 1, 12) * STEP * 1000, easing: 'linear' });
       if (p.kind === 'strike') {
         const a = mid(tokens[p.from]), b = mid(tokens[p.to]), dx = b[0] - a[0], dy = b[1] - a[1], long = Math.hypot(dx, dy) || 1, lean = (n) => px([(dx / long) * n, (dy / long) * n]);
@@ -38,7 +44,10 @@ export function Stage({ game, on }) {
       if (p.kind === 'hurt') { move(p.on, [0, -6, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0px` })), 380, delay, 'linear'); ring(p.on, p.type ?? 'Slashing', delay); say(p.on, p.crit ? 'is-crit' : '', `−${p.n}`, delay); }
       if (p.kind === 'heal') { ring(p.on, 'heal', delay); say(p.on, 'is-heal', `+${p.n}`, delay); }
       if (p.kind === 'glow') ring(p.on, 'cast', delay);
-      if (p.kind === 'fall') move(p.on, [{ rotate: '0deg', scale: 1, opacity: 1 }, { rotate: '95deg', scale: 0.85, opacity: 1, offset: 0.55 }, { rotate: '95deg', scale: 0.85, opacity: 0.45, offset: 0.8 }, { rotate: '0deg', scale: 1, opacity: 0.45 }], 1100, delay, 'ease-in');
+      const lies = p.kind === 'fall' && piece(p.on)?.querySelector('.piece img');
+      // A pixel character stays lying down, so only its picture tips over.
+      if (lies) lies.animate([{ rotate: '0deg' }, { rotate: '90deg' }], { duration: 500, delay, easing: 'ease-in', fill: 'backwards' });
+      else if (p.kind === 'fall') move(p.on, [{ rotate: '0deg', scale: 1, opacity: 1 }, { rotate: '95deg', scale: 0.85, opacity: 1, offset: 0.55 }, { rotate: '95deg', scale: 0.85, opacity: 0.45, offset: 0.8 }, { rotate: '0deg', scale: 1, opacity: 0.45 }], 1100, delay, 'ease-in');
       if (p.kind === 'arrive') move(p.on, [{ scale: 0.2, opacity: 0 }, { scale: 1.15, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }], 420, delay);
       if (p.kind === 'cheer') move(p.on, [0, -14, 0, -9, 0, -5, 0].map((y) => ({ translate: `0px ${y}px` })), 1300, delay);
     }

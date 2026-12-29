@@ -17,8 +17,10 @@ function chunky(img, n) {
   const small = Object.assign(sheet(n, n), { naturalWidth: n, naturalHeight: n }), g = small.getContext('2d');
   g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, n, n);
-  const dots = g.getImageData(0, 0, n, n);
-  for (let i = 0; i < dots.data.length; i++) if (i % 4 < 3) dots.data[i] = Math.round(dots.data[i] / 20) * 20;
+  // Quieter than the pictures that stand on it: each dot moves part of the way to the middle colour.
+  const dots = g.getImageData(0, 0, n, n), { data } = dots, middle = [0, 0, 0];
+  for (let i = 0; i < data.length; i++) if (i % 4 < 3) middle[i % 4] += data[i] / (n * n);
+  for (let i = 0; i < data.length; i++) if (i % 4 < 3) data[i] = Math.round((data[i] * 0.65 + middle[i % 4] * 0.35) / 12) * 12;
   g.putImageData(dots, 0, 0);
   return small;
 }

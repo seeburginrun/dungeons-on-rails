@@ -132,7 +132,7 @@ export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
 
 /** Who stands on the map: a small pixel character, or the round portrait when there is none. foe, friend or a hero's colour shows in the ring at their feet. */
-export const Piece = ({ who }) => (who.piece ? html`<span class=${`face piece face--${who.colour ?? 'monster'}`} aria-hidden="true"><img src=${`/uploads/${who.piece}`} alt="" width="75" height="75" draggable=${false} /></span>` : html`<${Face} who=${who} />`);
+export const Piece = ({ who }) => (who.piece ? html`<span class=${`face piece face--${who.colour ?? 'monster'}`} aria-hidden="true"><img src=${`/uploads/${who.piece}`} alt="" width="83" height="83" draggable=${false} /></span>` : html`<${Face} who=${who} />`);
 
 /** Whether this screen moves, kept in this browser. Nothing chosen means it does what the device does. */
 if (localStorage.getItem('dor.motion')) document.documentElement.dataset.motion ??= localStorage.getItem('dor.motion');

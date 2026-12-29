@@ -5,7 +5,7 @@ import { Cloth, HEM, Wear } from './cloth.js';
 import { propNames } from './worlds.js';
 import { doorUpright, feet, PROPS, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
-import { fill, GRAIN, painted, partOf, sheet, usePainted } from './ground.js';
+import { fill, GRAIN, painted, partOf, sheet, sprite, usePainted } from './ground.js';
 import { drawClutter, Life } from './life.js';
 
 export const CELL = 48;
@@ -16,6 +16,7 @@ const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-
 const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
 /** Pen marks that make each kind of ground look hand drawn. */
 function marks(g, c, i, x, y, colour, paints) {
+  if (c === 't' && sprite('tree')) return;
   const r = (k) => chance(i, k), at = (k) => 6 + r(k) * (CELL - 12), line = (...pts) => { g.beginPath(); pts.forEach(([a, b], n) => (n ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b))); g.stroke(); };
   const wave = (h, w) => { g.beginPath(); g.moveTo(x + w, y + h); g.bezierCurveTo(x + w + 6, y + h - 6, x + w + 10, y + h + 6, x + w + 18, y + h); g.stroke(); };
   g.strokeStyle = g.fillStyle = colour('--map-ink');
@@ -115,6 +116,12 @@ function draw(canvas, map, wet, layer) {
   shores(low, map, at, colour);
   if (small) { g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, cols * CELL, rows * CELL); }
   drawClutter(g, layer === 'terrain' && wet.size ? { ...map, terrain: [...map.terrain].map((_, i) => at('terrain', i)).join('') } : map);
+  // Trees with a picture stand on the bottom of their square and reach a little over the one above.
+  if (sprite('tree')) for (let i = 0; i < cols * rows; i++) if (at('terrain', i) === 't') {
+    const pic = sprite(`tree${['', '-2', '-3', '-4'][Math.floor(chance(i, 5) * 4)]}`) ?? sprite('tree'), x = ((i % cols) + 0.5) * CELL, y = (Math.floor(i / cols) + 1) * CELL, big = CELL * (i < cols ? 1.1 : 1.45);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y - 5, CELL * 0.36, CELL * 0.13, 0, 0, 7); g.fill();
+    g.drawImage(pic, x - big / 2, y - big * 0.96, big, big);
+  }
   g.strokeStyle = css('--map-line');
   g.lineWidth = 1;
   g.beginPath();

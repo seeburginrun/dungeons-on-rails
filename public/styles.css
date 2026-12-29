@@ -481,7 +481,7 @@ dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local,
 .piece::before { content: ""; position: absolute; inset: 64% 6% 0; border: 3px solid var(--ring); border-radius: 50%; background: var(--color-scrim); box-shadow: 0 0 0 1.5px var(--map-ink); }
 .piece.face--monster::before { --ring: var(--color-error); }
 .is-friend .piece::before { --ring: var(--hero-green); }
-.piece img { position: absolute; inset: -16% -4% auto; width: 108%; height: 108%; max-width: none; border: 0; border-radius: 0; object-fit: contain; image-rendering: pixelated; transform-origin: 50% 88%; }
+.piece img { position: absolute; inset: -22% -10% auto; width: 120%; height: 120%; max-width: none; border: 0; border-radius: 0; object-fit: contain; image-rendering: pixelated; transform-origin: 50% 88%; }
 .token.is-turn .piece::before { border-color: var(--gilt); box-shadow: 0 0 0 1.5px var(--map-ink), 0 0 12px 5px var(--gilt); }
 .token.is-picked .piece::before { border-color: var(--color-fringe); box-shadow: 0 0 0 4px var(--color-accent-2); }
 .token.is-hidden .piece::before { border-style: dashed; border-color: var(--color-paper); }
@@ -489,7 +489,9 @@ dialog:not(.tour) { background: var(--stud) 6px 6px / 14px 14px no-repeat local,
 .token.is-down .piece { opacity: 0.6; }
 .token.is-down .piece img { rotate: 90deg; }
 .token.is-mine:has(.piece)::before { inset: 62% -4% -12%; }
-.piece + .token-name:not(.token-name--number) { inset: calc(100% - 13px) auto auto 50%; }
+.piece + .token-name:not(.token-name--number) { inset: calc(100% - 7px) auto auto 50%; }
+/* A number sits by the feet, so it never covers the face. */
+.piece + .token-name--number { inset: auto -8px -8px auto; }
 .eye-one .piece::before { border: 0; box-shadow: none; }
 .eye-one .piece img { inset: 0; width: 100%; height: 100%; }
 

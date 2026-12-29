@@ -1038,3 +1038,30 @@ The sixteen, left to right, top row first:
 4. A small white fox, whole body, running to the right.
 Leave the last 12 squares plain magenta.
 ```
+
+## Piece 34: trees
+
+<!-- fantasy-decor-tree fantasy-decor-tree-2 fantasy-decor-tree-3 fantasy-decor-tree-4 epic-decor-tree epic-decor-tree-2 epic-decor-tree-3 epic-decor-tree-4 -->
+
+```text
+Create ONE square image, 1024 x 1024 or larger, that is an exact 4 x 4 grid of sixteen equal squares. Each square holds one small pixel-art object for the map of a family tabletop adventure game.
+
+Layout: four rows of four. Every square is exactly the same size. No lines between the squares, and no borders, frames, numbers, names or text anywhere.
+
+Each picture: only the one thing, whole, seen from the front and a little above, as in a 16-bit top-down adventure. It sits in the middle of its square and fills about four fifths of it, with clear space all round, so nothing touches the edge or a neighbour, unless its line says so. No floor and no shadow. The whole background is one completely flat, even, pure magenta, exactly #FF00FF. Nothing in the pictures is magenta or bright pink.
+
+Style, the same in all sixteen: chunky, low-resolution pixel art, as if each thing were drawn on a grid of 32 x 32 big square pixels. Dark one-pixel outline, two or three flat shades for each colour, warm, rich colours, no blur, no smooth gradients, no tiny detail. Clear at a glance. Suitable for an 8-year-old. Use completely original designs. Do not copy any object, sprite or artwork from any game, film or book.
+
+Make every tree light enough to stand out on dark grass: bright leaves at the top left, darker ones at the bottom right.
+
+The sixteen, left to right, top row first:
+1. a round, full oak with a short thick trunk and three clumps of bright green leaves
+2. a tall green fir with three layers of branches and a short trunk
+3. a slim birch with a white trunk and light green leaves
+4. an old gnarled tree with a twisted trunk, roots and dark green leaves
+5. a tall dark green fir with thick snow on each layer of branches
+6. a round, full tree with frosty blue-green leaves and snow on top
+7. a bare grey winter tree with snow lying along its branches
+8. a small stout pine with snow on top and a few brown cones
+Leave the last 8 squares plain magenta.
+```

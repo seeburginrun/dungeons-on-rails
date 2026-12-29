@@ -68,7 +68,20 @@ public static class Pink {
     var made = new Bitmap(n, n, PixelFormat.Format32bppArgb); if (bottom < 0) return made;
     int dx = (n - (rr - l + 1)) / 2 - l, dy = n - 1 - bottom;
     if (id.EndsWith("-decor-web")) { dx = -l; dy = -top; } else if (id.Contains("-prop-") || id.Contains("-decor-")) dy = (n - (bottom - top + 1)) / 2 - top;
-    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (full[x, y]) made.SetPixel(x + dx, y + dy, c[x, y]);
+    // Characters get room round them for a pale rim. Things keep their size and get the dark line only.
+    bool thing = id.Contains("-prop-") || id.Contains("-decor-"); int room = thing ? 0 : 4, m2 = n + 2 * room;
+    if (id.EndsWith("-decor-web")) { for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (full[x, y]) made.SetPixel(x + dx, y + dy, c[x, y]); return made; }
+    made.Dispose(); made = new Bitmap(m2, m2, PixelFormat.Format32bppArgb);
+    Func<int, int, bool> on = (x, y) => { x -= dx + room; y -= dy + room; return x >= 0 && y >= 0 && x < n && y < n && full[x, y]; };
+    for (int y = 0; y < m2; y++) for (int x = 0; x < m2; x++) {
+      if (on(x, y)) {
+        // Light from the top left: brighter near that side, darker near the other, so the shape looks round.
+        double k = 1; for (int s = 6; s > 1; s--) { if (!on(x - s, y - s)) k = 1 + (8 - s) * 0.035; } for (int s = 7; s > 1; s--) { if (!on(x + s, y + s)) { k = 1 - (9 - s) * 0.05; } }
+        var q = c[x - dx - room, y - dy - room]; made.SetPixel(x, y, Color.FromArgb((int)Math.Min(255, q.R * k), (int)Math.Min(255, q.G * k), (int)Math.Min(255, q.B * k))); continue;
+      }
+      double near = 99; for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) if (on(x + i, y + j)) near = Math.Min(near, Math.Sqrt(i * i + j * j));
+      if (near < 1.2) made.SetPixel(x, y, Color.FromArgb(24, 16, 20)); else if (!thing && near < 2.5) made.SetPixel(x, y, Color.FromArgb(255, 244, 214));
+    }
     return made;
   }
 }

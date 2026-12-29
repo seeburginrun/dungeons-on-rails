@@ -20,6 +20,7 @@ import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
+import { numbered, pagesFor, shown } from '../public/tiles.js';
 import { skyTint, sunTimes } from '../public/sky.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
@@ -1060,6 +1061,18 @@ test('walking through a dark place with fog clears only what they can see', () =
   assert.equal(seen(), 12, 'three rows of four squares');
   t.kid('light', { hero: h, on: true });
   assert.ok(seen() > 60);
+});
+
+test('a printed map covers every square once, on the fewest pages, and leaves out what it should', () => {
+  const map = { cols: 18, rows: 12, terrain: '#'.repeat(18) + ('#' + 'f'.repeat(16) + '#').repeat(10) + '#'.repeat(18), fogOn: true, fog: '1'.repeat(3) + '0'.repeat(213), tokens: {} };
+  const show = shown(map), { sideways, tiles } = pagesFor(18, show);
+  assert.ok(sideways);
+  assert.equal(tiles.length, 4);
+  show.forEach((on, i) => { if (on) assert.equal(tiles.filter((t) => i % 18 >= t.x && i % 18 < t.x + t.w && Math.floor(i / 18) >= t.y && Math.floor(i / 18) < t.y + t.h).length, 1); });
+  assert.deepEqual(shown(map, true).filter(Boolean).length, 3);
+  assert.equal(pagesFor(18, shown({ ...map, fog: '0'.repeat(216) }, true)).tiles.length, 0);
+  assert.equal(shown({ cols: 5, rows: 5, terrain: '#'.repeat(24) + 'f' }).filter(Boolean).length, 4, 'the middle of a thick wall stays white');
+  assert.deepEqual(numbered({ tokens: { a: { heroId: 'h', name: 'Fern' }, b: { name: 'Goblin 2', hp: 5 }, c: { name: 'Goblin 3', hp: 0 }, d: { name: 'Wolf', hp: 4 } } }).map((x) => [x.n, x.name]), [[1, 'Goblin'], [2, 'Wolf']]);
 });
 
 test('house rules belong to the table: every campaign shares them, and players can read them', () => {

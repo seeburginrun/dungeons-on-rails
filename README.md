@@ -146,7 +146,18 @@ These steps on the **Party** tab lead to a night without screens:
 1. Every player learns the six ideas that every game needs, such as ability checks and Armour Class.
 2. You find some dice. One set is enough to share. If you have none yet, keep one phone out, open at its **Dice** tab.
 3. You print each hero.
-4. You play one evening with the screens off, then press **We played without screens**. Everyone gets the last badge.
+4. You print the maps. See below.
+5. You play one evening with the screens off, then press **We played without screens**. Everyone gets the last badge.
+
+### Maps on paper
+
+Pick a map, open **Map tools** and press **Print this map**. You choose what comes out:
+
+- **The map for the players**, in squares of one inch over several A4 pages, or small on one page. It never shows hidden monsters or things. Tick **Only the part they have found** to leave out the rest.
+- **A page for you**, with a number on every monster, a letter on everything that can hold treasure, and the words, rolls and notes for that map.
+- **Paper pieces** of the heroes and monsters. Cut them out, fold them, and they stand up.
+
+Print at actual size, or 100%. **Fit to page** makes the squares too small.
 
 ## Badges
 

@@ -105,7 +105,7 @@ function shores(g, { cols, rows }, at, colour) {
 }
 
 /** Sharper than one dot for each pixel, but small enough for an iPad, which refuses canvases over about 16 million dots. */
-const sharp = (map) => Math.min(2, Math.sqrt(16e6 / (map.cols * map.rows * CELL * CELL)));
+export const sharp = (map) => Math.min(2, Math.sqrt(16e6 / (map.cols * map.rows * CELL * CELL)));
 
 /** A picture in duller, darker colours, so it stays solid but behind the characters. */
 function dulled(pic, tint) {
@@ -116,7 +116,7 @@ function dulled(pic, tint) {
   return c;
 }
 
-function draw(canvas, map, wet, layer) {
+export function draw(canvas, map, wet, layer) {
   const known = {}, fills = {}, colour = (name) => (known[name] ??= css(name));
   // Pixel ground is drawn small, then made bigger, so trees, doors and edges turn into the same big pixels.
   const { cols, rows } = map, small = art().pixels && sheet(cols * GRAIN, rows * GRAIN), g = canvas.getContext('2d'), low = small ? small.getContext('2d') : g, k = sharp(map), paints = (part) => (fills[part] ??= fill(low, part, CELL));

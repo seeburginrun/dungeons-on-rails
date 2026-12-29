@@ -145,7 +145,8 @@ test('a practice does not go round in circles', () => {
         const { who, ...roll } = last.ask;
         t.do('askRoll', roll);
         assert.equal(owed(...view(), last).open, true, 'the dice are out, so nobody asks twice');
-        t.do('answer', { request: t.s.requests[0].id, hero: roll.heroIds[0], dice: [i % 2 ? 20 : 2] });
+        // A hero who slipped on ice may have a roll waiting too.
+        t.do('answer', { request: t.s.requests.at(-1).id, hero: roll.heroIds[0], dice: [i % 2 ? 20 : 2] });
         assert.equal(owed(...view(), last), null);
       }
       const words = suggest(...view(), last, chat);

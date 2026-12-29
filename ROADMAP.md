@@ -38,7 +38,6 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 
 ## Next
 
-- Printable maps, for playing on a real table without screens. Maps print at one inch a square, split over several pages, with an option to leave out hidden rooms.
 - Before the repository goes public: choose a licence for DoR's own code and pictures, and add screenshots to the README.
 
 ## Done
@@ -82,6 +81,7 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - Mud, ice, water and deep water that slow heroes down, and a table map you can turn round.
 - Light and dark, torches, windows, and outdoor maps that can match the time of day.
 - Faces in the turn order, house rules, a guide to each class, and a card that picks up where you stopped.
+- Maps on paper at one inch a square, with a page of secrets for the Dungeon Master and pieces to cut out.
 
 ## Open questions
 

@@ -19,6 +19,7 @@ import { Bring } from './bring.js';
 import { Books } from './library.js';
 import { Teaching, Welcome } from './progress.js';
 import { JournalBlock, TellRecap } from './story.js';
+import { PrintMap } from './atlas.js';
 import { HouseRules } from './house.js';
 import { Again } from './again.js';
 import { awayLong } from './journal.js';
@@ -349,7 +350,7 @@ function App({ srd: plain, me }) {
         <label class="field field--inline" data-tip="Which map you are looking at. The players and the table stay on theirs until you press Show to kids or Add heroes."><span>Map</span><select name="map" value=${map?.id ?? ''} onChange=${(e) => { setMapId(e.target.value); setPicked(null); }}>${!map && html`<option value="">No maps yet</option>`}${Object.values(game.maps).map((m) => html`<option key=${m.id} value=${m.id}>${m.name}${m.id === game.activeMap ? ' (kids see this)' : ''}</option>`)}</select></label>
         ${map && (building ? tools : true) && html`<button type="button" class="btn btn--quiet" aria-expanded=${tools} data-tip="New maps, adventures, fog and painting." onClick=${() => { setTools(!tools); setMode('move'); }}>${tools ? 'Put the tools away' : 'Map tools'}</button>`}
         ${building && html`<button type="button" class="btn" data-tip="Draw one, or use a picture." onClick=${() => setDialog({ kind: 'map' })}>New map</button><button type="button" class="btn" data-tip="Stories ready to play, with maps and monsters." onClick=${() => setDialog({ kind: 'adventures' })}>Adventures</button>
-        ${map && html`<button type="button" class="btn" data-tip="Puts every hero on this map." onClick=${() => act('addHeroes', { map: map.id, ...(map.start ?? centre.current()) })}>Add heroes</button><button type="button" class="btn btn--quiet" data-tip="Asks you first. It cannot be undone." onClick=${() => setDialog({ kind: 'delmap' })}>Delete map</button>`}`}</div>
+        ${map && html`<button type="button" class="btn" data-tip="Puts every hero on this map." onClick=${() => act('addHeroes', { map: map.id, ...(map.start ?? centre.current()) })}>Add heroes</button><button type="button" class="btn" data-tip="For a table without screens: the map in big squares, a page of secrets for you, and pieces to cut out." onClick=${() => setDialog({ kind: 'print' })}>Print this map</button><button type="button" class="btn btn--quiet" data-tip="Asks you first. It cannot be undone." onClick=${() => setDialog({ kind: 'delmap' })}>Delete map</button>`}`}</div>
       ${map && game.maps[game.activeMap] && map.id !== game.activeMap && html`<div class="elsewhere" role="status"><p><strong>Only you can see ${map.name}.</strong> The players and the table are on ${game.maps[game.activeMap].name}.</p><button type="button" class="btn btn--primary" data-tip="Puts this map on every player’s screen, and on the table." onClick=${() => act('showMap', { map: map.id })}>Show to kids</button></div>`}
       ${game.encounter && html`<${TurnStrip} e=${game.encounter} game=${game} find=${find} setPicked=${setPicked} />`}
       ${map ? html`${building && html`<div class="stage-bar" data-tour="tools"><${Pills} label="Tool" options=${map.fogOn ? TOOLS : TOOLS.filter(([k]) => k === 'move' || k === 'paint')} value=${mode} onPick=${setMode} />
@@ -376,6 +377,7 @@ function App({ srd: plain, me }) {
       ${tab === 'things' && html`<${Things} game=${game} map=${map} centre=${centre} teach=${!lessons.off} onPick=${setPicked} />`}
       ${tab === 'notes' && html`<${JournalBlock} game=${game}>${game.journal?.length > 0 && html`<button type="button" class="btn" data-tip="A short recap, ready to read out or show." onClick=${() => setDialog({ kind: 'recap' })}>Last time…</button>`}<${HowToPlay} /><${HouseRules} game=${game} teach=${!lessons.off} /></${JournalBlock}><${Shelf} game=${game} /><${FolkBlock} game=${game} open=${(kind) => setDialog({ kind })} /><${SentLetters} game=${game} write=${() => setDialog({ kind: 'letter' })} /><label class="field"><span>Only you can read these</span><textarea name="dm-notes" rows="22" maxlength="50000" onChange=${(e) => act('settings', { notes: e.target.value })}>${game.notes}</textarea></label>`}</aside>
     ${dialog?.kind === 'ask' && html`<${AskRoll} game=${game} srd=${srd} onClose=${close} />`}
+    ${dialog?.kind === 'print' && map && html`<${PrintMap} map=${map} game=${game} srd=${srd} teach=${!lessons.off} onClose=${close} />`}
     ${dialog?.kind === 'map' && html`<${NewMap} onClose=${close} onMade=${(id) => setMapId(id)} />`}
     ${dialog?.kind === 'adventures' && html`<${Adventures} game=${game} map=${map} path=${!lessons.off && path} onClose=${close} go=${(kind) => setDialog({ kind })} onMade=${(id) => { setMapId(id); setTab('table'); }} />`}
     ${dialog?.kind === 'save' && html`<${SaveAdventure} game=${game} map=${map} onClose=${close} />`}

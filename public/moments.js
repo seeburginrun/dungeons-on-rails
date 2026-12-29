@@ -1,6 +1,7 @@
 // The big moments. The table screen fills up for them, and every screen shows how the story ends.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { Face, outcomeText, Party, sums } from './ui.js';
+import { Aloud } from './aloud.js';
 import { Rolled } from './dice.js';
 import { sentence } from './journal.js';
 import { momentsFor } from './sfx.js';
@@ -31,7 +32,7 @@ export function Ending({ game, mine, onClose }) {
   const e = game.ending, [closed, setClosed] = useState(() => localStorage.getItem('dor.ending'));
   if (!e || closed === e.id) return null;
   const me = e.done && e.heroes.find((h) => h.id === mine), heroes = [...e.heroes].sort((a, b) => (b.id === mine) - (a.id === mine)), loot = [...(e.gold ? [`${e.gold} gold`] : []), ...e.items];
-  return html`<section class="ending" aria-labelledby="ending-title">${e.done && html`<${Party} />`}<div class="ending-page"><h1 id="ending-title" tabindex="-1">${e.done ? 'You did it!' : 'That is all for today'}</h1><p>${e.title ?? game.name}</p>
+  return html`<section class="ending" aria-labelledby="ending-title">${e.done && html`<${Party} />`}<div class="ending-page" data-read><${Aloud} /><h1 id="ending-title" tabindex="-1">${e.done ? 'You did it!' : 'That is all for today'}</h1><p>${e.title ?? game.name}</p>
     ${[heroes.filter((h) => h.id === mine), heroes.filter((h) => h.id !== mine)].map((some, i) => html`<div class="loose" key=${i}>${some.length > 0 && html`<ul class="ending-heroes">${some.map((h) => html`<li key=${h.id} class=${h.id === mine ? 'is-mine' : ''}><${Face} who=${game.heroes[h.id] ?? h} size="face--xl" /><strong>${h.name}</strong><span>${h.text}</span>${h.after && html`<span class="after">After that, ${h.name} ${sentence(h.after)}</span>`}</li>`)}</ul>`}
     ${i === 0 && me && html`<div class="ending-ask" key=${me.after ?? ''}>${me.after ? html`<details><summary>Change what you do</summary><${LastPage} hero=${me} was=${me.after} /></details>` : html`<h2>What do you do now?</h2><${LastPage} hero=${me} />`}</div>`}</div>`)}
     ${loot.length > 0 && html`<div><h2>What you found</h2><p>${loot.join(', ')}</p></div>`}

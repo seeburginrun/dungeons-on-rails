@@ -31,6 +31,8 @@ export const PLAY = {
 };
 /** Turn tips go to heroes up to the play level the Dungeon Master picked, or to nobody when it is 'off'. */
 export const tipsFor = (upTo = 'adult', play = 'adult') => Object.keys(PLAY).indexOf(play) <= Object.keys(PLAY).indexOf(upTo);
+/** Words on a screen, as a voice should say them. */
+export const spoken = (text) => text.replace(/\b(\d*)d(\d+)\b/g, (_, n, sides) => `${n && `${n} `}dee ${sides}`).replace(/\s*−\s*(?=\d)/g, ' minus ').replace(/(\d) ft\b/g, '$1 feet').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => (/[.!?:,…]$/.test(l) ? l : `${l}.`)).join(' ');
 /** Ideas for a hero's name in each world. */
 export const NAMES = {
   fantasy: ['Fern', 'Bram', 'Wren', 'Orla', 'Pip', 'Tamsin', 'Rook', 'Isolde', 'Hob', 'Marigold', 'Corin', 'Thistle', 'Garrick', 'Nettle', 'Osric', 'Willa'],

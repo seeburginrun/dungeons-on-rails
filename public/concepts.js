@@ -1,5 +1,6 @@
 // The big ideas of D&D, one at a time. A player meets each one when it first happens to their hero, and keeps it.
 import { html } from './vendor/preact-htm.js';
+import { Aloud } from './aloud.js';
 
 const mine = (game, h) => game.rolls.filter((r) => r.who.heroId === h.id);
 /** Each has a key, a title, words for the player, and when it is happening. waiting: the rolls they still owe. Most urgent first. */
@@ -21,5 +22,5 @@ export const CONCEPTS = [
 
 /** The new idea to show now, or null. */
 export const newIdea = (game, h, waiting, known) => CONCEPTS.find(([k, , , now]) => !known.includes(k) && now(game, h, waiting)) ?? null;
-export const NewIdea = ({ idea: [key, title, text], onDone }) => html`<section class="learned-card" aria-label="Something new"><p class="learned-lead">New idea</p><h2>${title}</h2><p>${text}</p><button type="button" class="btn" onClick=${() => onDone(key)}>Got it</button></section>`;
+export const NewIdea = ({ idea: [key, title, text], onDone }) => html`<section class="learned-card" aria-label="Something new" data-read><${Aloud} /><p class="learned-lead">New idea</p><h2>${title}</h2><p>${text}</p><button type="button" class="btn" onClick=${() => onDone(key)}>Got it</button></section>`;
 export const Learned = ({ known }) => { const got = CONCEPTS.filter(([k]) => known.includes(k)); return got.length > 0 && html`<section class="block"><h2>Things I have learned</h2><p class="muted">${got.length === CONCEPTS.length ? 'You know them all. You can play D&D anywhere.' : `${got.length} of ${CONCEPTS.length}. The others turn up when they happen to you.`}</p><div class="more">${got.map(([k, title, text]) => html`<details key=${k}><summary>${title}</summary><p>${text}</p></details>`)}</div></section>`; };

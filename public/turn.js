@@ -2,7 +2,8 @@
 import { html } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import * as G from './grow.js';
-import { act, DeathSaves, Dialog, Ideas, toast } from './ui.js';
+import { act, DeathSaves, Dialog, Ideas, Picks, toast } from './ui.js';
+import { Aloud } from './aloud.js';
 import { options } from './options.js';
 import { useState } from './vendor/preact-htm.js';
 
@@ -49,16 +50,18 @@ export function Target({ h, srd, t, mine, used, onPick, onClose }) {
     <div class="attacks">${[...list].sort((a, b) => near(b) - near(a)).map((a) => html`<button type="button" class="btn attack" key=${a.id} onClick=${() => onPick(a)}><strong>${a.name}</strong><span>${near(a) ? (a.best ? 'Your best attack' : '') : 'Too far away. Move closer first'}</span><span>${a.dice} ${a.type.toLowerCase()}</span></button>`)}</div></div></${Dialog}>`;
 }
 
-/** step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
-export function TurnCoach({ onTry, h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff }) {
+/** plan: what they chose while they waited. step: 'ask', or the thing they picked: 'move', 'attack', 'heal', 'cast' or 'more'. go(tab) changes page. */
+export function TurnCoach({ onTry, h, srd, game, piece, magic, at, wide, step, setStep, go, startRoll, tipsOff, plan }) {
   // Help gets shorter once they have done a thing a few times. They can ask for it back.
-  const [again_, setLong] = useState(false), knows = (what) => !again_ && G.knows(h, what), faded = !again_ && ['turn', 'move', 'attack', 'cast'].some((k) => G.knows(h, k));
-  const { from, did } = game.encounter, brief = (R.PLAY[h.play] ?? R.PLAY.adult).brief, stuck = h.conditions.find((c) => R.NO_MOVE.includes(c));
+  const [again_, setLong] = useState(false), [early, setEarly] = useState(0), knows = (what) => !again_ && G.knows(h, what), faded = !again_ && ['turn', 'move', 'attack', 'cast'].some((k) => G.knows(h, k));
+  const { from, did, hurry, round } = game.encounter, brief = (R.PLAY[h.play] ?? R.PLAY.adult).brief, stuck = h.conditions.find((c) => R.NO_MOVE.includes(c));
   const reach = R.reachNow(h, srd, game.encounter), moved = R.walk(game.map, R.walkStart(game.map, piece, from))[piece.y * game.map.cols + piece.x], prone = h.conditions.includes('prone'), left = prone ? Math.max(0, reach - moved) : reach - moved;
   const tray = R.turnLeft(game.encounter, game.map, piece, reach, R.heroHits(h, srd)), again = tray.hits > 0;
   const btn = (label, onClick, cls = 'btn') => html`<button type="button" class=${cls} onClick=${onClick}>${label}</button>`, main = 'btn btn--primary';
   const choose = async (what) => { if (await act('turnAction', { hero: h.id, what })) { const { check, name } = R.ACTIONS[what]; if (check) startRoll({ check, label: name, hero: h }); } };
-  const done = btn('I am done', () => act('endTurn', { hero: h.id }), did || h.hp <= 0 ? main : 'btn'), back = btn('Back', () => setStep('ask'), 'btn btn--quiet');
+  // Younger players lose a turn by pressing this too soon, so the first press only asks.
+  const finish = () => { if (brief && !did && h.hp > 0 && early !== round && Object.values(game.map.tokens).some((t) => !t.heroId && !R.out(t))) { setEarly(round); toast('You can still do one thing. To finish anyway, press I am done again.'); } else act('endTurn', { hero: h.id }); };
+  const done = btn('I am done', finish, !again || h.hp <= 0 ? main : 'btn'), back = btn('Back', () => setStep('ask'), 'btn btn--quiet');
   const canAttack = !did || (did === 'attack' && again), lost = stuck && `You cannot move: you are ${srd.conditions[stuck].name.toLowerCase()}.`, toMap = !stuck && game.kidsMove && !wide && at !== 'map';
 
   const heals = R.heals(h, srd).filter((x) => !x.slow && x.slots?.length !== 0 && x.left !== 0 && !(did && x.action));
@@ -66,6 +69,9 @@ export function TurnCoach({ onTry, h, srd, game, piece, magic, at, wide, step, s
   // Three things to pick from is plenty. Healing joins them only when somebody needs it.
   const others = heals.some((x) => !x.self), hurt = Object.values(game.heroes).some((x) => (others || x.id === h.id) && x.hp <= R.maxHp(x, srd) / 2);
   const move = G.special(h, srd, game, piece);
+  const ideas = options(game, game.map, piece, srd, plan).filter((o) => o.act?.[0] !== 'endTurn'), pick = (o) => (o.power ? usePower(h, srd, o.power, startRoll) : tryIdea(o, h, startRoll, choose));
+  const picks = [...ideas.slice(0, move?.power ? 2 : 3), ...(move?.power ? [{ text: `Use ${move.name}`, pic: 'spark', power: move.power }] : [])];
+  const choices = html`${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${heals.length > 0 && (did || hurt) && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}`;
   let body;
   if (h.hp <= 0) body = html`<p>You are down. Roll your death save when it pops up: 10 or more is good. Three good ones and you are safe. A friend can heal you.</p><${DeathSaves} h=${h} />${done}`;
   else if (step === 'move') body = html`<p role="status">${lost ? lost : prone ? `You are on the floor. Getting up uses half your steps, so you can go ${left / 5} ${moved ? 'more' : 'squares'}. ${left ? 'Move, and you get up first.' : 'You can get up next turn.'}` : !game.kidsMove ? 'Tell the Dungeon Master where you want to go. They move the pieces.' : left < 0 ? `That is ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : moved ? `You have moved ${moved / 5}. You can go ${left / 5} more. Going back is free until you press I am done.` : knows('move') ? `You can go ${reach / 5} squares.` : `Press a bright square on the map, or drag your hero there. You can go ${reach / 5} squares, which is ${reach} feet.`}</p>
@@ -76,9 +82,10 @@ export function TurnCoach({ onTry, h, srd, game, piece, magic, at, wide, step, s
   else if (step === 'cast') body = html`<p>${knows('cast') ? 'Pick a spell and press Cast it.' : 'Pick a spell from your Magic page, read it out, and press Cast it. It uses up a slot by itself. Cantrips are free.'}</p>
       <div class="row">${at !== 'magic' && btn('Show my magic', () => go('magic'), main)}${back}</div>`;
   else if (step === 'more') body = html`<ul class="coach-list">${magic && html`<li>${btn('Cast a spell', () => { setStep('cast'); go('magic'); })}<span>Pick one from your Magic page.</span></li>`}${heals.length > 0 && html`<li>${btn('Heal', () => setStep('heal'))}<span>Give somebody HP back.</span></li>`}<li>${btn('Something of my own', onTry)}<span>Swing on a rope, throw sand, make a deal.</span></li>${Object.entries(R.ACTIONS).filter(([, a]) => a.about).map(([k, a]) => html`<li key=${k}>${btn(brief ? a.plain : a.name, () => choose(k))}<span>${a.about}</span></li>`)}</ul>${back}`;
-  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : prone ? `You are on the floor.${left ? ` Move to get up: you can go ${left / 5} squares.` : ' You can get up next turn.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}<${Ideas} list=${options(game, game.map, piece, srd)} onPick=${(o) => tryIdea(o, h, startRoll, choose)} />
-      <div class="row">${!stuck && left !== 0 && btn('Move', () => { setStep('move'); if (toMap) go('map'); })}${canAttack && btn(did ? 'Attack again' : 'Attack', () => setStep('attack'))}${heals.length > 0 && (did || hurt) && btn('Heal', () => setStep('heal'))}${!did && btn('Something else', () => setStep('more'))}${done}</div>`;
+  // On a phone the map needs the room. The choices are one press away.
+  else if (!wide && at === 'map') body = html`<div class="row">${btn('What can I do?', () => go('hero'), again ? main : 'btn')}${done}</div>`;
+  else body = html`<p role="status">${did ? `You chose: ${brief ? R.ACTIONS[did].plain : R.ACTIONS[did].name}. ` : ''}${lost ? `${lost} ${did ? '' : 'You can still do one thing.'}` : prone ? `You are on the floor.${left ? ` Move to get up: you can go ${left / 5} squares.` : ' You can get up next turn.'}` : left < 0 ? `You moved ${-left / 5} squares too far. Move back a bit, or ask the Dungeon Master.` : left > 0 ? `You can ${did ? 'still ' : ''}move ${left / 5} squares${did ? '' : ' and do one thing'}.` : did ? '' : 'You can still do one thing.'}${did === 'attack' && again ? ` You can attack ${tray.hits === 1 ? 'once' : `${tray.hits} times`} more.` : ''}${brief || knows('turn') ? '' : ' If a power or spell says Bonus Action, you can use one of those too.'}</p>${!brief && move && (move.power || !knows('turn') || !/Is there one/.test(move.text)) && html`<div class="special"><p><strong>${move.name}</strong> ${knows('turn') && move.power ? '' : move.text}</p>${move.power && btn('Use it', () => usePower(h, srd, move.power, startRoll))}</div>`}${brief ? html`<${Picks} list=${picks} onPick=${pick} lead=${plan} gold=${again} /><div class="row">${done}</div><details class="more-choices" key=${round}><summary>More choices</summary><div class="row">${choices}${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div></details>` : html`<${Ideas} list=${ideas} onPick=${pick} /><div class="row">${choices}${done}</div>`}`;
 
   const title = h.hp <= 0 ? 'Hold on!' : { move: 'Move', attack: 'Attack', heal: heals.length ? 'Heal' : null, cast: 'Cast a spell', more: 'Something else' }[step] ?? (did || moved ? 'What else do you want to do?' : `${h.name}, what do you want to do?`);
-  return html`<section class="coach" aria-label="Your turn"><div class="row row--between"><h2>${title}</h2><div class="row">${faded && btn('Explain more', () => setLong(true), 'btn btn--quiet')}${btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div></div>${!wide && at !== 'map' && html`<${Tray} t=${tray} plain=${brief} />`}${body}</section>`;
+  return html`<section class="coach" aria-label="Your turn" data-read><div class="row row--between"><h2>${title}</h2><div class="row"><${Aloud} />${faded && !brief && btn('Explain more', () => setLong(true), 'btn btn--quiet')}${!brief && btn('Turn tips off', tipsOff, 'btn btn--quiet')}</div></div>${hurry && html`<p class="hurry" role="status">The Dungeon Master asks: are you finished? Do one more thing, or press I am done.</p>`}${!wide && at !== 'map' && html`<${Tray} t=${tray} plain=${brief} />`}${body}</section>`;
 }

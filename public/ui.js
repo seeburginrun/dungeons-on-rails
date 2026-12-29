@@ -3,6 +3,7 @@ import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
 import { ruleText } from './grow.js';
 import { HelpButton } from './help.js';
+import { Aloud } from './aloud.js';
 import { playMood, setEffects } from './music.js';
 import { playSounds, soundsFor } from './sfx.js';
 import { Rolled } from './dice.js';
@@ -82,8 +83,8 @@ export async function uploadPicture(file, max, square, to = '/api/upload', type 
 export function Dialog({ title, onClose, wide, children }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
-  return html`<dialog ref=${ref} class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${(e) => { if (e.target.isConnected) onClose(e); }}>
-    <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><div class="row"><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></div></header>
+  return html`<dialog ref=${ref} data-read class=${wide ? 'is-wide' : ''} aria-labelledby="dialog-title" onClose=${(e) => { if (e.target.isConnected) onClose(e); }}>
+    <header class="dialog-head"><h1 id="dialog-title" tabindex="-1" autofocus>${title}</h1><div class="row"><${Aloud} /><${HelpButton} class="btn btn--quiet">What's this?</${HelpButton}><button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Close</button></div></header>
     ${children}
   </dialog>`;
 }
@@ -103,7 +104,7 @@ export function Rules({ text, short, brief }) {
   const start = brief ? short ?? opening(text) : text;
   return html`<${Rich} text=${start} />${start !== text && html`<details class="rest"><summary>Read the full rule</summary><${Rich} text=${text} /></details>`}`;
 }
-export const More = ({ items, brief }) => html`<div class="more">${items.map((f) => html`<details key=${f.name}><summary>${f.name}</summary><${Rules} text=${f.text} short=${f.short} brief=${brief} /></details>`)}</div>`;
+export const More = ({ items, brief }) => html`<div class="more">${items.map((f) => html`<details key=${f.name} data-read><summary>${f.name}</summary><${Aloud} /><${Rules} text=${f.text} short=${f.short} brief=${brief} /></details>`)}</div>`;
 
 /** Plays the game's music on this device while `on` is set. */
 export function useMusic(mood, on) {
@@ -123,6 +124,14 @@ export const StoryLine = ({ story, from, walk }) => story && (story.of > 1 || st
 
 /** Things a hero could do now. onPick makes them buttons. */
 export const Ideas = ({ list, onPick }) => list.length > 0 && html`<ul class="ideas" aria-label="You could">${!onPick && html`<li class="ideas-lead">You could:</li>`}${list.map((o) => html`<li key=${o.text}>${onPick ? html`<button type="button" class="btn" onClick=${() => onPick(o)}>${o.text}</button>` : o.text}</li>`)}</ul>`;
+
+const PICS = {
+  walk: 'M8 3c2 0 3 2 3 5s-1 4-1 4H6S5 11 5 8s1-5 3-5zM6 14h4v1.5a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 5s-1 4-1 4h-4s-1-1-1-4 1-5 3-5zM14 18h4v1.5a2 2 0 0 1-4 0z', door: 'M6 21V7a6 4 0 0 1 12 0v14zM13.6 13a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 0 0-2.4 0z',
+  eye: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', flag: 'M5 2h2v20H5zM8 3h11l-3 4 3 4H8z', spark: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
+  heart: 'M12 21S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 21 12 21z', shield: 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z',
+};
+/** Things to choose between, one big button each, with a picture for anybody who does not read yet. pic: a hero, a piece or a name from PICS. */
+export const Picks = ({ list, onPick, lead, gold }) => list.length > 0 && html`<ul class="picks" aria-label="You could">${list.map((o, i) => html`<li key=${o.text}><button type="button" class=${gold && !i ? 'btn btn--primary' : 'btn'} onClick=${() => onPick(o)}>${typeof o.pic === 'object' ? html`<${Face} who=${o.pic} size="face--m" />` : html`<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d=${PICS[o.pic] ?? PICS.spark} /></svg>`}<span>${lead && o.about === lead && html`<b>Your plan: </b>`}${o.text}</span></button></li>`)}</ul>`;
 
 export const Star = () => html`<span class="star" role="img" aria-label="Has a star">★</span>`;
 /** The DoR badge. It only decorates, so it always sits next to the name. */
@@ -244,7 +253,7 @@ export const RollFlow = (props) => (props.flow.heal ? html`<${HealFlow} ...${pro
  */
 function RollSteps({ flow, onClose }) {
   const [roll, setRoll] = useState(null), [damageFor, setDamageFor] = useState(flow.damage ?? null), [busy, setBusy] = useState(false);
-  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(() => { const t = flow.targets?.[0]; return t && (!t.friend || t.id === flow.aim) ? t.id : ''; }), [choosing, setChoosing] = useState(false);
+  const [adv, setAdv] = useState(flow.request?.adv ?? 'normal'), [target, setTarget] = useState(() => { const t = flow.targets?.[0]; return t && (!t.friend || t.id === flow.aim) ? t.id : ''; }), [choosing, setChoosing] = useState(false), [sure, setSure] = useState(false);
   const hero = flow.hero, atk = flow.attack, brief = R.PLAY[hero?.play]?.brief;
   const run = async (type, data) => {
     setBusy(true);
@@ -264,8 +273,11 @@ function RollSteps({ flow, onClose }) {
   // The Dungeon Master took the question back, or rolled for them: there is nothing left to answer here.
   const open = flow.request && game.requests.find((q) => q.id === flow.request.id), gone = !!flow.request && !roll && !busy && (!open || !!open.results[hero.id]);
   useEffect(() => { if (gone) { toast(open ? 'That roll was made for you.' : 'You do not need to roll any more.'); onClose(); } }, [gone]);
+  const pal = hero && atk && !roll && !damageFor && !sure && flow.targets.find((t) => t.id === target && t.friend);
   let body;
-  if (damageFor && !roll) {
+  if (pal) {
+    body = html`<p class="ask">${pal.name} is a friend now. If you hurt a friend, they stop being one.</p><div class="row row--center"><button type="button" class="btn btn--primary" onClick=${() => { setTarget(''); setChoosing(true); }}>Leave my friend alone</button><button type="button" class="btn" onClick=${() => setSure(true)}>Attack anyway</button></div>`;
+  } else if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
     // The Dungeon Master may tell them the result while this is open.

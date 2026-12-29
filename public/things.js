@@ -1,6 +1,7 @@
 // Things on a map with treasure inside, and letters to hand to the players.
 import { html, useState } from './vendor/preact-htm.js';
 import { act, Dialog, NumberField, PropFace, Thing, toast, uploadPicture } from './ui.js';
+import { Aloud } from './aloud.js';
 import { Magic, MagicPicker, useMagic } from './library.js';
 import * as R from './rules.js';
 import { propNames, WORLDS } from './worlds.js';
@@ -61,7 +62,7 @@ export function NewLetter({ letters, busy }) {
   const done = () => { const next = [...read, l.id].slice(-200); localStorage.setItem('dor.letters', JSON.stringify(next)); setRead(next); };
   return html`<${Dialog} key=${l.id} title=${l.title} onClose=${done}><${Page} letter=${l} />${l.heroIds && html`<p class="muted">Only you got this. Tell the others, or keep it secret.</p>`}<div class="row row--end"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>I have read it</button></div></${Dialog}>`;
 }
-export const Letters = ({ letters }) => letters.length > 0 && html`<section class="block"><h2>Letters and pictures</h2><div class="more">${letters.slice().reverse().map((l) => html`<details key=${l.id}><summary>${l.title}</summary><${Page} letter=${l} /></details>`)}</div></section>`;
+export const Letters = ({ letters }) => letters.length > 0 && html`<section class="block"><h2>Letters and pictures</h2><div class="more">${letters.slice().reverse().map((l) => html`<details key=${l.id} data-read><summary>${l.title}</summary><${Aloud} /><${Page} letter=${l} /></details>`)}</div></section>`;
 
 /** Writing one, for the Dungeon Master. */
 export function LetterMaker({ game, teach, onClose }) {

@@ -766,3 +766,20 @@ a.btn { text-decoration: none; }
 .again-heroes li > span:last-child { display: grid; }
 .class-guide h2 { font-size: var(--text-lg); }
 .class-guide ol { margin: 0; padding-left: 1.4em; }
+/* Speaker buttons that read a box out loud. player.js turns them on. */
+.aloud { display: none; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--trim); border-radius: var(--radius-pill); background: var(--leather-deep); color: var(--gilt); cursor: pointer; }
+[data-aloud] .aloud { display: grid; }
+.aloud:active { transform: scale(0.95); }
+.aloud[aria-pressed="true"] { background: var(--gilt); color: var(--leather-deep); }
+.aloud-none { font-size: var(--text-sm); }
+.is-read :is(.aloud, .aloud-none, .btn--quiet, .board, .visually-hidden, [aria-hidden="true"], input, select) { display: none !important; }
+/* The three things to pick from on a younger player's turn. */
+.picks { display: grid; gap: var(--space-sm); width: 100%; margin: 0; padding: 0; list-style: none; }
+.now .picks { margin-block: var(--space-2xs); }
+.picks .btn { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-md); width: 100%; min-height: 68px; text-align: start; font-size: var(--text-lg); }
+.picks .face, .picks .pic { flex: none; width: 48px; height: 48px; }
+.picks .pic { padding: var(--space-xs); border-radius: var(--radius-pill); background: var(--leather-deep); color: var(--gilt); }
+.now h3 { font-size: var(--text-md); }
+.coach .hurry { padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-stock); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; }
+.fold > summary h2 { font-size: var(--text-lg); }
+.fold > :is(fieldset, .pills) { margin-top: var(--space-sm); }

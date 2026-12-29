@@ -216,7 +216,7 @@ function nextTurn(s) {
     const { token } = findToken(s, e.order[i].tokenId);
     const h = s.heroes[token.heroId];
     if (h ? R.deathDone(h) : R.out(token)) continue;
-    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [], bonus: false, free: 0, sneak: false, dash: false, stood: false, slid: false });
+    Object.assign(e, { turn: token.id, from: { x: token.x, y: token.y }, did: null, hits: 0, cheers: [], bonus: false, free: 0, sneak: false, dash: false, stood: false, slid: false, hurry: false });
     if (h?.hp <= 0) askDeath(s, [h.id]);
     return;
   }
@@ -688,6 +688,12 @@ const everyone = {
 };
 
 const dmOnly = {
+  /** Asks the player whose turn it is if they are finished, before the Dungeon Master moves on. */
+  hurry(s) {
+    const h = s.encounter?.turn && s.heroes[findToken(s, s.encounter.turn).token.heroId];
+    if (!h) refuse('It is not a player\'s turn.');
+    s.encounter.hurry = true;
+  },
   /** The answer to a player's idea, when no roll is needed. */
   answerTry(s, a) {
     const t = (s.tries ?? []).find((x) => x.id === a.id) ?? refuse('That idea has gone.'), how = oneOf(a.how, ['yes', 'but', 'no'], 'answer');
@@ -1308,6 +1314,6 @@ export function viewFor(s, dm) {
     rolls: s.rolls.filter((r) => !r.secret && !(r.target && !shownIds.has(r.target.tokenId) && !s.heroes[r.who.heroId])).map(({ dc, showDc, ac, spared, door, friend, words, ...r }) => ({ ...r, dc: showDc ? dc : null, ...(r.held && { outcome: null, text: '' }),
       // A hero who misses may know by how much.
       ...(r.kind === 'attack' && r.outcome === 'miss' && s.heroes[r.who.heroId] && { need: ac }) })),
-    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, down: e.down ?? {}, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash, stood: !!e.stood }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
+    encounter: e && e.mapId === s.activeMap ? { round: e.round, started: !!e.turn, won: R.fightWon(s), cheers: e.cheers ?? [], turn: shownIds.has(e.turn) ? e.turn : null, down: e.down ?? {}, ...(map.tokens[e.turn]?.heroId && { from: e.from, did: e.did, hits: e.hits ?? 0, bonus: !!e.bonus, dash: !!e.dash, stood: !!e.stood, hurry: !!e.hurry }), order: e.order.filter((o) => shownIds.has(o.tokenId)).map(({ tokenId, init }) => ({ tokenId, ready: init != null })) } : null,
   };
 }

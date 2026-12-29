@@ -145,6 +145,8 @@ export function momentsFor(before, after) {
   if (after.find && after.find.id !== before.find?.id && after.heroes[after.find.hero]) out.push({ title: `${after.heroes[after.find.hero].name} found something!`, text: `${after.find.item}. What could it be for?`, who: after.heroes[after.find.hero], wait: 0 });
   const pals = Object.values(after.map?.tokens ?? {}).filter((t) => t.friend && !t.person && before.map?.tokens[t.id] && !before.map.tokens[t.id].friend);
   if (pals.length) out.push({ title: pals.length > 1 ? 'New friends!' : 'A new friend!', text: `${[...new Set(pals.map((t) => plain(t.name)))].join(' and ')} will not fight you now.`, who: pals[0], party: true, wait: 0 });
+  const lost = Object.values(after.map?.tokens ?? {}).filter((t) => !t.friend && !t.heroId && before.map?.tokens[t.id]?.friend);
+  if (lost.length) out.push({ title: 'Not a friend any more', text: `${lost.map((t) => plain(t.name)).join(' and ')} ${lost.length > 1 ? 'feel' : 'feels'} hurt, and will fight you now.`, who: lost[0], wait: 0 });
   // The table already makes a fuss of some of these, so there the badge stays quiet.
   for (const h of Object.values(after.heroes)) {
     const was = before.heroes[h.id], fresh = was ? HERO_BADGES.filter(([k]) => heroBadges(h).includes(k) && !heroBadges(was).includes(k) && !['level', 'story'].includes(k)) : [];

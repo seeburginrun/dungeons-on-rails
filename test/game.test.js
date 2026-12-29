@@ -20,7 +20,7 @@ import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
-import { options } from '../public/options.js';
+import { options, plans, spotting } from '../public/options.js';
 import { numbered, pagesFor, shown } from '../public/tiles.js';
 import { skyTint, sunTimes } from '../public/sky.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
@@ -2157,4 +2157,43 @@ test('your own name makes a legend name: the same one every time, and a new one 
     assert.ok(all.every((n) => /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(n)), all.join());
   }
   assert.ok(new Set(['Ellie', 'Sam', 'Max', 'Priya', 'Tom', 'Zoë'].map((n) => R.legend(n, 'fantasy'))).size > 4);
+});
+
+test('words are changed so that a voice can say them', () => {
+  assert.equal(R.spoken('Roll 2d6 − 1\nReady? Roll a d20.\n\n30 ft'), 'Roll 2 dee 6 minus 1. Ready? Roll a dee 20. 30 feet.');
+});
+
+test('a plan made while waiting comes first when the turn starts', () => {
+  const { t, h, map, heroToken, goblin } = fight(), pal = t.kid('createHero', hero({ name: 'Bo' })).hero;
+  t.dm('addHeroes', { map });
+  t.dm('addMonster', { map, monster: 'goblin-warrior', x: 5, y: 4 });
+  t.dm('startEncounter', { map });
+  for (const o of t.s.encounter.order) t.dm('setInitiative', { token: o.tokenId, init: { [goblin]: 30, [heroToken]: 20 }[o.tokenId] ?? 1 });
+  t.dm('endTurn');
+  const view = () => viewFor(t.s, false), me = () => view().map.tokens[heroToken], keys = plans(view(), me()).map((p) => p.key);
+  assert.deepEqual([keys.length, keys[1], keys[2]], [3, `friend:${pal}`, 'safe']);
+  // Every question can be answered, and by one button only.
+  for (let i = 0; i < 6; i++) { const q = spotting(view(), me()); if (q) assert.equal(q.choices.filter((c) => c === q.right).length, 1, q.ask); t.dm('endTurn'); }
+  while (t.s.encounter.turn !== heroToken) t.dm('endTurn');
+  for (const key of keys) assert.equal(options(view(), view().map, me(), srd, key)[0].about, key);
+  for (const o of options(view(), view().map, me(), srd)) assert.ok(o.pic, o.text);
+});
+
+test('the Dungeon Master asks before ending a turn, and a hurt friend is a loss everyone sees', () => {
+  const { t, h, map, heroToken, goblin } = fight(), step = () => nextSteps(t.s, t.s.maps[map])[0], view = () => viewFor(t.s, false);
+  t.dm('startEncounter', { map });
+  t.dm('setInitiative', { token: heroToken, init: 20 });
+  t.dm('setInitiative', { token: goblin, init: 1 });
+  t.dm('endTurn');
+  assert.deepEqual([step().button, step().plain], ['Ask if they are finished', true]);
+  assert.throws(() => t.kid('hurry'), Refused);
+  t.dm(...step().do);
+  assert.equal(view().encounter.hurry, true);
+  assert.equal(step().button, 'Next turn');
+  t.dm('endTurn');
+  assert.throws(() => t.dm('hurry'), /not a player/);
+  t.dm('befriend', { tokens: [goblin], hero: h });
+  const was = view();
+  t.dm('befriend', { tokens: [goblin], on: false });
+  assert.ok(momentsFor(was, view()).some((m) => m.title === 'Not a friend any more'));
 });

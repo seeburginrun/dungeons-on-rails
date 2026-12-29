@@ -2,6 +2,7 @@
 // data-tip="..." explains a control on hover, keyboard focus and "What's this?". data-help="..." explains an area, in "What's this?" only.
 // Placed with JavaScript because iPads before Safari 27 cannot anchor a popover to a button.
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
+import { Aloud } from './aloud.js';
 
 let box, source = null, want = null, timer, pinned = false, helping = false, byKey = false;
 const buttons = new Set();
@@ -84,7 +85,7 @@ export function HelpButton({ class: cls = 'btn', children }) {
 /** A tip shown where something first comes up, until Got it is pressed. Once on each device. */
 export function Once({ id, on = true, children }) {
   const key = `dor.once.${id}`, [seen, setSeen] = useState(() => !!localStorage.getItem(key));
-  return on && !seen && html`<div class="lesson once"><p>${children}</p><button type="button" class="btn btn--quiet" onClick=${() => { localStorage.setItem(key, 'seen'); setSeen(true); }}>Got it</button></div>`;
+  return on && !seen && html`<div class="lesson once" data-read><${Aloud} /><p>${children}</p><button type="button" class="btn btn--quiet" onClick=${() => { localStorage.setItem(key, 'seen'); setSeen(true); }}>Got it</button></div>`;
 }
 
 /** Opens by itself once on each device. Returns [open, start, finish]. */
@@ -118,6 +119,6 @@ export function Tour({ steps, onStep, onClose }) {
   const { hole, x = 12, y = 12 } = spot;
   return html`<dialog ref=${ref} class=${`tour ${hole ? '' : 'is-plain'}`} aria-labelledby="tour-title" aria-describedby="tour-text" onClose=${onClose}>
     ${hole && html`<div class="tour-hole" style=${Object.fromEntries(Object.entries(hole).map(([k, n]) => [k, `${n}px`]))}></div>`}
-    <div class="tour-card" ref=${card} style=${{ left: `${x}px`, top: `${y}px` }}><p class="muted">${i + 1} of ${steps.length}</p><h2 id="tour-title" tabindex="-1">${step.title}</h2><p id="tour-text">${step.text}</p>
+    <div class="tour-card" data-read ref=${card} style=${{ left: `${x}px`, top: `${y}px` }}><p class="muted">${i + 1} of ${steps.length}</p><${Aloud} key=${i} /><h2 id="tour-title" tabindex="-1">${step.title}</h2><p id="tour-text">${step.text}</p>
       <div class="row row--between">${last ? html`<span></span>` : html`<button type="button" class="btn btn--quiet" onClick=${() => ref.current.close()}>Skip</button>`}<div class="row">${i > 0 && html`<button type="button" class="btn" onClick=${() => setI(i - 1)}>Back</button>`}<button type="button" class="btn btn--primary" onClick=${() => (last ? ref.current.close() : setI(i + 1))}>${last ? 'Start playing' : i ? 'Next' : 'Show me'}</button></div></div></div></dialog>`;
 }

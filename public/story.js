@@ -3,6 +3,7 @@ import { html, useState } from './vendor/preact-htm.js';
 import { act, Dialog, Pills, Rich } from './ui.js';
 import { KINDS, lastTime, recapWords, sentence, sittings, WRITTEN } from './journal.js';
 import { printPage } from './paper.js';
+import { HouseRules } from './house.js';
 import { HowToPlay } from './primer.js';
 import { Agreed } from './folk.js';
 
@@ -40,7 +41,7 @@ export function Journal({ game, hero, onClose }) {
     ${people.length > 0 && html`<section class="block"><h2>People we met</h2><${Entries} entries=${people} rub=${rub} /></section>`}
     ${clues.length > 0 && html`<section class="block"><h2>Clues</h2><${Entries} entries=${clues} rub=${rub} /></section>`}
     <section class="block"><h2>What happened</h2>${days.length ? html`<div class="more">${days.map((s, i) => html`<details key=${s[0].id} open=${i === 0}><summary>${day(s[0].t)}</summary><${Entries} entries=${s} rub=${rub} /></details>`)}</div>` : html`<p class="muted">Nothing yet. DoR writes down the places you reach, the fights you win and the friends you make.</p>`}</section>
-    <div class="row"><button type="button" class="btn" data-tip="The whole story on paper, with empty lines to carry on by hand." onClick=${() => printPage(html`<${Paper} game=${game} />`)}>Print the journal</button><${HowToPlay} /></div></div></${Dialog}>`;
+    <div class="row"><button type="button" class="btn" data-tip="The whole story on paper, with empty lines to carry on by hand." onClick=${() => printPage(html`<${Paper} game=${game} />`)}>Print the journal</button><${HowToPlay} /><${HouseRules} game=${game} /></div></div></${Dialog}>`;
 }
 /** The way in: the newest lines, and a button for the rest. */
 export function JournalBlock({ game, hero, children }) {

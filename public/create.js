@@ -1,6 +1,8 @@
 // Making a hero, one question at a time.
 import { html, useEffect, useState } from './vendor/preact-htm.js';
 import * as R from './rules.js';
+import { GUIDES } from './guides.js';
+import { ClassGuide } from './classes.js';
 import { act, api, Face, Icon, toast, useGame } from './ui.js';
 import { HelpButton } from './help.js';
 import { PhotoButton, SpellPicker, toggle } from './sheet.js';
@@ -49,7 +51,7 @@ export function CreateHero({ srd, onDone, onCancel }) {
   const quick = [
     { title: 'Pick a hero', ok: () => (d.class ? null : 'Press the one you like.'), body: () => html`<div class="heroes heroes--faces">${Object.entries(srd.classes).map(([k, c]) => picture(k, R.READY_LOOK[k][0], c.name, c.blurb ?? R.CLASS_BLURB[k]))}</div>
         <button type="button" class="btn btn--quiet" data-tip="Choose every part yourself: what you are, what you did before, your scores, skills and spells." onClick=${() => { setSlow(true); setStep(0); scrollTo(0, 0); }}>I want to build my own, step by step</button>` },
-    { title: `Which ${cls?.name.toLowerCase()} are you?`, ok: () => null, body: () => byBook(srd.species, (list) => html`<div class="heroes heroes--faces">${list.map(([k, s]) => picture(d.class, k, s.name, s.blurb ?? R.SPECIES_BLURB[k]))}</div>`) },
+    { title: `Which ${cls?.name.toLowerCase()} are you?`, ok: () => null, body: () => byBook(srd.species, (list) => html`${GUIDES[d.class] && html`<p>${GUIDES[d.class].like} <${ClassGuide} k=${d.class} srd=${srd} /></p>`}<div class="heroes heroes--faces">${list.map(([k, s]) => picture(d.class, k, s.name, s.blurb ?? R.SPECIES_BLURB[k]))}</div>`) },
     who,
     heart,
   ];

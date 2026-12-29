@@ -28,7 +28,7 @@ export function connect(dm = false) {
   wasDm = dm;
   source?.close();
   source = new EventSource(`/api/events${dm ? '?dm' : ''}`);
-  source.onmessage = (e) => { game = JSON.parse(e.data); document.documentElement.dataset.world = game.world; online = true; tell(); };
+  source.onmessage = (e) => { game = JSON.parse(e.data); document.documentElement.dataset.world = game.world; document.documentElement.dataset.sky = game.clock ? 'on' : 'off'; online = true; tell(); };
   source.onerror = () => { online = false; tell(); };
 }
 // iPads drop the connection when the cover closes, and do not always notice on waking.
@@ -132,6 +132,9 @@ export const Logo = ({ size = 32 }) => html`<img class="logo" src="/logo.svg" al
 export const Icon = ({ name }) => html`<svg class="icon" aria-hidden="true"><use href=${`/icons.svg#${name}`} /></svg>`;
 export const Face = ({ who, size = '' }) => html`<span class=${`face face--${who.colour ?? 'monster'} ${who.tint ? `tint--${who.tint}` : ''} ${size}`} aria-hidden="true">
   ${who.portrait ?? who.stock ? html`<img src=${`/uploads/${who.portrait ?? who.stock}`} alt="" width="96" height="96" />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : [...who.name][0]}</span>`;
+
+/** One place in the turn order: a face, with the name written out for whoever is up now. Monsters of one kind get their number. */
+export const TurnFace = ({ who, name, now, down }) => html`<li class=${`turn-face ${down ? 'is-down' : ''}`} aria-current=${now ? 'step' : null} title=${name}><${Face} who=${who} size="face--s" />${/ (\d+)$/.test(name) && !now && html`<b aria-hidden="true">${/ (\d+)$/.exec(name)[1]}</b>`}<span class=${now ? '' : 'visually-hidden'}>${name}${down ? ' (down)' : ''}</span></li>`;
 
 /** Who stands on the map: a small pixel character, or the round portrait when there is none. foe, friend or a hero's colour shows in the ring at their feet. */
 export const Piece = ({ who }) => (who.piece ? html`<span class=${`face piece face--${who.colour ?? 'monster'}`} aria-hidden="true"><img src=${`/uploads/${who.piece}`} alt="" width="83" height="83" draggable=${false} /></span>` : html`<${Face} who=${who} />`);

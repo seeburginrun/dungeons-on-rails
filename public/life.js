@@ -4,6 +4,7 @@ import { still } from './motion.js';
 import { sprite } from './ground.js';
 import { art } from './ui.js';
 import { out } from './rules.js';
+import { skyTint } from './sky.js';
 import { chance, clutter, indoors } from './clutter.js';
 
 const CELL = 48, FRAME = 50, OPEN = 'fgdO';
@@ -44,7 +45,7 @@ export function Life({ map, dm, poke }) {
       if (key === made) return;
       made = key;
       const all = [...m.terrain].map((_, i) => i).filter((i) => clear(m, i)), of = (c) => all.filter((i) => c.includes(m.terrain[i]));
-      scene = { inside: indoors(m.terrain), water: of('wp'), lava: of('l'), panes: of('W').map((i) => ({ x: (i % cols) + 0.5, y: Math.floor(i / cols) + 0.5 })), open: of(OPEN), grass: of('gt'),
+      scene = { all, inside: indoors(m.terrain), water: of('wp'), lava: of('l'), panes: of('W').map((i) => ({ x: (i % cols) + 0.5, y: Math.floor(i / cols) + 0.5 })), open: of(OPEN), grass: of('gt'),
         fires: [...clutter(m).filter((f) => f.kind === 'light' && (clear(m, f.i) || clear(m, f.i + cols))).map((f) => ({ x: f.x, y: f.y - 0.12, r: 2.7 })), ...Object.values(m.props ?? {}).filter((p) => (LIGHTS[w] ?? []).includes(p.kind)).map((p) => ({ x: p.x + 0.5, y: p.y + 0.45, r: p.kind === 'campfire' ? 3.4 : 1.8, big: p.kind === 'campfire' }))] };
       // One creature for each few rooms of open ground.
       const want = Math.min(3, Math.floor(scene.open.length / 22));
@@ -117,6 +118,11 @@ export function Life({ map, dm, poke }) {
       for (const o of pieces) { const before = was[o.id], here = `${o.x},${o.y}`; if (before && before.here !== here && !calm) splash(before.x + 0.5, before.y + 0.75, m.terrain[before.y * cols + before.x]); was[o.id] = { here, x: o.x, y: o.y }; }
       // Indoors it is dim, apart from round the torches and the heroes.
       const heroes = pieces.filter((o) => o.heroId), flick = (f, n) => 0.92 + 0.08 * Math.sin(t * 1.5 + n * 2.1) * Math.sin(t * 0.9 + n) + (f.flare ?? 0) * 0.5;
+      if (!m.dark && !s.inside && document.documentElement.dataset.sky === 'on') {
+        const [r, gr, b, a] = skyTint(new Date());
+        g.fillStyle = `rgba(${r},${gr},${b},${dm ? a / 2 : a})`;
+        for (const i of s.all) g.fillRect((i % cols) * CELL, Math.floor(i / cols) * CELL, CELL, CELL);
+      }
       if (m.dark) {
         // One dot for each square, stretched over the map, so the edges of the light are soft.
         const d = (paint.night ??= Object.assign(document.createElement('canvas'), { width: cols, height: rows })), q = d.getContext('2d'), dots = q.createImageData(cols, rows), black = (DARK[w] ?? DARK.fantasy).split(',').map(Number);

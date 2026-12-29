@@ -80,6 +80,8 @@ Sections 1 to 4 are built. Each one lists what is left to do.
 - A last page for a finished story, a shelf of old ones, and dice tables for a Dungeon Master who is stuck.
 - Travel days with weather, jobs and things the heroes notice.
 - Mud, ice, water and deep water that slow heroes down, and a table map you can turn round.
+- Light and dark, torches, windows, and outdoor maps that can match the time of day.
+- Faces in the turn order, house rules, a guide to each class, and a card that picks up where you stopped.
 
 ## Open questions
 

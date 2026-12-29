@@ -9,6 +9,7 @@ import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
 import { momentsFor, playsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
+import { GUIDES } from '../public/guides.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
@@ -19,6 +20,7 @@ import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
 import { CannotRead, convert, finder } from '../public/convert.js';
 import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
+import { skyTint, sunTimes } from '../public/sky.js';
 import { dress, dressMonsters, toAdventure, WORLDS } from '../public/worlds.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
@@ -1058,6 +1060,40 @@ test('walking through a dark place with fog clears only what they can see', () =
   assert.equal(seen(), 12, 'three rows of four squares');
   t.kid('light', { hero: h, on: true });
   assert.ok(seen() > 60);
+});
+
+test('house rules belong to the table: every campaign shares them, and players can read them', () => {
+  const { t } = fight();
+  assert.throws(() => t.kid('house', { add: 'No spiders' }), Refused);
+  t.dm('house', { add: ' Cheer a 20 ' });
+  t.dm('house', { add: 'Cheer a 20' });
+  t.dm('house', { add: 'Snacks first' });
+  assert.deepEqual(viewFor(t.s, false).house.map((r) => r.text), ['Cheer a 20', 'Snacks first']);
+  t.dm('newCampaign', { name: 'Another', world: 'fantasy' });
+  assert.equal(t.s.house.length, 2);
+  t.dm('house', { drop: t.s.house[0].id });
+  assert.equal(t.s.house.length, 1);
+});
+
+test('every class has a guide, and what comes later matches the rules', () => {
+  assert.deepEqual(Object.keys(GUIDES).sort(), Object.keys(srd.classes).sort());
+  for (const [k, g] of Object.entries(GUIDES)) for (const [level, name] of g.later) assert.ok(srd.classes[k].features.some((f) => f.level === level && f.name.replaceAll("'", '’') === name), `${k}: ${name} at level ${level}`);
+});
+
+test('the light outside follows the clock and the season', () => {
+  const at = (month, hour) => skyTint(new Date(2026, month, 15, hour))[3];
+  assert.ok(at(5, 13) === 0 && at(11, 13) === 0, 'noon is clear');
+  assert.ok(at(5, 1) > 0.4 && at(11, 23) > 0.4, 'midnight is dark');
+  const { up, down } = sunTimes(new Date(2026, 5, 15)), winter = sunTimes(new Date(2026, 11, 15));
+  assert.notEqual(Math.round(down - up), Math.round(winter.down - winter.up));
+});
+
+test('coming back after a break is noticed', () => {
+  const now = Date.now(), game = { maps: { a: {} }, activeMap: 'a', journal: [{ t: now - 26 * 36e5 }], rolls: [] };
+  assert.ok(J.awayLong(game, now));
+  assert.ok(!J.awayLong({ ...game, rolls: [{ t: now - 6e4 }] }, now));
+  assert.ok(!J.awayLong({ ...game, journal: [] }, now));
+  assert.match(J.since(now - 26 * 36e5, now), /yesterday|2 days ago/);
 });
 
 test('slow ground costs two steps, and the way round it is taken when it is shorter', () => {

@@ -49,6 +49,7 @@ An adventure is a JSON file. The ones in [adventures](adventures) are original t
 | `w` | Water | `0` | Nothing |
 | `l` | Lava | `p` | Deep water |
 | `m` | Mud | `i` | Ice |
+| `W` | Window | | |
 
 Monster names are the ids in [monsters.json](monsters.json). For your own monster, give `name`, `ac` and `hp` instead.
 
@@ -87,6 +88,12 @@ Each square of water, mud, ice or deep water uses two steps. The rules call this
 - **Deep water:** a hero who gets in rolls Athletics, 10 or more, to keep their head up. You decide what the water does if they fail.
 
 In a fight, DoR asks for the roll once a turn. Between fights it stops asking once the hero has managed it on that map. To add slow ground to your own map, open **Map tools** and press **Paint**.
+
+## Light and dark
+
+Tick **Dark** in **Map tools** to make a map dark. Heroes see what is near a light, and heroes with darkvision see a little further. A player presses the torch button to light one. Windows let light in, and you can see through them, but you cannot walk through them. In a map file, `W` is a window and `"dark": true` makes the scene dark. The Sleepy Lighthouse uses both.
+
+To match the light outside your own window, open **Settings** and tick **Match the light outside**. Outdoor maps then turn gold at sunset and blue at night, by the clock on each screen and the time of year. It only changes the look. It is off until you turn it on.
 
 ## Days on the road
 
@@ -190,6 +197,10 @@ Choose several files at once to make a campaign. DoR links them in the order of 
 
 When you end the last map of a story, everybody gets a last page: what the heroes did, their best moments, and a line from each player about what their hero does next. DoR keeps the finished stories, and you can print them.
 
+## Coming back after a break
+
+Open the Dungeon Master screen a few hours or days after you stopped, and it says where you were: the map, the goal, the last things that happened, and how each hero is doing. Press **Continue** to carry on.
+
 ## The journal, and "Last time"
 
 - DoR writes the journal while you play: places, goals, fights, friends, treasure and good ideas. Players add people and clues from their **Bag** tab, and you add yours on the **Notes** tab. Everyone can read it, so DoR leaves out hidden monsters and private letters.
@@ -214,6 +225,10 @@ Each player also has a **Leave something out** button at the bottom of their Her
 ## The rules on two pages
 
 Press **How to play** to read the rules in plain words, or to print them for the table. You find it on a hero's page, in the journal, and on the **Notes** and **Party** tabs.
+
+**How to play a wizard**, or any other class, is on the hero's page and in the hero maker. It says what to do on a turn, what to watch for and what comes later.
+
+**House rules** keeps your family's own rules. The Dungeon Master writes them on the **Notes** tab or picks some that other tables like. Players can read them, every campaign shares them, and you can print them.
 
 ## Whose go is it?
 

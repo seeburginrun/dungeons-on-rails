@@ -1,6 +1,6 @@
 // A tablet lying on the table: one shared map for everyone. It gets the players' view, never the Dungeon Master's.
 import { html, render, useEffect, useState } from './vendor/preact-htm.js';
-import { act, art, connect, Face, Ideas, knockOn, LevelUp, loadSrd, Logo, Plate, StoryLine, toast, useGame, useMusic, useSounds, useSrd } from './ui.js';
+import { act, art, connect, Face, Ideas, knockOn, LevelUp, loadSrd, Logo, Plate, StoryLine, toast, TurnFace, useGame, useMusic, useSounds, useSrd } from './ui.js';
 import * as R from './rules.js';
 import { RoadLine } from './trek.js';
 import { Tray } from './turn.js';
@@ -41,7 +41,7 @@ function App({ srd: plain }) {
   const idea = game.tries?.at(-1), answer = !idea && game.reply, about = idea ?? answer, asks = (far) => about && !won && game.heroes[about.hero] && html`<div class=${`turns is-mine ${far ? 'is-far' : ''}`} aria-hidden=${far ? 'true' : null}><p class="whose" role=${far ? null : 'status'}><${Face} who=${game.heroes[about.hero]} /><strong>${idea ? `${game.heroes[about.hero].name} wants to try:` : { yes: 'Yes, it works!', but: 'Yes, but...', no: 'Not this time.' }[about.how]}</strong><span>${about.text}</span></p></div>`;
   const cheer = (far) => won && html`<div class=${`turns is-mine ${far ? 'is-far' : ''}`} aria-hidden=${far ? 'true' : null}><p class="whose" role=${far ? null : 'status'}><strong>You won the fight!</strong><span>Look at the Dungeon Master.</span></p></div>`;
   const strip = (far) => e && html`<div class=${`turns ${far ? 'is-far' : ''} ${now?.heroId ? 'is-mine' : ''}`} aria-hidden=${far ? 'true' : null}><p class="whose" role=${far ? null : 'status'}>${now && html`<${Face} who=${who ?? now} />`}<strong>${!e.started ? 'A fight is starting!' : now ? `${nameOf(now)}'s turn` : 'Something is happening'}</strong>${up && html`<span>Next: ${nameOf(up)}</span>`}</p>
-    <ol>${order.map((o) => html`<li key=${o.tokenId} aria-current=${o.tokenId === e.turn ? 'step' : null}>${nameOf(map.tokens[o.tokenId])}</li>`)}</ol>
+    <ol>${order.map((o) => { const t = map.tokens[o.tokenId], h = game.heroes[t.heroId]; return html`<${TurnFace} key=${o.tokenId} who=${h ?? t} name=${nameOf(t)} now=${o.tokenId === e.turn} down=${h ? h.hp <= 0 : R.out(t)} />`; })}</ol>
     ${e.cheers?.length > 0 && now && html`<p class="cheers">${e.cheers.map((k) => game.heroes[k]?.name).filter(Boolean).join(' and ')} ${e.cheers.length > 1 ? 'are' : 'is'} ${now.heroId ? `cheering for ${nameOf(now)}!` : `booing the ${nameOf(now)}!`}</p>`}
     ${!far && html`<${Ideas} list=${ideas} />`}
     ${!far && now?.heroId && html`<button type="button" class="btn" onClick=${() => act('endTurn', { hero: now.heroId })}>${nameOf(now)} is done</button>`}</div>`;

@@ -693,6 +693,7 @@ const dmOnly = {
     if ('world' in a) s.world = oneOf(a.world, Object.keys(WORLDS), 'world');
     if ('kidsMove' in a) s.kidsMove = !!a.kidsMove;
     if ('pixels' in a) s.pixels = !!a.pixels;
+    if ('clock' in a) s.clock = !!a.clock;
     if ('gentle' in a) s.gentle = !!a.gentle;
     if ('finds' in a) s.finds = !!a.finds;
     if ('reveal' in a) { s.reveal = !!a.reveal; if (!s.reveal) dmOnly.tell(s); }
@@ -795,6 +796,14 @@ const dmOnly = {
     if (text) s.recap = { id: id(), text }; else delete s.recap;
   },
   seenLimit(s, a) { ((s.limits ?? []).find((l) => l.id === a.limit) ?? refuse('That is gone already.')).seen = true; },
+  /** The family's own rules, for every campaign. add: the words. drop: the id of one to take away. */
+  house(s, a) {
+    const list = s.house ?? [], text = str(a.add ?? '', 200).trim();
+    if (a.drop) { s.house = list.filter((r) => r.id !== a.drop); return; }
+    if (!text) refuse('Write the rule first.');
+    if (list.length >= 30) refuse('30 rules is a lot. Take one away first.');
+    if (!list.some((r) => r.text === text)) s.house = [...list, { id: id(), text }];
+  },
   dropLimit(s, a) { s.limits = (s.limits ?? []).filter((l) => l.id !== a.limit); },
   /** Keeps somebody the Dungeon Master made up. meet: the players learn the name and the habit. map: also puts them there, as a friend. */
   savePerson(s, a, ctx) {
@@ -1000,7 +1009,7 @@ const dmOnly = {
   /** Practice runs on a copy. The real game waits in practice.saved and comes back untouched at the end. */
   startPractice(s, a, ctx) {
     if (s.practice) refuse('You are already practising.');
-    const { auth, sessions, shelf, coach, limits, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
+    const { auth, sessions, shelf, coach, limits, house, ...saved } = structuredClone(s), party = oneOf(a.party, ['mine', 'ready'], 'party');
     if (party === 'mine' && !Object.keys(s.heroes).length) refuse('Make a hero first, or use the ready-made ones.');
     if (party === 'ready') {
       s.heroes = {};
@@ -1145,7 +1154,7 @@ const dmOnly = {
 };
 
 // These belong to the table, not to one campaign.
-const KEEP = ['auth', 'sessions', 'shelf', 'coach', 'limits'];
+const KEEP = ['auth', 'sessions', 'shelf', 'coach', 'limits', 'house'];
 /** What the Dungeon Master learned here, and in a saved game, together. Unknown words in the file are left out. */
 export function bothCoaches(now = {}, saved = {}) {
   const known = { done: LESSONS, read: LESSONS, path: PATH, deeds: table(DM_BADGES) }, off = now.off ?? saved?.off;
@@ -1153,9 +1162,9 @@ export function bothCoaches(now = {}, saved = {}) {
 }
 function swapCampaign(s, next) {
   if (s.practice) refuse('End the practice first.');
-  const { auth, sessions, shelf = {}, ai, coach, limits, ...now } = s;
+  const { auth, sessions, shelf = {}, ai, coach, limits, house, ...now } = s;
   for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai }, coach && { coach }, limits && { limits });
+  Object.assign(s, next, { auth, sessions, shelf: { ...shelf, [id()]: now } }, ai && { ai }, coach && { coach }, limits && { limits }, house && { house });
 }
 /** Checks the story of one scene, from a file or from the editor. */
 function story(scene, srd) {
@@ -1232,7 +1241,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

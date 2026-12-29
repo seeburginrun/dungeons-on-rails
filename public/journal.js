@@ -37,3 +37,13 @@ export function recapWords(entries, goal) {
   const kept = new Set([...rest].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind)).slice(0, MOST));
   return [rest.filter((e) => kept.has(e)).map((e) => sentence(e.text)).join(' '), met.length > 0 && `You met: ${met.slice(-3).map((e) => sentence(e.text)).join(' ')}`, next && sentence(next.text), goal && `Your goal now: ${sentence(goal)}`].filter(Boolean).join('\n');
 }
+
+/** When this table last did something, or 0. */
+export const lastPlayed = (game) => Math.max(0, game.journal?.at(-1)?.t ?? 0, game.rolls?.at(-1)?.t ?? 0);
+/** Whether to offer it: a story has begun, and nobody has played for three hours. */
+export const awayLong = (game, now = Date.now()) => !game.practice && !!game.maps[game.activeMap] && lastPlayed(game) > 0 && now - lastPlayed(game) > 3 * 36e5;
+/** "yesterday", "5 days ago", or the date when it is longer. */
+export function since(then, now = Date.now()) {
+  const midnight = (t) => new Date(t).setHours(0, 0, 0, 0), days = Math.round((midnight(now) - midnight(then)) / (864e5));
+  return days < 1 ? 'earlier today' : days === 1 ? 'yesterday' : days < 14 ? `${days} days ago` : new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+}

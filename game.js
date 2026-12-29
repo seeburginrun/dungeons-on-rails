@@ -55,7 +55,7 @@ const propFor = (s, a, dm) => {
 };
 const lootOf = (a) => ({ gold: int(a.gold ?? 0, 0, 99999, 'gold'), items: gearList(Array.isArray(a.items) && a.items.length > 20 ? refuse('That is too much for one place.') : a.items ?? []).filter((g) => g.qty > 0) });
 const tokenName = (s, t) => (t.heroId ? s.heroes[t.heroId].name : t.name);
-const visible = (map, t) => !!t.heroId || (!t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1'));
+const visible = (map, t) => !!t.heroId || (!t.hidden && !R.tooDark(map, t) && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1'));
 
 function d20(adv, dice) {
   const n = adv === 'normal' ? 1 : 2;
@@ -363,6 +363,13 @@ const everyone = {
     if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Dungeon Master.');
     if (!s.limits.some((l) => l.text === text)) s.limits.push({ id: id(), text });
   },
+  /** Lights a torch, or puts it out. */
+  light(s, a) {
+    const h = actingHero(s, a), t = pieceOf(s, h.id), map = s.maps[s.activeMap];
+    if (h.hp <= 0) refuse('You are down. A friend has to help you.');
+    h.lit = !!a.on;
+    if (t) { t.lit = h.lit; lookAround(map, heroSpots(map)); }
+  },
   /** Big ideas of D&D this player has met, and pressed Got it on. */
   learn(s, a) {
     const h = actingHero(s, a);
@@ -609,7 +616,7 @@ const everyone = {
     }
     // When the Dungeon Master moves the pieces for the players, the ground still counts.
     if (token.heroId && to !== was && (walking || !s.kidsMove)) footing(s, map, token, map.terrain[was], [...[...steps].reverse(), { x, y }]);
-    if (token.heroId) { lookAround(map, [...steps, token]); pickUp(s, map, token); }
+    if (token.heroId) { lookAround(map, [...steps.map((c) => ({ ...token, ...c })), token]); pickUp(s, map, token); }
   },
   /** A player presses a shut door. The Dungeon Master decides what happens. */
   knock(s, a) {
@@ -850,7 +857,7 @@ const dmOnly = {
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true, image: scene.image ?? null }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
-      Object.assign(map, { terrain: rows.join(''), start, from: str(adv.name ?? '', 80), scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
+      Object.assign(map, { terrain: rows.join(''), start, ...(scene.dark && { dark: true }), from: str(adv.name ?? '', 80), scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
       for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
@@ -891,6 +898,7 @@ const dmOnly = {
     // Steps the Dungeon Master did not want. The guide leaves them out from now on.
     if ('skip' in a) map.skipped = [...new Set([...(map.skipped ?? []), str(a.skip, 120)])].slice(-100);
     if ('fogOn' in a) { map.fogOn = !!a.fogOn; lookAround(map, heroSpots(map)); }
+    if ('dark' in a) { map.dark = !!a.dark; delete map.glow; }
     if ('fogAll' in a) map.fog = grid(map.cols, map.rows, a.fogAll ? '1' : '0');
   },
   deleteMap(s, a) {
@@ -910,7 +918,7 @@ const dmOnly = {
   /** Whose go it is outside a fight. Anybody may still join in. */
   spotlight(s, a) { s.spot = own(s.heroes, a.hero, 'hero').id; },
   /** On to the next part: the map they leave is finished, and every hero arrives on the new one. */
-  travel(s, a) {
+  travel(s, a, ctx) {
     const map = own(s.maps, a.map, 'map'), from = s.maps[s.activeMap];
     if (s.encounter) refuse('Finish the fight first.');
     if (from && from !== map && from.next === map.id) from.finished = true;
@@ -919,9 +927,9 @@ const dmOnly = {
     delete s.recap;
     dmOnly.showMap(s, { map: map.id });
     const here = heroSpots(map).map((t) => t.heroId);
-    if (Object.keys(s.heroes).some((h) => !here.includes(h))) dmOnly.addHeroes(s, { map: map.id, ...map.start });
+    if (Object.keys(s.heroes).some((h) => !here.includes(h))) dmOnly.addHeroes(s, { map: map.id, ...map.start }, ctx);
   },
-  addHeroes(s, a) {
+  addHeroes(s, a, { srd }) {
     layFinds(own(s.maps, a.map, 'map'));
     const map = own(s.maps, a.map, 'map'), here = new Set(Object.values(map.tokens).map((t) => t.heroId));
     let n = 0;
@@ -935,6 +943,7 @@ const dmOnly = {
     const moves = map.id !== s.activeMap && !(s.encounter && s.encounter.mapId !== map.id);
     if (!n && !moves) refuse('Every hero is already on this map.');
     if (moves) s.activeMap = map.id;
+    eyes(s, srd);
     lookAround(map, heroSpots(map));
   },
   addMonster(s, a, { monsters }) {
@@ -1172,10 +1181,21 @@ function freeCell(map, x, y, size) {
   return { x, y };
 }
 
+/** On dark maps, each hero's piece carries what it needs to see: how good their eyes are, and whether they hold a light. */
+function eyes(s, srd) {
+  for (const map of Object.values(s.maps)) if (map.dark) for (const t of heroSpots(map)) { const h = s.heroes[t.heroId]; if (h) Object.assign(t, { see: R.nightEyes(h, srd), lit: !!h.lit }); }
+}
 const SIGHT = 8, SIGHT_PICTURE = 2; // Squares. A picture may have walls the app cannot see, so heroes clear less there.
 /** Clears the fog a hero can see through from each of these squares. Walls and shut doors stop the view, but can be seen themselves. */
 function lookAround(map, spots) {
   if (!map.fogOn) return;
+  // In a dark place they learn only what a light or good eyes can show them.
+  if (map.dark) {
+    const fog = [...map.fog], all = [...spots.map((a) => [a]), heroSpots(map)];
+    for (const some of all) [...R.glow(map, some)].forEach((v, i) => { if (v !== '0') fog[i] = '1'; });
+    map.fog = fog.join('');
+    return;
+  }
   const { cols, rows } = map, far = map.image ? SIGHT_PICTURE : SIGHT, fog = [...map.fog], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
   for (const a of spots) for (let y = Math.max(0, a.y - far); y <= Math.min(rows - 1, a.y + far); y++) for (let x = Math.max(0, a.x - far); x <= Math.min(cols - 1, a.x + far); x++) {
     if (Math.hypot(x - a.x, y - a.y) > far + 0.5 || (solid(x, y) && (x !== a.x || y !== a.y)) || !R.sees(map, a, { x, y })) continue;
@@ -1194,7 +1214,10 @@ export function act(state, action, ctx) {
   const fn = typeof type === 'string' && (Object.hasOwn(everyone, type) ? everyone[type] : Object.hasOwn(dmOnly, type) ? (ctx.dm ? dmOnly[type] : refuse('Only the Dungeon Master can do that.')) : null);
   if (!fn) refuse('Unknown action.');
   ctx = { ...ctx, book: ctx.monsters, srd: dress(ctx.srd, next.world), monsters: dressMonsters(ctx.monsters, next.world) };
+  eyes(next, ctx.srd);
   const result = fn(next, action, ctx) ?? {};
+  eyes(next, ctx.srd);
+  for (const m of Object.values(next.maps)) if (m.dark && (m.id === next.activeMap || m.id === action.map || !m.glow)) m.glow = R.glow(m, heroSpots(m));
   follow(next);
   // Nobody rolls a death save once they are awake again.
   next.requests = next.requests.filter((q) => q.key !== 'death' || q.heroIds.some((h) => next.heroes[h]?.hp <= 0 && !R.deathDone(next.heroes[h])));
@@ -1211,7 +1234,7 @@ export function viewFor(s, dm) {
   return {
     dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
-      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
+      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
       // What is inside stays a secret until somebody opens it.
       props: Object.fromEntries(Object.values(map.props ?? {}).filter((p) => visible(map, p)).map((p) => [p.id, { id: p.id, kind: p.kind, size: p.size, x: p.x, y: p.y, open: p.open, ...(p.open && { gold: p.gold, items: p.items }) }])),

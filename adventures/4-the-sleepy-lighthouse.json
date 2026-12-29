@@ -8,6 +8,7 @@
   "scenes": [
     {
       "name": "Crab Beach",
+      "dark": true,
       "mood": "storm",
       "start": {
         "x": 2,
@@ -38,7 +39,7 @@
         "x": 23,
         "y": 8
       },
-      "notes": "The crabs came up because it is dark. They hate bright light, and run from a torch.\nThe boats arrive at midnight. That gives the heroes a reason to hurry.\nA way past without a fight: throw them the fish from the broken barrel.\nReward: a pearl the size of a pea, worth 15 gold, in the biggest shell.",
+      "notes": "The crabs came up because it is dark. They hate bright light, and run from a torch.\nThe map is dark. Heroes who cannot see in the dark need a torch, and the campfire shows part of the beach.\nThe boats arrive at midnight. That gives the heroes a reason to hurry.\nA way past without a fight: throw them the fish from the broken barrel.\nReward: a pearl the size of a pea, worth 15 gold, in the biggest shell.",
       "rolls": [
         {
           "label": "Spot the safe path",
@@ -141,7 +142,7 @@
         "y": 8
       },
       "map": [
-        "####################",
+        "########W###W###WW##",
         "#######fffffff#ffff#",
         "#######fffffff#ffff#",
         "#######fffffffDffff#",
@@ -150,7 +151,7 @@
         "#fffff#ff###ff######",
         "#fffff#ff###ff######",
         "#fffffDfffffff######",
-        "#fffff#fffffff######",
+        "WfffffWfffffff######",
         "#fffff#fffffff#ffff#",
         "#######fffffff#ffff#",
         "#######fffffffDffff#",

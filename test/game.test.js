@@ -1021,6 +1021,45 @@ test('days on the road: jobs, what they notice, a night of sleep, and a line in 
   assert.equal(viewFor(t.s, false).road, null);
 });
 
+test('in the dark, players see only what a light or good eyes show them', () => {
+  const { t, h, map, heroToken, goblin } = fight(), m = () => t.s.maps[map], foes = () => Object.values(viewFor(t.s, false).map.tokens).filter((x) => !x.heroId).length;
+  t.dm('showMap', { map });
+  t.dm('updateToken', { token: goblin, hidden: false });
+  t.dm('moveToken', { token: heroToken, x: 0, y: 0 });
+  t.dm('moveToken', { token: goblin, x: 6, y: 0 });
+  assert.equal(foes(), 1);
+  t.dm('updateMap', { map, dark: true });
+  assert.equal(R.nightEyes(t.s.heroes[h], srd), 0, 'a human');
+  assert.equal(foes(), 0, 'black');
+  assert.ok(Object.values(viewFor(t.s, true).maps[map].tokens).some((x) => x.id === goblin), 'the Dungeon Master sees it all');
+  t.kid('light', { hero: h, on: true });
+  assert.deepEqual([foes(), m().glow[6]], [1, '2']);
+  t.kid('light', { hero: h, on: false });
+  assert.equal(foes(), 0);
+  // An elf needs no light, but sees only greys, and not through a wall. A window is different.
+  t.s.heroes[h].species = 'dwarf';
+  t.dm('updateMap', { map });
+  assert.deepEqual([foes(), m().glow[6]], [1, '1']);
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: [3, 13, 23, 33] });
+  assert.equal(foes(), 0);
+  t.dm('paint', { map, layer: 'terrain', value: 'W', cells: [3] });
+  assert.equal(foes(), 1);
+  assert.throws(() => t.kid('moveToken', { hero: h, token: heroToken, x: 3, y: 0 }), /no way through/);
+  assert.equal(toAdventure([m()], { name: 'x' }).scenes[0].dark, true);
+});
+
+test('walking through a dark place with fog clears only what they can see', () => {
+  const { t, h, map, heroToken } = fight(), seen = () => [...t.s.maps[map].fog].filter((c) => c === '1').length;
+  t.dm('showMap', { map });
+  t.dm('moveToken', { token: heroToken, x: 0, y: 5 });
+  t.dm('updateMap', { map, dark: true, fogOn: true });
+  t.dm('updateMap', { map, fogAll: false });
+  t.kid('moveToken', { hero: h, token: heroToken, x: 2, y: 5 });
+  assert.equal(seen(), 12, 'three rows of four squares');
+  t.kid('light', { hero: h, on: true });
+  assert.ok(seen() > 60);
+});
+
 test('slow ground costs two steps, and the way round it is taken when it is shorter', () => {
   const map = { cols: 5, rows: 3, terrain: 'fmmmf' + 'fffff' + '#####' }, at = (x, y) => y * 5 + x;
   assert.equal(R.walk(map, { x: 0, y: 0 })[at(4, 0)], 20, 'round the mud');

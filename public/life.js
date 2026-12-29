@@ -40,11 +40,11 @@ export function Life({ map, dm, poke }) {
 
     // What is on this map now. Worked out again only when the ground, the fog or the furniture changes.
     const look = (m) => {
-      const key = `${m.terrain}${m.fogOn && m.fog}${Object.values(m.props ?? {}).map((p) => `${p.kind}${p.x},${p.y}`)}`;
+      const key = `${m.dark}${m.terrain}${m.fogOn && m.fog}${Object.values(m.props ?? {}).map((p) => `${p.kind}${p.x},${p.y}`)}`;
       if (key === made) return;
       made = key;
       const all = [...m.terrain].map((_, i) => i).filter((i) => clear(m, i)), of = (c) => all.filter((i) => c.includes(m.terrain[i]));
-      scene = { inside: indoors(m.terrain), water: of('wp'), lava: of('l'), open: of(OPEN), grass: of('gt'),
+      scene = { inside: indoors(m.terrain), water: of('wp'), lava: of('l'), panes: of('W').map((i) => ({ x: (i % cols) + 0.5, y: Math.floor(i / cols) + 0.5 })), open: of(OPEN), grass: of('gt'),
         fires: [...clutter(m).filter((f) => f.kind === 'light' && (clear(m, f.i) || clear(m, f.i + cols))).map((f) => ({ x: f.x, y: f.y - 0.12, r: 2.7 })), ...Object.values(m.props ?? {}).filter((p) => (LIGHTS[w] ?? []).includes(p.kind)).map((p) => ({ x: p.x + 0.5, y: p.y + 0.45, r: p.kind === 'campfire' ? 3.4 : 1.8, big: p.kind === 'campfire' }))] };
       // One creature for each few rooms of open ground.
       const want = Math.min(3, Math.floor(scene.open.length / 22));
@@ -117,7 +117,14 @@ export function Life({ map, dm, poke }) {
       for (const o of pieces) { const before = was[o.id], here = `${o.x},${o.y}`; if (before && before.here !== here && !calm) splash(before.x + 0.5, before.y + 0.75, m.terrain[before.y * cols + before.x]); was[o.id] = { here, x: o.x, y: o.y }; }
       // Indoors it is dim, apart from round the torches and the heroes.
       const heroes = pieces.filter((o) => o.heroId), flick = (f, n) => 0.92 + 0.08 * Math.sin(t * 1.5 + n * 2.1) * Math.sin(t * 0.9 + n) + (f.flare ?? 0) * 0.5;
-      if (s.inside && !m.image) {
+      if (m.dark) {
+        // One dot for each square, stretched over the map, so the edges of the light are soft.
+        const d = (paint.night ??= Object.assign(document.createElement('canvas'), { width: cols, height: rows })), q = d.getContext('2d'), dots = q.createImageData(cols, rows), black = (DARK[w] ?? DARK.fantasy).split(',').map(Number);
+        for (let i = 0; i < cols * rows; i++) { const v = m.glow?.[i] ?? '0'; dots.data.set(v === '0' ? [...black, dm ? 170 : 245] : v === '1' ? [12, 18, 44, dm ? 120 : 178] : v === '2' ? [...black, dm ? 70 : 128] : [...black, 12], i * 4); }
+        q.putImageData(dots, 0, 0);
+        g.imageSmoothingEnabled = true;
+        g.drawImage(d, 0, 0, W, H);
+      } else if (s.inside && !m.image) {
         // On a layer of its own, so the light cuts only the dark.
         const d = (paint.dark ??= Object.assign(document.createElement('canvas'), { width: Math.ceil(W / 4), height: Math.ceil(H / 4) })), q = d.getContext('2d');
         q.globalCompositeOperation = 'source-over';
@@ -126,11 +133,14 @@ export function Life({ map, dm, poke }) {
         q.fillRect(0, 0, d.width, d.height);
         q.globalCompositeOperation = 'destination-out';
         s.fires.forEach((f, n) => glow(q, f.x * 12, f.y * 12, f.r * 13 * flick(f, n), '0,0,0', 0.95));
+        for (const p of s.panes) glow(q, p.x * 12, p.y * 12, 36, '0,0,0', 0.8);
         for (const h of heroes) glow(q, (h.x + 0.5) * 12, (h.y + 0.5) * 12, 40, '0,0,0', 0.9);
         for (const i of s.lava) glow(q, ((i % cols) + 0.5) * 12, (Math.floor(i / cols) + 0.5) * 12, 22, '0,0,0', 0.5);
         g.drawImage(d, 0, 0, W, H);
       }
       g.globalCompositeOperation = 'lighter';
+      if (s.inside || m.dark) for (const p of s.panes) glow(g, p.x * CELL, p.y * CELL, CELL * 2.6, '170,205,255', 0.22);
+      if (m.dark) heroes.filter((o) => o.lit).forEach((o, n) => { const a = flick({}, n + 5); glow(g, (o.x + 0.5) * CELL, (o.y + 0.5) * CELL, CELL * 4 * a, rgb, 0.2); glow(g, (o.x + 0.85) * CELL, (o.y + 0.35) * CELL, CELL * 0.4 * a, rgb, 0.7); });
       s.fires.forEach((f, n) => {
         const a = flick(f, n);
         glow(g, f.x * CELL, f.y * CELL, f.r * CELL * 0.8 * a, rgb, s.inside ? 0.26 : 0.14);

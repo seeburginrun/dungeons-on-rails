@@ -1,5 +1,5 @@
 // "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
-import { ABILITIES, ACTIONS, deathDone, easyFor, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, out, parseDice, partyOn, PROPS, sees, storyWords, tooMany, walk, wave } from './rules.js';
+import { ABILITIES, ACTIONS, deathDone, easyFor, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, nightEyes, out, parseDice, partyOn, PROPS, sees, storyWords, tooDark, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
@@ -59,7 +59,7 @@ function trySteps(game, map, t, srd) {
     { title: 'No', button: 'That cannot work here', do: ['answerTry', { id: t.id, how: 'no' }] }];
 }
 
-const isClear = (map, x, y) => !map.fogOn || map.fog[y * map.cols + x] === '1';
+const isClear = (map, x, y) => !tooDark(map, { x, y }) && (!map.fogOn || map.fog[y * map.cols + x] === '1');
 /** The shut door a hero can reach with the fewest steps, and which way it is from them. */
 function nextDoor(game, map) {
   let best = null;
@@ -147,6 +147,8 @@ export function nextSteps(game, map, book, srd) {
   if (!map.told && !game.practice && !game.talk && !game.rolls.length && !game.journal?.length && !skipped.has('talk')) steps.push({ learn: 'talk', title: 'Talk before you start', text: '15 minutes, all together: what kind of story you want, what to leave out, and why the heroes know each other. This box shows you what to ask.', say: 'Before we start, let’s decide what our story is like.', button: 'Start the talk', go: { dialog: 'talk' }, skip: 'talk' });
   const party = partyOn(game, map), extra = book ? tooMany(party.map((h) => h.level), wave(map), book) : [];
   if (alive.length && extra.length && !skipped.has('fit')) steps.push({ learn: 'fit', title: `A lot of monsters for ${party.length === 1 ? 'one hero' : `${party.length} heroes`}`, text: `Set aside ${list(extra.map((t) => t.name))}, and the fight is fair. You can bring them back later.`, button: extra.length === 1 ? 'Set one aside' : `Set ${extra.length} aside`, do: ['fitFight', { map: map.id }], skip: 'fit' });
+  const blind = map.dark && srd && !skipped.has('dark') ? party.filter((h) => h.hp > 0 && !h.lit && !nightEyes(h, srd)) : [];
+  if (blind.length && !party.some((h) => h.lit)) steps.push({ learn: 'dark', title: 'It is dark here', text: `${list(blind.map((h) => h.name))} cannot see without a light.`, say: 'It is so dark that you cannot see your own hands. What do you do?', button: `${blind[0].name} lights a torch`, do: ['light', { hero: blind[0].id, on: true }], skip: 'dark' });
   if (map.scene?.read && !map.told) steps.push({ learn: 'read', title: 'Tell the story', say: map.scene.read, button: 'I have read it out', do: ['updateMap', { map: map.id, told: true }] });
   // shortcut: a roll counts as used while it is in the last 100 rolls; store it on the scene if long sessions repeat suggestions.
   const used = new Set([...game.rolls.map((r) => r.label), ...game.requests.map((q) => q.label)]), fits = { before: open.length > 0 && !met, meet: met, after: !alive.length }, roll = map.scene?.rolls.find((q) => !used.has(q.label) && !skipped.has(`roll:${q.label}`) && (fits[q.when] ?? true));

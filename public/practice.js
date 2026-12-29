@@ -8,7 +8,7 @@ export const STYLES = {
   helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You or a tablet plays this one.'],
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-export const seen = (map, t) => !t.hidden && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
+export const seen = (map, t) => !t.hidden && !R.tooDark(map, t) && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');
 /** Feet between two pieces, which may be more than one square wide. A plain square counts as one wide. */
 export const gap = (c, t, wide = 1) => 5 * Math.max(t.x - (c.x + wide - 1), c.x - (t.x + t.size - 1), t.y - (c.y + wide - 1), c.y - (t.y + t.size - 1), 0);
 const taken = (map, me) => new Set(Object.values(map.tokens).filter((t) => t.id !== me.id).flatMap((t) => Array.from({ length: t.size * t.size }, (_, i) => (t.y + Math.floor(i / t.size)) * map.cols + t.x + (i % t.size))));
@@ -34,6 +34,9 @@ export function nextMove(game, srd) {
   for (const q of game.requests) for (const id of q.heroIds) if (!q.results[id] && auto(id)) return { act: ['answer', { request: q.id, hero: id }] };
 
   if (game.resting) for (const h of Object.values(game.heroes)) if (auto(h.id) && h.hp > 0 && h.hp < R.maxHp(h, srd) && R.heals(h, srd, true)[0].left > 0) return { act: ['heal', { hero: h.id, heal: 'hit-die' }], says: 'I put my feet up and have a biscuit.' };
+
+  const field = game.maps[game.activeMap], blind = field?.dark && Object.values(field.tokens).map((t) => game.heroes[t.heroId]).find((x) => x?.hp > 0 && auto(x.id) && !x.lit && !R.nightEyes(x, srd));
+  if (blind) return { act: ['light', { hero: blind.id, on: true }], says: 'It is so dark! I light a torch.' };
 
   // The fight is won, and the Dungeon Master has the last word.
   if (R.fightWon(game)) return null;

@@ -26,22 +26,23 @@ function paint(g, map, at, [, dx, dy]) {
   const cell = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows || (map.fogOn && map.fog[y * cols + x] !== '1') ? '?' : map.terrain[y * cols + x]);
   const put = (x, y, token, light) => { const c = rgb(token), i = (y * W + x) * 4; for (let k = 0; k < 3; k++) px[i + k] = c[k] * light; px[i + 3] = 255; };
   const daub = (x, y, c, light) => { const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) px[i + k] = c[k] * light; px[i + 3] = 255; };
-  const dim = (d) => 1 / (1 + d * 0.16);
+  const dim = (d) => 1 / (1 + d * 0.16), lamp = (x, y) => (map.dark ? [0.05, 0.38, 0.65, 1][map.glow?.[y * cols + x] ?? 0] ?? 1 : 1);
 
   for (let x = 0; x < W; x++) {
     const side = (2 * (x + 0.5)) / W - 1, rx = dx - dy * side, ry = dy + dx * side;
     let cx = Math.floor(x0), cy = Math.floor(y0), flat = false, far = 0, what = '';
     const sx = Math.sign(rx) || 1, sy = Math.sign(ry) || 1, ax = Math.abs(1 / rx), ay = Math.abs(1 / ry);
     let nx = (sx > 0 ? cx + 1 - x0 : x0 - cx) * ax, ny = (sy > 0 ? cy + 1 - y0 : y0 - cy) * ay;
-    while (!'#D?'.includes(what = cell(cx, cy)) || !far) {
+    while (!'#WD?'.includes(what = cell(cx, cy)) || !far) {
       if (nx < ny) { far = nx; nx += ax; cx += sx; flat = false; } else { far = ny; ny += ay; cy += sy; flat = true; }
     }
     depth[x] = far;
-    const tall = F / far, top = H / 2 - tall / 2, u = flat ? x0 + rx * far - cx : y0 + ry * far - cy, light = dim(far) * (flat ? 1 : 0.8);
+    const tall = F / far, top = H / 2 - tall / 2, u = flat ? x0 + rx * far - cx : y0 + ry * far - cy, light = dim(far) * (flat ? 1 : 0.8) * lamp(cx, cy);
     for (let y = 0; y < H; y++) {
       const v = (y + 0.5 - top) / tall;
       if (v >= 0 && v < 1) {
         if (what === '?') { put(x, y, '--map-fog', 0.75 + 0.25 * chance(x >> 3, y >> 3)); continue; }
+        if (what === 'W' && v > 0.25 && v < 0.65 && u > 0.18 && u < 0.82) { put(x, y, Math.abs(u - 0.5) < 0.03 || Math.abs(v - 0.45) < 0.02 ? '--map-ink' : '--map-pane', dim(far)); continue; }
         const pic = what === 'D' ? dot('door', u, v) : dot('bricks', cx + cy + u, v);
         if (pic) { daub(x, y, pic, light * 1.15); continue; }
         const row = Math.floor(v * 4), along = u * 2 + (row % 2) / 2, brick = Math.floor(along);
@@ -52,13 +53,13 @@ function paint(g, map, at, [, dx, dy]) {
         continue;
       }
       const down = v >= 1, d = F / 2 / Math.abs(y + 0.5 - H / 2), wx = x0 + rx * d, wy = y0 + ry * d;
-      if (!down && outside) { put(x, y, '--view-sky', 0.7 + (y / H) * 0.6); continue; }
+      if (!down && outside) { put(x, y, '--view-sky', (0.7 + (y / H) * 0.6) * (map.dark ? 0.2 : 1)); continue; }
       const a = wx - Math.floor(wx), b = wy - Math.floor(wy), line = a < 0.04 || b < 0.04;
-      if (!down) { put(x, y, '--map-wall', dim(d) * (line ? 0.6 : 0.9)); continue; }
+      if (!down) { put(x, y, '--map-wall', dim(d) * (line ? 0.6 : 0.9) * lamp(Math.floor(wx), Math.floor(wy))); continue; }
       const c = cell(Math.floor(wx), Math.floor(wy)), pic = dot(partOf(c) ?? 'floor', wx / 4, wy / 4);
-      if (pic) { daub(x, y, pic, dim(d)); continue; }
+      if (pic) { daub(x, y, pic, dim(d) * lamp(Math.floor(wx), Math.floor(wy))); continue; }
       const wave = 'wpl'.includes(c) && Math.sin(wx * 9 + Math.sin(wy * 7)) > 0.7;
-      put(x, y, FLOOR[c] ?? '--map-floor', dim(d) * (wave ? 1.15 : line && !'gtwpmil'.includes(c) ? 0.7 : 0.85 + 0.15 * chance(Math.floor(wx * 6), Math.floor(wy * 6))));
+      put(x, y, FLOOR[c] ?? '--map-floor', dim(d) * lamp(Math.floor(wx), Math.floor(wy)) * (wave ? 1.15 : line && !'gtwpmil'.includes(c) ? 0.7 : 0.85 + 0.15 * chance(Math.floor(wx * 6), Math.floor(wy * 6))));
     }
   }
 
@@ -99,7 +100,7 @@ export function Eye({ map, piece, heroes, onWalk }) {
     was.current = piece;
     if (x || y) setWay(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0);
   }, [piece.x, piece.y]);
-  useLayoutEffect(() => { if (open) setDepth(paint(canvas.current.getContext('2d'), map, piece, WAYS[way])); }, [open, way, piece.x, piece.y, map.id, map.terrain, map.fog, map.fogOn, painted]);
+  useLayoutEffect(() => { if (open) setDepth(paint(canvas.current.getContext('2d'), map, piece, WAYS[way])); }, [open, way, piece.x, piece.y, map.id, map.terrain, map.fog, map.fogOn, map.glow, map.dark, painted]);
   const flip = () => { localStorage.setItem('dor.eye', open ? 'off' : 'on'); setOpen(!open); };
   if (!open) return html`<button type="button" class="btn eye-open" data-tip="See the map through your hero’s eyes." onClick=${flip}>My view</button>`;
 

@@ -10,7 +10,7 @@ import { drawClutter, Life } from './life.js';
 
 export const CELL = 48;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', p: '--map-deep', m: '--map-mud', i: '--map-ice', l: '--map-lava', '#': '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
+const GROUND = { f: '--map-floor', g: '--map-grass', d: '--map-dirt', w: '--map-water', p: '--map-deep', m: '--map-mud', i: '--map-ice', l: '--map-lava', '#': '--map-wall', W: '--map-wall', D: '--map-floor', O: '--map-floor', t: '--map-grass' };
 
 /** The same "random" number every time for a square, so the ground does not shimmer when it is redrawn. */
 const chance = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -26,7 +26,7 @@ function marks(g, c, i, x, y, colour, paints) {
   g.globalAlpha = 0.4;
   g.lineWidth = 1.4;
   // Painted ground has its own detail. Only a tree still needs its shape drawn.
-  if (c !== 't' && paints(c === '#' ? 'wall' : partOf(c))) { g.globalAlpha = 1; return; }
+  if (c !== 't' && paints('#W'.includes(c) ? 'wall' : partOf(c))) { g.globalAlpha = 1; return; }
   if (c === 'g') for (let k = 1; k < 4; k++) if (r(k) > 0.45) { const a = at(k + 3), b = at(k + 6); line([a - 4, b - 5], [a - 1, b], [a, b - 7], [a + 1, b], [a + 5, b - 4]); }
   if (c === 'd') for (let k = 1; k < 5; k++) if (r(k) > 0.5) { g.beginPath(); g.ellipse(x + at(k + 4), y + at(k + 8), 1.5 + r(k + 12) * 2, 1.3, 0, 0, 7); g.stroke(); }
   if (c === 'f') { const a = 14 + r(1) * 20, b = 14 + r(2) * 20; g.globalAlpha = 0.28; line([0, b], [CELL, b]); line([a, 0], [a, b]); line([CELL - a, b], [CELL - a, CELL]); }
@@ -78,9 +78,20 @@ function door(g, x, y, open, upright, colour) {
   wood(g, ...box, colour);
   g.restore();
 }
+/** A pane of glass across the wall, with a bar in the middle. */
+function glass(g, x, y, upright, colour) {
+  g.save();
+  g.translate(x + CELL / 2, y + CELL / 2);
+  if (upright) g.rotate(Math.PI / 2);
+  g.fillStyle = colour('--map-door');
+  g.fillRect(-CELL / 2 + 4, -9, CELL - 8, 18);
+  g.fillStyle = colour('--map-pane');
+  for (const side of [-1, 1]) g.fillRect(side < 0 ? -CELL / 2 + 7 : 2, -6, CELL / 2 - 9, 12);
+  g.restore();
+}
 /** An ink line wherever wall, water, ice or lava meets something else. An open door is part of the floor, so no line crosses the way through. Squares nobody has seen yet get none. */
 function shores(g, { cols, rows }, at, colour) {
-  const kind = (c) => ('#wil'.includes(c) ? c : c === 'D' ? '#' : c === 'p' ? 'w' : '.');
+  const kind = (c) => ('#wil'.includes(c) ? c : 'DW'.includes(c) ? '#' : c === 'p' ? 'w' : '.');
   g.strokeStyle = colour('--map-ink');
   g.lineWidth = 3;
   g.beginPath();
@@ -118,10 +129,11 @@ function draw(canvas, map, wet, layer) {
   for (let i = 0; i < cols * rows; i++) {
     const c = at('terrain', i), x = (i % cols) * CELL, y = Math.floor(i / cols) * CELL;
     if (c === '0') continue;
-    low.fillStyle = paints(c === '#' ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
+    low.fillStyle = paints('#W'.includes(c) ? 'bricks' : partOf(c)) ?? colour(GROUND[c]);
     low.fillRect(x, y, CELL, CELL);
-    if (c === '#') { low.fillStyle = paints('wall') ?? colour('--map-wall-top'); low.fillRect(x, y, CELL, i + cols >= cols * rows || at('terrain', i + cols) === '#' ? CELL : CELL * 0.62); }
+    if ('#W'.includes(c)) { low.fillStyle = paints('wall') ?? colour('--map-wall-top'); low.fillRect(x, y, CELL, i + cols >= cols * rows || '#W'.includes(at('terrain', i + cols)) ? CELL : CELL * 0.62); }
     marks(low, c, i, x, y, colour, paints);
+    if (c === 'W') glass(low, x, y, doorUpright((n) => at('terrain', n), cols, rows, i), colour);
     if ('DO'.includes(c)) door(low, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
   }
   shores(low, map, at, colour);
@@ -253,7 +265,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   // Pressing a square walks there. Too far, and the line shows where the steps run out.
   const stroll = (c) => {
     const i = c.y * map.cols + c.x, rule = guide(walker), far = walk(map, rule.from)[i];
-    if (c.x < 0 || c.y < 0 || c.x >= map.cols || c.y >= map.rows || '#D'.includes(map.terrain[i]) || (c.x === walker.x && c.y === walker.y)) return;
+    if (c.x < 0 || c.y < 0 || c.x >= map.cols || c.y >= map.rows || '#WD'.includes(map.terrain[i]) || (c.x === walker.x && c.y === walker.y)) return;
     if (map.fogOn && map.fog[i] !== '1') return toast('You cannot see that far yet.');
     if (far <= (rule.reach ?? 1e9)) { setGoal(null); settle(walker, c.x, c.y); return; }
     setGoal(c);

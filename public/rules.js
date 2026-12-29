@@ -71,7 +71,7 @@ export function moodNow({ music, encounter, maps, activeMap }) {
   if (encounter?.mapId === map.id) return 'battle';
   return map.scene?.mood ?? ([...map.terrain].filter((c) => c === 'g' || c === 't').length > map.terrain.length / 4 ? 'forest' : 'cave');
 }
-export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', p: 'Deep water', m: 'Mud', i: 'Ice', l: 'Lava', '#': 'Wall', D: 'Shut door', O: 'Open door', t: 'Tree' };
+export const TERRAIN = { 0: 'Nothing', f: 'Floor', g: 'Grass', d: 'Dirt', w: 'Water', p: 'Deep water', m: 'Mud', i: 'Ice', l: 'Lava', '#': 'Wall', W: 'Window', D: 'Shut door', O: 'Open door', t: 'Tree' };
 /** Slow ground, which the rules call difficult terrain: every step on it costs two. */
 export const SLOW = 'wpmi';
 /** What each slow ground does. player: on the hero's screen. dm: why, and what to do with it. roll: what a hero rolls when they step onto it. */
@@ -350,10 +350,10 @@ export function itemPicture(name, ids) {
   return ids.filter((id) => words(id).every((w) => said.has(w))).sort((a, b) => words(b).length - words(a).length || b.length - a.length)[0] ?? null;
 }
 /** Whether nobody can stand here: a wall, a shut door, or a gap in a drawn map. The players' map marks squares they have not seen as gaps too, so those count as open. */
-export const solidAt = (map, i) => '#D'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
+export const solidAt = (map, i) => '#WD'.includes(map.terrain[i]) || (map.terrain[i] === '0' && !map.image && !(map.unseen && map.fog[i] !== '1'));
 /** Whether a door sits in a wall that runs up and down the map, so people go through it sideways. at(i) gives the ground of a square. Squares nobody has seen count for neither side. */
 export function doorUpright(at, cols, rows, i) {
-  const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#DO'.includes(c) ? 1 : -1; };
+  const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#WDO'.includes(c) ? 1 : -1; };
   return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
 }
 /** What it costs to step onto a square, in feet. easy: slow ground that does not slow them. */
@@ -391,13 +391,32 @@ export function sees(map, a, b) {
   }
   return true;
 }
+/** How far this hero sees in the dark, in squares. Most people cannot. */
+export const nightEyes = (h, srd) => Math.max(0, ...traitsOf(h, srd).map((t) => Number(/Darkvision with a range of (\d+)/.exec(t.text)?.[1] ?? 0))) / 5;
+/** How far light reaches, in squares. A torch lights 20 feet well and 20 more dimly. */
+export const LIGHT = { torch: 8, campfire: 8, W: 5, l: 3 };
+/** Who sees what in a dark place, one letter for each square: 3 is bright, 2 is dim light, 1 is what somebody makes out without a light, and 0 is black. eyes: the heroes, as { x, y, see, lit }. */
+export function glow(map, eyes) {
+  const { cols, rows, terrain } = map, n = cols * rows, lit = new Uint8Array(n), at = (i) => ({ x: i % cols, y: Math.floor(i / cols) }), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const lights = [...eyes.filter((e) => e.lit).map((e) => [e, LIGHT.torch]), ...Object.values(map.props ?? {}).filter((p) => p.kind === 'campfire').map((p) => [p, LIGHT.campfire]), ...[...terrain].flatMap((c, i) => ('Wl'.includes(c) ? [[at(i), LIGHT[c]]] : []))];
+  for (const [from, far] of lights) for (let y = Math.max(0, from.y - far); y <= Math.min(rows - 1, from.y + far); y++) for (let x = Math.max(0, from.x - far); x <= Math.min(cols - 1, from.x + far); x++) {
+    const i = y * cols + x, d = gap(from, { x, y }), much = d <= far / 2 ? 2 : d <= far + 0.5 ? 1 : 0;
+    if (much > lit[i] && sees(map, from, { x, y })) lit[i] = much;
+  }
+  // Everybody can feel their way to the next square.
+  return Array.from(lit, (on, i) => (eyes.length ? eyes.some((e) => (on || gap(e, at(i)) <= Math.max(1.5, e.see ?? 0)) && sees(map, e, at(i))) : on) ? 1 + on : 0).join('');
+}
+/** Whether it is too dark for the players to see what stands here. */
+export const tooDark = (map, t) => !!map.dark && map.glow?.[t.y * map.cols + t.x] === '0';
 /** The squares walked through on the shortest way, last one first. */
 export function wayTo(map, from, to) {
   const { cols } = map, far = walk(map, from), out = [];
   for (let at = to; far[at.y * cols + at.x] < Infinity;) {
     const here = at.y * cols + at.x, left = far[here] - stepCost(map, here);
     if (left <= 0) break;
-    const back = walk(map, at, SLOW), i = far.findIndex((d, j) => back[j] === 5 && d === left);
+    const back = walk(map, at, SLOW), off = (j) => Math.hypot((j % cols) - from.x, Math.floor(j / cols) - from.y);
+    // Of the ways that are as short, the straightest.
+    const i = far.reduce((n, d, j) => (back[j] === 5 && d === left && (n < 0 || off(j) < off(n)) ? j : n), -1);
     if (i < 0) break;
     out.push((at = { x: i % cols, y: Math.floor(i / cols) }));
   }

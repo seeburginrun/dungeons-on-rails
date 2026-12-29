@@ -322,6 +322,7 @@ dialog.tour.is-plain { background: var(--color-scrim); }
 .table-map .is-far { transform: rotate(180deg); }
 .table-map .empty { flex: 1; }
 .table-map .btn { color: var(--color-ink); }
+.torch { padding: var(--space-2xs) var(--space-sm); }
 .table-tools { position: absolute; z-index: var(--z-dropdown); left: max(var(--space-sm), env(safe-area-inset-left)); bottom: var(--space-md); display: flex; flex-wrap: wrap; gap: var(--space-xs); max-width: 78%; }
 
 /* Pieces acting out what happens. Each type of damage has its colour. */

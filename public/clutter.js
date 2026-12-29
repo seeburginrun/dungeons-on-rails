@@ -2,7 +2,7 @@
 /** The same "random" number every time for a square, so things stay where they were. */
 export const chance = (i, k) => { const n = Math.sin(i * 91.7 + k * 217.3) * 43758.5453; return n - Math.floor(n); };
 /** Mostly walls means indoors, where the light comes from torches. */
-export const indoors = (terrain) => { const t = [...terrain].filter((c) => c !== '0'); return t.filter((c) => c === '#').length > t.length * 0.2; };
+export const indoors = (terrain) => { const t = [...terrain].filter((c) => c !== '0'); return t.filter((c) => '#W'.includes(c)).length > t.length * 0.2; };
 
 /** The small things on a drawn map: [{ kind, i, x, y, size, flip }], with x and y in squares. They only look nice, and nobody trips over them. */
 export function clutter(map) {
@@ -12,7 +12,7 @@ export function clutter(map) {
   for (let i = 0; i < terrain.length; i++) {
     const x = i % cols, y = Math.floor(i / cols), c = terrain[i], r = chance(i, 1), add = (kind, size, dx = 0, dy = 0) => list.push({ kind, i, x: x + 0.5 + dx, y: y + 0.5 + dy, size, flip: kind !== 'web' && chance(i, 9) > 0.5 });
     const shift = () => (chance(i, 7) - 0.5) * 0.3;
-    if (c === '#') { if ('fdgw'.includes(at(x, y + 1)) && (x + Math.floor(chance(y, 5) * 4)) % 4 === 0) add('light', 0.62, 0, 0.2); continue; }
+    if ('#W'.includes(c)) { if (c === '#' && !map.dark && 'fdgw'.includes(at(x, y + 1)) && (x + Math.floor(chance(y, 5) * 4)) % 4 === 0) add('light', 0.62, 0, 0.2); continue; }
     if (!'fgd'.includes(c) || taken.has(i)) continue;
     const near = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)];
     if (near.some((n) => 'DO'.includes(n))) continue;

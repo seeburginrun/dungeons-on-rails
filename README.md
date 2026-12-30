@@ -419,15 +419,17 @@ DoR writes each save fully to the disk before it replaces the last one, so a pow
 - Everything is saved in `data/`. Copy that folder to keep all of it, including adventures you made and pictures you swapped. If `state.json` is ever damaged, DoR stops and tells you which backup to use.
 - Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.
 
-`PORT` and `DOR_DATA` change the port and the save folder.
+`PORT` and `DOR_DATA` change the port and the save folder. `DOR_PIN` sets the Dungeon Master's PIN each time DoR starts, and replaces the saved one. A new PIN signs every Dungeon Master screen out. DoR does not start if it is shorter than 4 characters.
 
 ## Put it on Unraid
 
 1. While the image is private, sign in to GitHub's image store once. In the Unraid terminal, run `docker login ghcr.io -u YOUR_GITHUB_NAME`. For the password, use a token with only `read:packages`.
 2. Copy [deploy/dungeons-on-rails.xml](deploy/dungeons-on-rails.xml) to `/boot/config/plugins/dockerMan/templates-user/my-dungeons-on-rails.xml` on the server.
-3. Go to **Docker** > **Add Container**, pick **dungeons-on-rails** under **Template**, and press **Apply**.
+3. Go to **Docker** > **Add Container**, pick **dungeons-on-rails** under **Template**, type a PIN in **Dungeon Master PIN**, and press **Apply**.
 4. Turn on **Autostart** for it in the Docker list.
-5. Open `http://SERVER_IP:8770/dm`, with your server's address, and pick a PIN.
+5. Open `http://SERVER_IP:8770/dm`, with your server's address, and type your PIN.
+
+To change the PIN, edit the container, type a new one and press **Apply**. Unraid keeps the PIN as plain text in its template, so do not reuse one that protects something else.
 
 Your game is in `/mnt/user/appdata/dungeons-on-rails`. To move a game from another computer, download a backup there and open it here, both in **Settings** > **Backups**. To make a new image, run the **image** workflow on GitHub, then update the container in Unraid. The icon stays blank while the repository is private.
 

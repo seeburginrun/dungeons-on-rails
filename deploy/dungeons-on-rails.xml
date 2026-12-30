@@ -18,4 +18,5 @@
   <ExtraParams>--restart unless-stopped</ExtraParams>
   <Config Name="Web port" Target="8770" Default="8770" Mode="tcp" Description="Both screens (LAN only; never forward it to the internet)" Type="Port" Display="always" Required="true" Mask="false">8770</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dungeons-on-rails" Mode="rw" Description="Heroes, maps and pictures" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dungeons-on-rails</Config>
+  <Config Name="Dungeon Master PIN" Target="DOR_PIN" Default="" Mode="" Description="Opens the Dungeon Master screen. 4 to 64 characters. Change it here and press Apply to set a new one. Leave it empty to choose one on the screen instead." Type="Variable" Display="always" Required="false" Mask="true"></Config>
 </Container>

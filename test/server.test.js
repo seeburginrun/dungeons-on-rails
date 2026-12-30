@@ -331,3 +331,29 @@ test('a book that heroes come from stays on the shelf, and a backup asks for it'
   assert.equal(back.status, 409);
   assert.match((await back.json()).error, /Tome of Heroes/);
 });
+
+test('server: a PIN from the container settings', { timeout: 20000 }, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dor-'));
+  let app;
+  const stop = () => new Promise((ok) => { app.close(ok); app.closeAllConnections(); });
+  t.after(async () => { await stop(); rmSync(dir, { recursive: true, force: true }); });
+  const start = async (pin) => { if (app) await stop(); app = createApp(dir, pin); await new Promise((ok) => app.listen(0, '127.0.0.1', ok)); };
+  const url = (path) => `http://127.0.0.1:${app.address().port}${path}`;
+  const login = (pin) => fetch(url('/api/login'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin }) });
+  const isDm = async (cookie) => (await (await fetch(url('/api/me'), { headers: { cookie } })).json()).dm;
+
+  await start('1357');
+  assert.equal((await (await fetch(url('/api/me'))).json()).pinSet, true);
+  assert.equal((await login('2468')).status, 403);
+  const cookie = (await login('1357')).headers.get('set-cookie').split(';')[0];
+  await start('1357');
+  assert.equal(await isDm(cookie), true, 'the same PIN keeps the screen signed in');
+  await start('');
+  assert.equal((await login('1357')).status, 200, 'an empty setting keeps the saved PIN');
+  await start('8642');
+  assert.equal(await isDm(cookie), false, 'a new PIN signs the old screen out');
+  assert.equal((await login('1357')).status, 403);
+  assert.equal((await login('8642')).status, 200);
+  assert.ok(!readFileSync(join(dir, 'state.json'), 'utf8').includes('8642'));
+  assert.throws(() => createApp(mkdtempSync(join(dir, 'x-')), '12'), /DOR_PIN/);
+});

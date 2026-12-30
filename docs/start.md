@@ -51,6 +51,6 @@ On an iPhone or iPad, **Share** > **Add to Home Screen** in Safari makes DoR ope
 | --- | --- |
 | A tablet cannot open the page | Check it is on the same Wi-Fi, not a guest network. On Windows, allow Node.js through the firewall on private networks |
 | The page says it cannot reach the game | Check the server is still running |
-| You forgot the PIN | Stop the server, run `node server.js --reset-pin`, and start it again |
+| You forgot the PIN | Stop the server, run `node server.js --reset-pin`, and start it again. On Unraid, edit the container and type a new one in **Dungeon Master PIN** |
 
 Next: [play your first game](play.md).

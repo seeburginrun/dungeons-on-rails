@@ -27,7 +27,8 @@ const split = (key = '') => { const world = Object.keys(WORLDS).find((w) => key.
 const VERSION = readJson(join(HERE, 'package.json')).version;
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
-export function createApp(dataDir) {
+export function createApp(dataDir, pin = '') {
+  if (pin && !pinFits(pin)) throw new Error('DOR_PIN needs 4 to 64 characters. Change it, then start DoR again.');
   const uploads = join(dataDir, 'uploads'), stateFile = join(dataDir, 'state.json');
   for (const f of FOLDERS) mkdirSync(join(uploads, f), { recursive: true });
   /** Every picture in one folder, by name. One in data/uploads replaces the one in art with the same name. */
@@ -114,6 +115,11 @@ export function createApp(dataDir) {
     if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
   } };
   catchUp(state);
+  // A PIN from the container's settings wins over the saved one. A new one signs every Dungeon Master screen out.
+  if (pin && !(state.auth && pinMatches(pin, state.auth))) {
+    state = { ...state, auth: lockWith(pin), sessions: [] };
+    writeSafe(stateFile, JSON.stringify(state));
+  }
 
   // Adventures made here are plain files, so they can be copied, shared and backed up.
   const shelf = join(dataDir, 'adventures');
@@ -252,14 +258,12 @@ export function createApp(dataDir) {
 
   let wrong = [];
   function login(pin) {
-    if (typeof pin !== 'string' || pin.length < 4 || pin.length > 64) throw httpError(400, 'Use at least 4 characters.');
+    if (!pinFits(pin)) throw httpError(400, 'Use at least 4 characters.');
     wrong = wrong.filter((t) => Date.now() - t < 60000);
     if (wrong.length >= 5) throw httpError(429, 'Too many tries. Wait a minute.');
     let auth = state.auth;
-    if (!auth) {
-      const salt = randomBytes(16).toString('hex');
-      auth = { salt, hash: scryptSync(pin, salt, 32).toString('hex') };
-    } else if (!timingSafeEqual(scryptSync(pin, auth.salt, 32), Buffer.from(auth.hash, 'hex'))) {
+    if (!auth) auth = lockWith(pin);
+    else if (!pinMatches(pin, auth)) {
       wrong.push(Date.now());
       throw httpError(403, 'That is not the PIN.');
     }
@@ -429,6 +433,10 @@ export function createApp(dataDir) {
   return server;
 }
 
+const pinFits = (pin) => typeof pin === 'string' && pin.length >= 4 && pin.length <= 64;
+const lockWith = (pin, salt = randomBytes(16).toString('hex')) => ({ salt, hash: scryptSync(pin, salt, 32).toString('hex') });
+const pinMatches = (pin, auth) => timingSafeEqual(scryptSync(pin, auth.salt, 32), Buffer.from(auth.hash, 'hex'));
+
 /** This computer's addresses, the likeliest home network first. Virtual networks and failed ones go last. */
 const lanAddresses = () => Object.entries(networkInterfaces()).flatMap(([name, list]) => list.filter((n) => n.family === 'IPv4' && !n.internal).map(({ address: a }) => ({ a, rank: /^169\.254\./.test(a) ? 9 : /vethernet|wsl|virtual|vmware|docker|tailscale|zerotier|vpn|tun/i.test(name) ? 5 : a.startsWith('192.168.') ? 0 : 1 }))).sort((x, y) => x.rank - y.rank).map((x) => x.a);
 
@@ -437,9 +445,9 @@ if (import.meta.main) {
   if (process.argv.includes('--reset-pin')) {
     const path = join(dataDir, 'state.json');
     writeSafe(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
-    console.log('PIN cleared. Restart DoR, then open /dm to choose a new one.');
+    console.log(process.env.DOR_PIN ? 'PIN cleared. Restart DoR, and it takes the PIN in DOR_PIN again.' : 'PIN cleared. Restart DoR, then open /dm to choose a new one.');
   } else {
-    createApp(dataDir).listen(port, () => {
+    createApp(dataDir, process.env.DOR_PIN).listen(port, () => {
       console.log(`Dungeon Master: http://localhost:${port}/dm`);
       // In Docker these are the container's own addresses, and no tablet can reach them.
       if (existsSync('/.dockerenv')) console.log('Tablets:        use the address of the computer that runs Docker');

@@ -1,6 +1,6 @@
 # Playtests
 
-**No real family has tested DoR yet.** Claude played these games as invented people. They show where the app gets in the way, and cannot show whether anybody had fun. Older runs are in the git history of this file.
+Claude played these games as invented people. They show where the app gets in the way, and cannot show whether anybody had fun. Older runs are in the git history of this file.
 
 ## 29 December 2026: twelve tables, played by a script
 

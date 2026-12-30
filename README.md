@@ -48,7 +48,7 @@ Do you use Docker or Unraid? [Install it there](docs/server.md).
 
 - **Keep it on your home network.** Only the Game Master screen has a PIN, and any device can play as any hero. See [SECURITY.md](SECURITY.md).
 - It is 5E compatible, and uses the free 2024 rules.
-- It has not had a full evening with a real family yet. The [test games](PLAYTESTS.md) used invented players. If you play, please open an issue and say where you got stuck.
+- Did you get stuck? Please open an issue and say where.
 
 [The roadmap](ROADMAP.md) shows what comes next.
 

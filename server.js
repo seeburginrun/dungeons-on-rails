@@ -8,6 +8,8 @@ import { extname, join, normalize, sep } from 'node:path';
 import { act, bothCoaches, newState, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
+import { openAccounts } from './accounts.js';
+import { writeSafe } from './safe.js';
 import { BOOKS, fetchBook, heroParts } from './open5e.js';
 import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
 import { look, monsters as bookMonsters } from './monsters.js';
@@ -97,6 +99,9 @@ export function createApp(dataDir) {
     const dressed = (m) => m && { ...m, tokens: Object.fromEntries(Object.entries(m.tokens).map(([k, t]) => [k, stand(t)])) };
     return { ...v, ...(v.maps && { maps: Object.fromEntries(Object.entries(v.maps).map(([k, m]) => [k, dressed(m)])) }), ...(v.map && { map: dressed(v.map) }), tracks, books: srd.books ?? '', art: { ground: ground[v.world] ?? {}, items: mine(items), props: things(props, 'prop'), decor: things(decor, 'decor'), pixels: v.pixels !== false, spells: spellsFor(v.world) }, heroes: Object.fromEntries(Object.entries(v.heroes).map(([k, h]) => [k, { ...h, stock: faces[`${h.class}-${h.species}`], piece: (small[`${h.class}-${h.species}`] ?? small[h.species])?.url }])) };
   };
+  // Without its accounts the table can still play. The file is left alone, so that it can be mended.
+  let accounts = null;
+  try { accounts = openAccounts(join(dataDir, 'accounts.db')); } catch (e) { console.error(`Accounts are off: ${e.message}. Copy backups/accounts.db over accounts.db in the data folder, then start DoR again.`); }
   // A damaged save file stops the server here, on purpose: starting empty would overwrite everyone's heroes.
   let state;
   try { state = existsSync(stateFile) ? readJson(stateFile) : newState(); } catch { throw new Error(`${stateFile} is damaged. Copy the newest file in ${join(dataDir, 'backups')} over it, then start DoR again. You will choose a new PIN.`); }
@@ -125,7 +130,7 @@ export function createApp(dataDir) {
     const { name, about, levels } = adventure, short = (v, max, what) => { if (typeof v !== 'string' || !v.trim() || v.length > max) throw httpError(400, `Write ${what} for the adventure.`); };
     short(name, 60, 'a name'); short(about, 200, 'a short description'); short(levels, 20, 'a level');
     const file = `${name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'adventure'}.json`;
-    writeFileSync(join(folder(shelf), file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
+    writeSafe(join(folder(shelf), file), JSON.stringify({ ...adventure, own: undefined }, null, 2));
   }
 
   // Backups are plain files too. They never hold the PIN, who is signed in, or the address of the AI.
@@ -134,8 +139,9 @@ export function createApp(dataDir) {
   let lastAuto = Math.max(0, ...allBackups().filter((f) => f.endsWith('-auto.json')).map((f) => statSync(join(backups, f)).mtimeMs));
   function backUp(kind) {
     const { auth, sessions, ai, ...saved } = state, path = join(folder(backups), `dor-${new Date().toISOString().slice(0, -1).replace(/[:.]/g, '-')}-${kind}.json`);
-    writeFileSync(`${path}.tmp`, JSON.stringify(saved));
-    renameSync(`${path}.tmp`, path);
+    writeSafe(path, JSON.stringify(saved));
+    // Accounts are not part of one game, so they get a copy of their own. Going back to a backup leaves them alone.
+    try { accounts?.backUp(join(backups, 'accounts.db')); } catch (e) { console.error(`The accounts were not backed up: ${e.message}`); }
     // The ones somebody asked for stay. The others make room for newer ones.
     for (const f of allBackups().filter((x) => !x.endsWith('-mine.json')).slice(KEPT)) rmSync(join(backups, f));
   }
@@ -181,9 +187,10 @@ export function createApp(dataDir) {
       lastAuto = Date.now();
       try { backUp('auto'); } catch (e) { console.error(`No backup was made: ${e.message}`); }
     }
-    writeFileSync(`${stateFile}.tmp`, JSON.stringify(next));
-    renameSync(`${stateFile}.tmp`, stateFile);
+    writeSafe(stateFile, JSON.stringify(next));
     state = next;
+    // A practice is not kept, so kept heroes wait until it is over.
+    if (!state.practice) try { accounts?.follow(state.heroes); } catch (e) { console.error(`Kept heroes were not updated: ${e.message}`); }
   };
 
   const clients = new Set();
@@ -200,7 +207,7 @@ export function createApp(dataDir) {
   const beat = setInterval(() => { for (const c of clients) c.res.write(': still here\n\n'); }, 20000);
   beat.unref();
 
-  const session = (req) => /(?:^|;\s*)qb=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+  const session = (req) => /(?:^|;\s*)qb=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1], playerToken = (req) => /(?:^|;\s*)dor_me=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
   const isDm = (req) => { const t = session(req); return !!t && state.sessions.includes(sha(t)); };
 
   async function body(req, limit) {
@@ -261,6 +268,45 @@ export function createApp(dataDir) {
     return token;
   }
 
+  /** A player's own account, and the Dungeon Master's list of them. */
+  async function accountRoute(req, res, path, dm) {
+    if (!accounts) throw httpError(503, 'Accounts are not working. The game still is. Ask whoever runs DoR to look at its log.');
+    if (path.startsWith('/api/accounts')) {
+      if (!dm) throw httpError(403, 'Only the Dungeon Master can see the accounts.');
+      if (req.method === 'POST') {
+        const { id, code } = await json(req);
+        if (path === '/api/accounts/reset') await accounts.reset(id, code);
+        else if (path === '/api/accounts/remove') accounts.remove(id);
+        else throw httpError(404, 'Not found.');
+      }
+      return send(res, 200, accounts.list());
+    }
+    const job = path.slice(13), faces = inWorld(stock, state.world ?? 'fantasy');
+    const show = (me, headers) => { const m = me && accounts.mine(me); return send(res, 200, { me: m && { ...m, heroes: m.heroes.map((h) => ({ ...h, here: Object.hasOwn(state.heroes, h.live), hero: { ...h.hero, stock: faces[`${h.hero.class}-${h.hero.species}`] } })) } }, headers); };
+    const cookie = (token, age) => ({ 'set-cookie': `dor_me=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}` });
+    let me = accounts.who(playerToken(req));
+    if (req.method === 'GET' && !job) return show(me);
+    if (req.method !== 'POST') throw httpError(405, 'Not allowed.');
+    const a = await json(req);
+    if (job === 'new' || job === 'in') { const token = await (job === 'new' ? accounts.signUp(a.name, a.code) : accounts.signIn(a.name, a.code)); return show(accounts.who(token), cookie(token, 31536000)); }
+    if (job === 'out') { if (playerToken(req)) accounts.signOut(playerToken(req)); return show(null, cookie('', 0)); }
+    if (!me) throw httpError(401, 'Sign in first.');
+    if (job === 'drop') { accounts.letGo(me.id, a.id); return show(me); }
+    if (state.practice) throw httpError(409, 'The Dungeon Master is practising. Try again when the real game is back.');
+    if (job === 'keep') { accounts.keep(me.id, Object.hasOwn(state.heroes, a.hero ?? '') ? state.heroes[a.hero] : (() => { throw httpError(404, 'That hero is not at the table.'); })()); return show(me); }
+    if (job === 'bring') {
+      const kept = accounts.hero(me.id, a.id);
+      if (Object.hasOwn(state.heroes, kept.live)) return send(res, 200, { hero: kept.live });
+      const { portrait, ...hero } = kept.hero, done = act(state, { type: 'bringHero', file: { format: 'dor-hero', hero }, portrait }, { dm, srd, monsters });
+      // The link moves first. If the game then fails to save, bringing them again still works.
+      accounts.moved(kept.id, done.result.hero);
+      save(done.state);
+      broadcast();
+      return send(res, 200, { hero: done.result.hero });
+    }
+    throw httpError(404, 'Not found.');
+  }
+
   async function file(req, res, root, name, cache) {
     const path = normalize(join(root, name));
     if (!path.startsWith(root + sep)) throw httpError(404, 'Not found.');
@@ -292,6 +338,7 @@ export function createApp(dataDir) {
       if (dm) save({ ...state, sessions: state.sessions.filter((x) => x !== sha(t)) });
       return send(res, 200, { ok: true }, { 'set-cookie': 'qb=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
+    if (/^\/api\/accounts?(\/|$)/.test(path)) return accountRoute(req, res, path, dm);
     if (path.startsWith('/api/ai') && !dm) throw httpError(403, 'Only the Dungeon Master can use the AI.');
     if (req.method === 'POST' && path === '/api/ai/talk') return send(res, 200, await talk(state, dress(srd, state.world), await json(req)));
     if (req.method === 'POST' && path === '/api/ai/draft') return send(res, 200, await draft(state, dress(srd, state.world), await json(req)));
@@ -334,8 +381,7 @@ export function createApp(dataDir) {
         else if (req.method === 'POST') {
           await json(req);
           const book = await fetchBook(key).catch((e) => { console.error(e.message); throw httpError(502, 'Open5e did not answer. Check the internet and try again.'); });
-          await writeFile(`${at}.tmp`, JSON.stringify(book));
-          renameSync(`${at}.tmp`, at);
+          writeSafe(at, JSON.stringify(book));
         } else throw httpError(405, 'Not allowed.');
         loadPictures();
         broadcast();
@@ -379,7 +425,7 @@ export function createApp(dataDir) {
       send(res, status, { error: status === 500 ? 'Something broke on the server. Check its log.' : e.message }, status === 413 ? { connection: 'close' } : {});
     }
   });
-  server.on('close', () => clearInterval(beat));
+  server.on('close', () => { clearInterval(beat); accounts?.close(); accounts = null; });
   return server;
 }
 
@@ -390,7 +436,7 @@ if (import.meta.main) {
   const dataDir = process.env.DOR_DATA ?? join(HERE, 'data'), port = Number(process.env.PORT ?? 8770);
   if (process.argv.includes('--reset-pin')) {
     const path = join(dataDir, 'state.json');
-    writeFileSync(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
+    writeSafe(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
     console.log('PIN cleared. Restart DoR, then open /dm to choose a new one.');
   } else {
     createApp(dataDir).listen(port, () => {

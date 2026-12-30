@@ -64,6 +64,8 @@ Twenty-two smaller problems came from the same games and from two [blind tests](
 
 ### After version 1
 
+- Several tables on one server, each with its own Dungeon Master, PIN and players. DoR runs one game at a time today. Accounts are already apart from the game, so they can belong to more than one table.
+- Before DoR goes on the internet: HTTPS, sign-in for every player, and limits on uploads and new accounts for each visitor.
 - Heroes with two classes.
 - More worlds, and a family's own world from a file.
 - Walls and doors from Universal VTT maps, picture maps in adventure files.
@@ -106,6 +108,7 @@ Twenty-two smaller problems came from the same games and from two [blind tests](
 
 - Pixel art for characters, things and ground on the map, a tavern table around it, and a name on each screen.
 - A last page for a finished story, a shelf of old ones, and dice tables for a Dungeon Master who is stuck.
+- Accounts for players, with the heroes they keep and what they have done, and saves that a power cut cannot damage.
 - Travel days with weather, jobs and things the heroes notice.
 - Mud, ice, water and deep water that slow heroes down, and a table map you can turn round.
 - Light and dark, torches, windows, and outdoor maps that can match the time of day.

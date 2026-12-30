@@ -51,6 +51,8 @@ export function legend(own, world, go = 0) {
   return words.map((list, i) => list[(Math.floor(n / (i ? 211 : 1)) + go * (i ? 13 : 7)) % list.length]).join(' ');
 }
 /** What makes a hero somebody, with a few to pick from. */
+/** A hero to keep or take away. What happened in the last fight stays behind, and the picture travels on its own. */
+export const packHero = ({ id, stock, piece, portrait, hp, tempHp, slotsUsed, conditions, used, death, raging, mark, rise, best, ...hero }) => hero;
 export const HEART = {
   loves: ['What do they love?', ['Cheese', 'Shiny things', 'Bad jokes', 'Animals', 'Old stories', 'Being first']],
   fears: ['What scares them?', ['The dark', 'Spiders', 'Deep water', 'Being alone', 'Thunder', 'Looking silly']],

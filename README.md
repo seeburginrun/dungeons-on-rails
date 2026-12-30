@@ -4,6 +4,14 @@ A family table for Dungeons & Dragons, on your own network. The Dungeon Master r
 
 **The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
 
+## Guides
+
+1. [Start DoR for the first time](docs/start.md): run it, get the players in and pick a story.
+2. [Play a game](docs/play.md): one evening, from the first words to the last.
+3. [Get better, and need DoR less](docs/progress.md): levels, badges, accounts, and playing on paper.
+
+The rest of this page explains each part of DoR.
+
 ## Start it
 
 You need Node.js 24.2 or later, and nothing else.
@@ -386,7 +394,11 @@ If you have Codex signed in with a ChatGPT account, `npm run art item-03` paints
 
 ## Keep your heroes and your game
 
-To keep one hero, press **Save this hero** at the bottom of their page. The file holds the sheet, the bag and their picture. To use it, in this game or a friend's, press **Bring a saved hero** on the player's first screen or in the **Party** tab. They arrive rested, at the level they were.
+A player can keep favourite heroes in an account. They press **Keep this hero** at the bottom of the hero's page, then pick a nickname and a secret code. DoR never asks for an email address. The account saves the hero after each change, and adds up the badges and ideas from every hero it has kept. On the first screen, **Bring to the table** puts a kept hero into the campaign you are playing now. A practice changes nothing in an account.
+
+If somebody forgets their code, open **Settings** > **Players' accounts** and press **New code**. An account protects the kept copy only. While a hero is at the table, any device can still play them.
+
+To take a hero to another server, press **Save this hero**. The file holds the sheet, the bag and their picture. To use it, in this game or a friend's, press **Bring a saved hero** on the player's first screen or in the **Party** tab. They arrive rested, at the level they were.
 
 DoR backs up the whole game every hour while you play. Open **Settings** > **Backups** to:
 
@@ -394,7 +406,9 @@ DoR backs up the whole game every hour while you play. Open **Settings** > **Bac
 - go back to an earlier one, which backs up the game you are leaving first
 - download one, with your heroes' pictures inside, or open one you downloaded
 
-The newest 20 stay in `data/backups`, along with every backup you make yourself. A backup never holds your PIN.
+The newest 20 stay in `data/backups`, along with every backup you make yourself. A backup never holds your PIN, or the players' accounts. Accounts are in `data/accounts.db`, and each backup also puts one fresh copy in `data/backups/accounts.db`. To go back to that copy, stop DoR and copy it over the first one.
+
+DoR writes each save fully to the disk before it replaces the last one, so a power cut costs you the last thing you did at most.
 
 ## Good to know
 

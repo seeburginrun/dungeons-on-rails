@@ -1,6 +1,7 @@
 // Keeping things safe: heroes in a file of their own, and backups of the whole game.
 import { html, useEffect, useState } from './vendor/preact-htm.js';
 import { act, api, Confirm, Dialog, post, toast, uploadPicture } from './ui.js';
+import { packHero } from './rules.js';
 
 const slug = (name) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dor';
 /** Hands a file to the browser to keep. */
@@ -9,9 +10,9 @@ export function saveFile(name, data) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-/** Saves one hero, with their own picture inside the file. What happened in the last fight stays behind. */
+/** Saves one hero, with their own picture inside the file. */
 export async function saveHero(h) {
-  const { id, stock, portrait, hp, tempHp, slotsUsed, conditions, used, death, raging, mark, rise, best, ...hero } = h, file = { format: 'dor-hero', hero };
+  const { portrait } = h, file = { format: 'dor-hero', hero: packHero(h) };
   try {
     if (portrait) {
       const res = await fetch(`/uploads/${portrait}`);

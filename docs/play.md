@@ -21,9 +21,10 @@ Players press a square on the map to walk there. When they reach a shut door, a 
 
 Players press **I want to try...** for anything that has no button. You get a card with their idea, and you pick:
 
-- **It works**, when nothing could go wrong.
-- **Roll for it**, when it might. The card suggests which roll, and how hard.
-- **Not this time**, when it cannot be done. Say what they can see that might work.
+- **Yes, it works**, when nothing could go wrong.
+- **Roll for it**, when it might. The card suggests which roll fits.
+- **Yes, but something else happens too**, when a small problem would be more fun.
+- **That cannot work here**, when it cannot be done. Say what they can see that might work.
 
 Say yes when you can. Trying to trick a rat or make friends with a goblin counts, and a friend is as good as a beaten monster.
 

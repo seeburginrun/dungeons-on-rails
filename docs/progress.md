@@ -13,7 +13,7 @@ DoR teaches you D&D so that you can play it without screens. This page shows wha
 | The Lost Dragon Egg | 3 | 3 | Three evenings |
 | The Last Ember | 3 | 3 | Three evenings |
 
-The times are estimates. The Last Ember is in the Epic world, so pick that under **World** in **Adventures** to see it.
+The times are estimates. To see The Last Ember, pick **Epic Quest** under **World** in **Adventures**.
 
 ## For players
 

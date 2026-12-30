@@ -5,7 +5,7 @@ import * as G from './grow.js';
 import { Face } from './ui.js';
 
 const boxes = (n) => html`<span class="paper-boxes">${Array.from({ length: Math.min(n, 20) }, (_, i) => html`<i key=${i}></i>`)}</span>`;
-function Paper({ h, srd }) {
+export function Paper({ h, srd }) {
   const cls = srd.classes[h.class], slots = R.slots(h, srd), spells = h.spells.filter((k) => srd.spells[k]), sign = R.signed, heals = R.heals({ ...h, slotsUsed: Array(9).fill(0), used: {} }, srd).filter((x) => !x.item), trained = (k) => (h.expertise.includes(k) ? '◆' : h.skills.includes(k) ? '●' : '○');
   const facts = [['Armour Class', R.armorClass(h, srd)], ['Initiative', sign(R.initiative(h, srd))], ['Speed', `${srd.species[h.species].speed} ft`], ['Proficiency', sign(R.prof(h.level))], ['Passive Perception', 10 + R.skillBonus(h, srd, 'perception')], ...(R.spellAbility(h, srd) ? [['Spell save DC', R.spellDc(h, srd)]] : [])];
   return html`<header><${Face} who=${h} size="face--l" /><div><h1>${h.name}</h1><p>${srd.species[h.species].name} ${cls.name.toLowerCase()}, level ${h.level}. ${srd.backgrounds[h.background].name}.${h.player ? ` Played by ${h.player}.` : ''}</p></div>
@@ -30,6 +30,8 @@ export async function printPage(content, kind = '') {
   if (!old) document.body.append(page);
   page.className = `paper ${kind}`;
   render(content, page);
+  // Nothing here is on the screen, so a picture that waits to be seen would never load.
+  for (const i of page.querySelectorAll('img')) i.loading = 'eager';
   await Promise.all([...page.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
   window.print();
 }

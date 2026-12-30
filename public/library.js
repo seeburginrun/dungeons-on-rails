@@ -21,14 +21,14 @@ export function Magic({ name, brief }) {
 }
 
 /** Finds a magic item to hide in a chest. */
-export function MagicPicker({ onPick }) {
+export function MagicPicker({ onPick, verb = 'Put it in' }) {
   const all = useMagic(), [find, setFind] = useState(''), [rare, setRare] = useState('');
   const words = find.toLowerCase().trim(), fit = all.filter((i) => (rare === '' || i.rare === Number(rare)) && (i.name.toLowerCase().includes(words) || i.kind.toLowerCase() === words));
   return html`<details class="own"><summary>Magic items</summary><div class="stack">
     <div class="row"><label class="field"><span>Find one</span><input type="search" name="find-magic" autocomplete="off" value=${find} onInput=${(e) => setFind(e.target.value)} /></label>
       <label class="field"><span>How rare</span><select name="rarity" value=${rare} onChange=${(e) => setRare(e.target.value)}><option value="">Any</option>${RARITY.map((r, n) => html`<option key=${r} value=${n}>${r}</option>`)}</select></label></div>
     <p class="muted" role="status">${!all.length ? 'Loading' : fit.length ? `${fit.length} to choose from${fit.length > 20 ? '. Type a name to narrow it down' : ''}.` : 'Nothing has that name.'}</p>
-    <ul class="gear">${fit.slice(0, 20).map((i) => html`<li key=${i.name + i.kind}><${Thing} name=${i.name} /><div><span>${i.name}</span><details class="magic"><summary>${kind(i).split('.')[0]}</summary><${Rules} text=${i.text} brief /></details></div><button type="button" class="btn" aria-label=${`Put ${i.name} in`} onClick=${() => onPick(i)}>Put it in</button></li>`)}</ul></div></details>`;
+    <ul class="gear">${fit.slice(0, 20).map((i) => html`<li key=${i.name + i.kind}><${Thing} name=${i.name} /><div><span>${i.name}</span><details class="magic"><summary>${kind(i).split('.')[0]}</summary><${Rules} text=${i.text} brief /></details></div><button type="button" class="btn" aria-label=${`${verb}: ${i.name}`} onClick=${() => onPick(i)}>${verb}</button></li>`)}</ul></div></details>`;
 }
 
 /** Whole books of monsters and items that anyone may use. They are fetched to this computer only when asked for. */

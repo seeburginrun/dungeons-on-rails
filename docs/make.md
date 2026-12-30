@@ -84,6 +84,8 @@ Save a track in `data/uploads/music` with a mood as its name, such as `battle.mp
 
 The players' map never shows hidden monsters, traps or things. Tick **Only the part they have found** to leave out the rest.
 
+**The whole story in one go.** Press **Print the whole story** in **Map tools**. You get a first page with the places in order, your secrets for every map, and an empty page to write down what happened. Tick the boxes to add the maps in big squares, the paper figures and a page for each hero.
+
 ## The adventure file
 
 An adventure is a JSON file. Copy one from [adventures](../adventures) and change it. The Rats of Barrel Inn uses most of the format.

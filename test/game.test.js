@@ -2446,3 +2446,49 @@ test('a big dungeon fits, and walking across it is quick', () => {
   assert.ok(performance.now() - at < 500);
   assert.throws(() => t.dm('addMap', { name: 'x', cols: 121, rows: 10 }), Refused);
 });
+
+test('a shop: only an open one sells, gold runs out, and a weapon goes into their hands', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero, buy = (good) => t.kid('buy', { hero: h, good });
+  t.dm('shop', { name: 'Old Nan’s', goods: [{ name: 'Rope', price: 1, qty: 1 }, { name: 'Dagger', price: 2, qty: 5 }, { name: 'Crown', price: 999, qty: 1 }] });
+  assert.equal(viewFor(t.s, false).shop, null, 'the players see nothing yet');
+  assert.throws(() => buy('Rope'), /shut/);
+  assert.throws(() => t.kid('shop', { open: true }));
+  t.dm('shop', { open: true });
+  t.kid('updateHero', { hero: h, patch: { gold: 10, gear: [], weapons: [] } });
+  buy('Rope'); buy('Dagger'); buy('Dagger');
+  assert.throws(() => buy('Rope'), /sold out/);
+  assert.throws(() => buy('Crown'), /999 gold, and Mia has 5/);
+  assert.throws(() => buy('Sword'), /any more/);
+  const me = t.s.heroes[h];
+  assert.deepEqual([me.gold, me.gear, me.weapons], [5, [{ name: 'Rope', qty: 1 }, { name: 'Dagger', qty: 2 }], ['dagger']]);
+  t.dm('shop', { goods: [{ name: 'Rope', price: 3, qty: 4 }], drop: 'Crown' });
+  assert.deepEqual(viewFor(t.s, false).shop.goods.map((g) => [g.name, g.price, g.qty]), [['Rope', 3, 4], ['Dagger', 2, 3]]);
+  assert.throws(() => t.dm('shop', { goods: [{ name: 'Rope', price: -1, qty: 1 }] }));
+});
+
+test('after an evening on paper, the heroes and the journal are up to date', () => {
+  const t = table(), h = t.kid('createHero', hero()).hero;
+  t.kid('hp', { hero: h, delta: -50 });
+  t.dm('evening', { heroes: { [h]: { hp: 7, gold: 31, items: J.thingsOf('Silver key, 2 torches; 3 x Rope') } }, lines: J.linesOf('They found the well.\n\nThe cat talks.'), rails: true });
+  const me = t.s.heroes[h];
+  assert.deepEqual([me.hp, me.gold, me.gear.find((g) => g.name === 'torches').qty], [7, 31, 2]);
+  assert.ok(me.badges.includes('rails'));
+  assert.deepEqual(t.s.journal.slice(-3).map((e) => e.text), ['They found the well.', 'The cat talks.', 'Mia found Silver key, torches (2) and Rope (3).']);
+  assert.throws(() => t.dm('evening', { heroes: { [h]: { hp: 500, gold: 0 } }, lines: [] }), /HP/);
+  assert.throws(() => t.kid('evening', { heroes: {}, lines: [] }));
+  const long = `${'word '.repeat(90)}${'x'.repeat(450)}`, lines = J.linesOf(long);
+  assert.ok(lines.every((l) => l.length <= 200) && lines.join('').replaceAll(' ', '') === long.replaceAll(' ', ''), 'nothing is lost');
+});
+
+test('a door on a picture map stands the way its wall runs', () => {
+  assert.equal(R.doorBeside([[4, 0, 4, 3], [4, 4, 4, 8]], 4, 3), true);
+  assert.equal(R.doorBeside([[0, 4, 3, 4], [4, 4, 8, 4]], 3, 4), false);
+});
+
+test('heroes who arrive together stay on the same side of a wall', () => {
+  const t = table(), map = t.dm('addMap', { name: 'Two rooms', cols: 10, rows: 6 }).map, m = t.s.maps[map], near = [0, 1, 2, 3, 4, 5].map((y) => y * 10 + 5);
+  t.dm('paint', { map, layer: 'terrain', value: '#', cells: near });
+  for (let i = 0; i < 8; i++) t.kid('createHero', hero({ name: `Hero ${i}` }));
+  t.dm('addHeroes', { map, x: 4, y: 0 });
+  assert.ok(Object.values(t.s.maps[map].tokens).every((x) => x.x < 5));
+});

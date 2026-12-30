@@ -6,6 +6,7 @@ import * as G from './grow.js';
 import { saveHero } from './keep.js';
 import { Magic } from './library.js';
 import { printHero } from './paper.js';
+import { PrintCards } from './cards.js';
 import { usePower } from './turn.js';
 import { Aloud } from './aloud.js';
 import { Once } from './help.js';
@@ -65,7 +66,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
     <${Fold} id="skills" dm=${dm} data-tour="skills" title=${p.few ? 'What you are good at' : 'Skills'}><ul class="skills">${Object.entries(srd.skills).filter(([k]) => !p.few || h.skills.includes(k) || h.expertise.includes(k)).map(([k, s]) => html`<li key=${k}><button type="button" class=${`skill ${h.skills.includes(k) || h.expertise.includes(k) ? 'is-good' : ''}`} data-tip=${p.help ? null : R.SKILL_HELP[k]} onClick=${() => startRoll({ check: `skill:${k}`, label: s.name, hero: h })}><span>${s.name}${p.few ? '' : h.expertise.includes(k) ? ' (expert)' : h.skills.includes(k) ? ' (trained)' : ''}${p.help && html`<span class="skill-help">${p.brief ? R.SKILL_HELP[k] : s.text}</span>`}</span><strong>${R.signed(R.skillBonus(h, srd, k))}</strong></button></li>`)}</ul></${Fold}>
     ${!p.few && html`<${Fold} id="saves" dm=${dm} title="Saves" data-help="Saves are for dodging, resisting and holding on when something happens to you.">${p.help && html`<p class="muted">For dodging, resisting and holding on when something happens to you.</p>`}<ul class="skills">${Object.entries(R.ABILITIES).map(([k, name]) => html`<li key=${k}><button type="button" class=${`skill ${cls.saves.includes(k) ? 'is-good' : ''}`} onClick=${() => startRoll({ check: `save:${k}`, label: `${name} save`, hero: h })}><span>${name}${cls.saves.includes(k) ? ' (trained)' : ''}</span><strong>${R.signed(R.saveBonus(h, srd, k))}</strong></button></li>`)}</ul></${Fold}>`}
     <${Fold} id="powers" dm=${dm} title="Special powers"><${More} brief=${p.brief} items=${[...cls.features.filter((f) => f.level <= h.level && !/Subclass$/.test(f.name)), ...(h.styles ?? []).map((k) => ({ name: G.STYLES[k][0], short: G.STYLES[k][1], text: srd.feats[k].text })), ...R.traitsOf(h, srd), ...G.featsOf(h, srd)]} /></${Fold}>
-    <div class="row">${playButton}<${ClassGuide} k=${h.class} srd=${srd} level=${h.level} /><button type="button" class="btn btn--quiet" data-tip="One page with every number, to play with real dice and no screens." onClick=${() => printHero(h, srd)}>Print this hero</button><button type="button" class="btn btn--quiet" data-tip="A file with this hero inside, to keep, or to take to another game." onClick=${() => saveHero(h)}>Save this hero</button></div>${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
+    <div class="row">${playButton}<${ClassGuide} k=${h.class} srd=${srd} level=${h.level} /><button type="button" class="btn btn--quiet" data-tip="One page with every number, to play with real dice and no screens." onClick=${() => printHero(h, srd)}>Print this hero</button><${PrintCards} h=${h} srd=${srd} /><button type="button" class="btn btn--quiet" data-tip="A file with this hero inside, to keep, or to take to another game." onClick=${() => saveHero(h)}>Save this hero</button></div>${dm && html`<${DmEdits} h=${h} srd=${srd} />`}</div>`;
 }
 
 function DmEdits({ h, srd }) {

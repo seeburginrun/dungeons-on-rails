@@ -2,10 +2,12 @@
 import { html, useState } from './vendor/preact-htm.js';
 import { art, Dialog, Icon, Pills, toast } from './ui.js';
 import { CELL, draw, sharp } from './map.js';
-import { printPage } from './paper.js';
+import { Paper, printPage } from './paper.js';
+import { EveningPage } from './evening.js';
 import { inside } from './things.js';
 import { SPOTS, spotWords } from './spots.js';
-import { ABILITIES, PROPS, signed } from './rules.js';
+import { ABILITIES, armorClass, chain, maxHp, PROPS, signed, skillBonus } from './rules.js';
+import { breathsOf } from './spells.js';
 import { numbered, pagesFor, shown } from './tiles.js';
 import { propNames } from './worlds.js';
 
@@ -76,12 +78,13 @@ function whole(all, show, map, high, label) {
 
 const lines = (text) => text.split('\n').filter((x) => x.trim()).map((x, i) => html`<p key=${i}>${x}</p>`);
 /** Everything the Game Master needs to run this map with the screens off. */
-function Secrets({ map, maps, srd, drawn }) {
+function Secrets({ map, maps, srd, book, drawn }) {
   const spots = Object.values(map.spots ?? {});
   const { goal, read, notes, out, rolls = [] } = map.scene ?? {}, foes = numbered(map), things = Object.values(map.props ?? {}), names = propNames(PROPS, document.documentElement.dataset.world), what = (key) => { const [kind, k] = key.split(':'); return kind === 'skill' ? srd.skills[k].name : `${ABILITIES[k] ?? 'Dice'}${kind === 'save' ? ' save' : ''}`; };
+  const blows = (t) => [...(t.attacks ?? []).map((a) => `${a.name} ${signed(a.bonus)}, ${a.dice} ${(a.type ?? '').toLowerCase()}`.trim()), ...breathsOf(book?.[t.monster]).map((b) => `${b.name}: ${b.size}-foot ${b.shape.toLowerCase()}, ${ABILITIES[b.save]} save ${b.dc}, ${b.dice} ${b.type.toLowerCase()}`)].join('. ');
   return html`<section class="paper-sheet"><header class="paper-title"><h1>${map.name}</h1><p>Only for the Game Master. A dashed edge means hidden.</p></header>${drawn}
     ${goal && html`<p><strong>Their goal:</strong> ${goal}</p>`}
-    ${foes.length > 0 && html`<div><h2>Monsters and people</h2><table><thead><tr><th scope="col">No.</th><th scope="col">Who</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Attacks</th><th scope="col">HP left</th></tr></thead><tbody>${foes.map(({ n, name, token: t }) => html`<tr key=${n}><th scope="row">${n}</th><td>${name}${t.friend ? ' (friend)' : ''}${t.hidden ? ' (hidden)' : ''}</td><td>${t.ac}</td><td>${t.maxHp}</td><td>${(t.attacks ?? []).map((a) => `${a.name} ${signed(a.bonus)}, ${a.dice} ${(a.type ?? '').toLowerCase()}`.trim()).join('. ')}</td><td class="paper-blank"></td></tr>`)}</tbody></table></div>`}
+    ${foes.length > 0 && html`<div><h2>Monsters and people</h2><table><thead><tr><th scope="col">No.</th><th scope="col">Who</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Attacks</th><th scope="col">HP left</th></tr></thead><tbody>${foes.map(({ n, name, token: t }) => html`<tr key=${n}><th scope="row">${n}</th><td>${name}${t.friend ? ' (friend)' : ''}${t.hidden ? ' (hidden)' : ''}</td><td>${t.ac}</td><td>${t.maxHp}</td><td>${blows(t)}</td><td class="paper-blank"></td></tr>`)}</tbody></table></div>`}
     ${things.length > 0 && html`<div><h2>Things</h2><table><tbody>${things.map((p, i) => (p.gold || p.items.length || p.hidden) && html`<tr key=${p.id}><th scope="row">${letter(i)}</th><td>${names[p.kind]}${p.hidden ? ' (hidden)' : ''}</td><td>${p.gold || p.items.length ? `Inside: ${inside(p)}` : 'Empty'}</td></tr>`)}</tbody></table>${things.some((p) => !p.gold && !p.items.length && !p.hidden) && html`<p>${things.some((p) => p.gold || p.items.length || p.hidden) ? 'The other things are empty.' : 'All of them are empty.'} You can put something in any of them.</p>`}</div>`}
     ${spots.length > 0 && html`<div><h2>Surprises and pins</h2><table><tbody>${spots.map((p, i) => html`<tr key=${p.id}><th scope="row">!${i + 1}</th><td>${SPOTS[p.what][0]}${p.title ? `: ${p.title}` : ''}</td><td>${p.what === 'pin' ? '' : `${spotWords(p, maps)}. `}${p.text}</td></tr>`)}</tbody></table></div>`}
     ${read && html`<div><h2>Read this out</h2>${lines(read)}</div>`}
@@ -97,16 +100,56 @@ function Pieces({ map, heroes }) {
     <div class="paper-pieces">${all.map(({ key, who, name, size }) => html`<figure key=${key} style=${{ '--in': size }}><i></i><div class="is-over">${side(who, name)}</div><div>${side(who, name)}</div><figcaption>${name}</figcaption></figure>`)}</div></section>`;
 }
 
+/** The map in one-inch squares, a page at a time. */
+const inches = (all, show, map, dots) => { const { sideways, tiles } = pagesFor(map.cols, show); return tiles.map((t, i) => html`<section class="paper-sheet" key=${`${map.id}-${i}`}><${Drawn} name=${`${map.name}, page ${i + 1}`} of=${page(all, show, map, t, sideways, `${map.name}. Page ${i + 1} of ${tiles.length}: row ${t.row}, place ${t.col} from the left. One square is one inch.`, dots)} size=${sideways ? [`${t.h + LABEL}in`, `${t.w}in`] : [`${t.w}in`, `${t.h + LABEL}in`]} /></section>`); };
+const Tick = ({ on, set, name, tip, children }) => html`<label class="check" data-tip=${tip}><input type="checkbox" name=${name} checked=${on} onChange=${(e) => set(e.target.checked)} /> ${children}</label>`;
+
+/** The first page of the booklet: the places in order, the party and the table's own rules. */
+const Cover = ({ maps, game, srd }) => html`<section class="paper-sheet"><header class="paper-title"><h1>${game.name}</h1><p>Only for the Game Master. Everything you need to run this story without a screen.</p></header>
+  <div><h2>The story</h2><ol class="paper-rules">${maps.map((m) => html`<li key=${m.id}><strong>${m.name}.</strong> ${m.scene?.goal ?? ''}</li>`)}</ol></div>
+  ${Object.keys(game.heroes).length > 0 && html`<div><h2>The heroes</h2><table><thead><tr><th scope="col">Who</th><th scope="col">Player</th><th scope="col">Level</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Spots things</th></tr></thead><tbody>${Object.values(game.heroes).map((h) => html`<tr key=${h.id}><th scope="row">${h.name}</th><td>${h.player}</td><td>${h.level} ${srd.classes[h.class].name.toLowerCase()}</td><td>${armorClass(h, srd)}</td><td>${maxHp(h, srd)}</td><td>${10 + skillBonus(h, srd, 'perception')}</td></tr>`)}</tbody></table></div>`}
+  <div><h2>How to run it</h2><p>Read the words on each page out loud. Ask what they do. If it could go wrong, ask for a roll: a d20 and their number, against 10 for easy, 15 for tricky or 20 for hard. When they reach the goal, turn to the next place.</p></div>
+  ${game.house?.length > 0 && html`<div><h2>Our house rules</h2><ol class="paper-rules">${game.house.map((r) => html`<li key=${r.id}>${r.text}</li>`)}</ol></div>`}</section>`;
+
+/** The box for the booklet: every map of this story in one go. */
+export function PrintStory({ map, game, srd, book, teach, onClose }) {
+  const maps = chain(game.maps, map), heroes = Object.values(game.heroes), [big, setBig] = useState(true), [pieces, setPieces] = useState(true), [sheets, setSheets] = useState(true), [at, setAt] = useState(0);
+  const pages = maps.reduce((n, m) => n + pagesFor(m.cols, shown(m, false)).tiles.length, 0);
+  const go = async () => {
+    try {
+      const parts = [];
+      // One map at a time, and its big canvas is let go before the next one. A tablet has little room for them.
+      for (const [i, m] of maps.entries()) {
+        setAt(i + 1);
+        const show = shown(m, false), some = show.some(Boolean), dm = some && await paint(m, show, true);
+        parts.push(html`<${Secrets} key=${m.id} map=${m} maps=${game.maps} srd=${srd} book=${book} drawn=${dm && whole(dm, show, m, 105, '')} />`);
+        if (dm) dm.width = 0;
+        if (big && some) { const all = await paint(m, show, false); parts.push(inches(all, show, m, 100)); all.width = 0; }
+        if (pieces && (i ? numbered(m).length : heroes.length + numbered(m).length)) parts.push(html`<${Pieces} key=${`${m.id}-pieces`} map=${m} heroes=${i ? {} : game.heroes} />`);
+      }
+      await printPage(html`<${Cover} maps=${maps} game=${game} srd=${srd} />${parts}${sheets && heroes.map((h) => html`<section class="paper-sheet paper-hero" key=${h.id}><${Paper} h=${h} srd=${srd} /></section>`)}<section class="paper-sheet"><${EveningPage} game=${game} srd=${srd} /></section>`, 'paper--atlas');
+    } catch (e) { toast(e.message); }
+    setAt(0);
+  };
+  return html`<${Dialog} title="Print the whole story" onClose=${onClose}><div class="stack"><p>${maps.length === 1 ? html`<strong>${map.name}</strong> is the whole story.` : html`<strong>${maps.length} places,</strong> from ${maps[0].name} to ${maps.at(-1).name}.`} You get your secrets for ${maps.length === 1 ? 'it' : 'each one'}, and a page to write down what happened.</p>
+    ${teach && html`<p class="lesson"><strong>Read it once, the evening before</strong> Put a mark next to the words you will read out. You will not need the rest by heart: when you are stuck, look at the goal at the top of the page.</p>`}
+    <${Tick} on=${big} set=${setBig} name="big" tip="One square is one inch, as in most 5E games.">The maps in big squares (${pages} ${pages === 1 ? 'page' : 'pages'})</${Tick}>
+    <${Tick} on=${pieces} set=${setPieces} name="story-pieces" tip="Fold them, and they stand up.">Paper heroes and monsters to cut out</${Tick}>
+    ${heroes.length > 0 && html`<${Tick} on=${sheets} set=${setSheets} name="sheets" tip="Every number a player needs.">A page for each hero</${Tick}>`}
+    <p class="muted">Print on A4 at actual size, or 100%. Keep the pages for the players apart from yours.</p>
+    <div class="row"><button type="button" class="btn btn--primary" disabled=${at > 0} onClick=${go}>${at ? `Drawing map ${at} of ${maps.length}` : 'Print'}</button></div></div></${Dialog}>`;
+}
+
 /** The box where the Game Master picks what to print. */
-export function PrintMap({ map, game, srd, teach, onClose }) {
+export function PrintMap({ map, game, srd, book, teach, onClose }) {
   const [size, setSize] = useState('inch'), [found, setFound] = useState(false), [secrets, setSecrets] = useState(true), [pieces, setPieces] = useState(true), [busy, setBusy] = useState(false);
   const show = shown(map, found), { sideways, tiles } = pagesFor(map.cols, show), pages = size === 'inch' ? tiles.length : size === 'one' && tiles.length ? 1 : 0, box = (on, set, name, text, tip) => html`<label class="check" data-tip=${tip}><input type="checkbox" name=${name} checked=${on} onChange=${(e) => set(e.target.checked)} /> ${text}</label>`;
   const go = async () => {
     setBusy(true);
     try {
       const all = pages > 0 && await paint(map, show, false), every = shown(map, false), dm = secrets && every.some(Boolean) && await paint(map, every, true);
-      await printPage(html`${size === 'inch' ? tiles.map((t, i) => html`<section class="paper-sheet" key=${i}><${Drawn} name=${`${map.name}, page ${i + 1}`} of=${page(all, show, map, t, sideways, `${map.name}. Page ${i + 1} of ${tiles.length}: row ${t.row}, place ${t.col} from the left. One square is one inch.`, DOTS)} size=${sideways ? [`${t.h + LABEL}in`, `${t.w}in`] : [`${t.w}in`, `${t.h + LABEL}in`]} /></section>`) : pages > 0 && html`<section class="paper-sheet">${whole(all, show, map, 268, map.name)}</section>`}
-        ${secrets && html`<${Secrets} map=${map} maps=${game.maps} srd=${srd} drawn=${dm && whole(dm, every, map, 105, '')} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
+      await printPage(html`${size === 'inch' ? inches(all, show, map, DOTS) : pages > 0 && html`<section class="paper-sheet">${whole(all, show, map, 268, map.name)}</section>`}
+        ${secrets && html`<${Secrets} map=${map} maps=${game.maps} srd=${srd} book=${book} drawn=${dm && whole(dm, every, map, 105, '')} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
     } catch (e) { toast(e.message); }
     setBusy(false);
   };

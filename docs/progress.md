@@ -35,8 +35,8 @@ This is the finish line. The **Party** tab keeps the list and ticks it off:
 1. Every player learns six ideas: being your hero, ability checks, initiative, Armour Class, advantage and resting.
 2. Find some dice. One set is enough to share.
 3. Press **Print this hero** on each hero's page.
-4. Open **Map tools** and press **Print this map**. You get the map, your notes, and paper figures to cut out.
-5. Play one evening with the screens off, then press **We played without screens**. Everybody gets the last badge.
+4. Open **Map tools** and press **Print the whole story**. You get every map, your notes, and paper figures to cut out.
+5. Play one evening with the screens off, then press **We played on paper** and type in what changed. Everybody gets the last badge.
 
 Use a story you have already played. You know what happens, so you can look at the players and not the page.
 

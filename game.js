@@ -56,6 +56,14 @@ const propFor = (s, a, dm) => {
   return { map, prop, h, me };
 };
 const lootOf = (a) => ({ gold: int(a.gold ?? 0, 0, 99999, 'gold'), items: gearList(Array.isArray(a.items) && a.items.length > 20 ? refuse('That is too much for one place.') : a.items ?? []).filter((g) => g.qty > 0) });
+/** Puts things in a hero's bag. A weapon, magic or not, goes straight into their hands too. */
+function give(h, items, srd) {
+  h.gear = gearList([...h.gear, ...items]);
+  for (const { name: n } of items) {
+    const weapon = Object.keys(srd.weapons).find((k) => srd.weapons[k].name.toLowerCase() === n.replace(/ \(\+[123]\)$/, '').toLowerCase());
+    if (weapon && !h.weapons.includes(weapon) && h.weapons.length < 20) h.weapons = [...h.weapons, weapon];
+  }
+}
 const tokenName = (s, t) => (t.heroId ? s.heroes[t.heroId].name : t.name);
 /** What a piece looks like. A monster that only borrows the numbers of another never borrows its face. */
 export const faceOf = (t, m) => (t.stand ? look(null) : look(m));
@@ -698,12 +706,19 @@ const everyone = {
     const { prop, h } = propFor(s, a, dm), item = prop.open && prop.items.find((g) => g.name === a.item);
     if (!h) refuse('Pick a hero first.');
     if (!item) refuse('Somebody already took that.');
-    h.gear = gearList([...h.gear, { name: item.name, qty: 1 }]);
-    // A magic weapon goes straight into their hands.
-    const weapon = / \(\+[123]\)$/.test(item.name) && Object.keys(srd.weapons).find((k) => srd.weapons[k].name === item.name.slice(0, -5));
-    if (weapon && !h.weapons.includes(weapon)) h.weapons = [...h.weapons, weapon];
+    give(h, [{ name: item.name, qty: 1 }], srd);
     (s.found ??= { gold: 0, items: [] }).items.push(item.name);
     prop.items = prop.items.map((g) => (g === item ? { ...g, qty: g.qty - 1 } : g)).filter((g) => g.qty > 0);
+  },
+  /** Buys one thing from the shop that is open. */
+  buy(s, a, { srd }) {
+    const h = actingHero(s, a), shop = s.shop?.open ? s.shop : refuse('The shop is shut.'), good = shop.goods.find((g) => g.name === a.good) ?? refuse('The shop does not sell that any more.');
+    if (s.encounter) refuse('Finish the fight first.');
+    if (!good.qty) refuse('That is sold out.');
+    if (h.gold < good.price) refuse(`That costs ${good.price} gold, and ${h.name} has ${h.gold}.`);
+    h.gold -= good.price;
+    good.qty--;
+    give(h, [{ name: good.name, qty: 1 }], srd);
   },
   /** Splits the gold in an open chest between the heroes on that map. */
   shareGold(s, a, { dm }) {
@@ -971,6 +986,33 @@ const dmOnly = {
   },
   /** They played with paper and dice, and no screens. This is what DoR is for. */
   offRails(s) { for (const h of Object.values(s.heroes)) earn(h, 'rails'); did(s, 'rails'); },
+  /** What changed in an evening on paper. heroes: { id: { hp, gold, items } }. lines: what happened, for the journal. rails: whether every screen was off. */
+  evening(s, a, { srd }) {
+    if (s.encounter) refuse('End the fight in DoR first.');
+    const lines = Array.isArray(a.lines) && a.lines.length <= 30 ? a.lines.map((l) => str(l, 200, 'line')).filter(Boolean) : refuse('That is too much to write down at once.');
+    for (const text of lines) jot(s, 'note', text);
+    for (const [k, p] of Object.entries(a.heroes ?? {})) {
+      const h = own(s.heroes, k, 'hero'), items = gearList(p?.items ?? []).filter((g) => g.qty > 0);
+      h.hp = int(p.hp, 0, R.maxHp(h, srd), 'HP');
+      if (h.hp > 0) delete h.death;
+      h.gold = int(p.gold, 0, 999999, 'gold');
+      give(h, items, srd);
+      if (items.length) jot(s, 'treasure', `${h.name} found ${list(items.map((g) => (g.qty > 1 ? `${g.name} (${g.qty})` : g.name)))}.`);
+    }
+    if (a.rails) dmOnly.offRails(s);
+  },
+  /** The shop. goods: things to put on the shelf, or to change. drop: the name of one to take off. */
+  shop(s, a) {
+    const shop = (s.shop ??= { name: 'The shop', goods: [], open: false });
+    if ('name' in a) shop.name = name(a.name);
+    if ('open' in a) shop.open = !!a.open;
+    if ('drop' in a) shop.goods = shop.goods.filter((g) => g.name !== a.drop);
+    for (const g of Array.isArray(a.goods) ? a.goods.slice(0, 50) : []) {
+      const next = { name: str(g?.name, 60, 'name') || refuse('A name is needed.'), price: int(g.price, 0, 999999, 'price'), qty: int(g.qty, 0, 99) }, old = shop.goods.find((x) => x.name === next.name);
+      if (old) Object.assign(old, next); else shop.goods.push(next);
+    }
+    if (shop.goods.length > 50) refuse('50 things is a lot for one shop. Take one off first.');
+  },
   closeStory(s) { delete s.ending; },
   /** Lets heroes go up a level. Each player picks what they get. No hero means everyone. on: false takes it back. */
   offerLevel(s, a) {
@@ -1468,11 +1510,12 @@ function freeCell(map, x, y, size) {
   const cells = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)]);
   const taken = new Set();
   for (const t of [...Object.values(map.tokens), ...Object.values(map.props ?? {})]) for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) taken.add(`${t.x + i},${t.y + j}`);
-  // A big monster may only fit over a wall, so a second try allows that.
-  for (const strict of [true, false]) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
+  // First somewhere on this side of the walls, then in any room. A big monster may only fit over a wall, so the last try allows that.
+  const way = R.walk(map, { x, y });
+  for (const [near, strict] of [[true, true], [false, true], [false, false]]) for (let r = 0; r < Math.max(map.cols, map.rows); r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const cx = x + dx, cy = y + dy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`) || (strict && R.solidAt(map, (cy + j) * map.cols + cx + i)))) return { x: cx, y: cy };
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && cx >= 0 && cy >= 0 && cx + size <= map.cols && cy + size <= map.rows && (!near || way[cy * map.cols + cx] < Infinity) && !cells.some(([i, j]) => taken.has(`${cx + i},${cy + j}`) || (strict && R.solidAt(map, (cy + j) * map.cols + cx + i)))) return { x: cx, y: cy };
     }
   }
   return { x, y };
@@ -1534,7 +1577,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, paused: s.paused ?? null, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, paused: s.paused ?? null, shop: s.shop?.open ? s.shop : null, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, ...(map.walls && { walls: R.knownWalls(map) }), fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

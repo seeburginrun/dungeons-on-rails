@@ -105,6 +105,7 @@ textarea { resize: vertical; }
 .side-tabs [aria-current] { background: var(--leather); color: var(--gilt); }
 .map-part { display: flex; flex-direction: column; min-width: 0; }
 .tab-map .map-part { position: fixed; inset: 0 0 calc(61px + env(safe-area-inset-bottom)); padding-top: env(safe-area-inset-top); }
+.tab-map:where(:has(> .ask-bar)) .map-part { padding-top: calc(52px + env(safe-area-inset-top)); }
 .ask-bar { position: sticky; top: 0; z-index: var(--z-sticky); display: block; width: 100%; min-height: 52px; border: 0; padding: max(var(--space-sm), env(safe-area-inset-top)) var(--space-md) var(--space-sm); font-weight: 800; background: var(--grain), var(--color-accent); color: var(--color-accent-ink); }
 .offline { position: fixed; inset: 0 0 auto; z-index: var(--z-toast); padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-md) var(--space-xs); text-align: center; font-weight: 700; background: var(--color-ink); color: var(--color-paper); max-width: none; }
 .tab-map .ask-bar { z-index: var(--z-sticky-nav); position: fixed; }
@@ -652,6 +653,21 @@ dialog h3 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
   .paper-pieces .is-over > * { rotate: 180deg; }
   .paper-pieces :is(img, svg) { width: calc(var(--in) * 1in - 1mm); height: calc(var(--in) * 1in - 1mm); object-fit: contain; }
   .paper-pieces .is-pixel { image-rendering: pixelated; }
+  .paper--atlas .paper-hero > header { margin-bottom: 3mm; }
+  .paper .paper-evening :is(td, th) { height: 14mm; vertical-align: bottom; border: 1px solid; }
+  .paper-evening td { width: 28mm; font-size: 8pt; }
+  .paper-evening td:last-child { width: auto; }
+  .paper--cards { display: block; }
+  .paper-cards { display: grid; grid-template-columns: repeat(3, 62mm); grid-auto-flow: dense; margin-top: 3mm; }
+  .paper-cards article { min-height: 86mm; padding: 3mm; border: 1px dashed; font-size: 7.5pt; line-height: 1.2; break-inside: avoid; }
+  .paper-cards .is-wide { grid-column: span 2; }
+  .paper-cards .is-wide .card-text { columns: 2; column-gap: 6mm; }
+  .paper .paper-cards header { grid-template-columns: auto minmax(0, 1fr); gap: 2mm; }
+  .paper-cards .thing { width: 10mm; height: 10mm; }
+  .paper .paper-cards h2 { margin: 0; border: 0; font-size: 11pt; }
+  .card-facts { display: flex; flex-wrap: wrap; gap: 0 3mm; border-block: 1px solid; }
+  .paper .card-facts { margin: 1.5mm 0; padding: 1mm 0; }
+  .card-text p + p { margin-top: 1mm; }
 }
 
 /* Playing: turn order over the Game Master's map, one calm page on a player's turn, and rolls on the table */
@@ -823,3 +839,10 @@ a.btn { text-decoration: none; }
 .lasting-line strong { color: var(--gilt); }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) :is(.point i, .point svg, .shade--blast path) { animation: none; } }
 :root[data-motion="off"] :is(.point i, .point svg, .shade--blast path) { animation: none; }
+
+/* The Game Master's shop, and the page after an evening on paper */
+.shelf-goods li { flex-wrap: wrap; }
+.shelf-goods li > div { flex-basis: 10rem; }
+.evening { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-sm); margin: 0; padding: var(--space-sm) 0; border: 0; border-bottom: 1px solid var(--color-rule); }
+.evening legend { display: flex; align-items: center; gap: var(--space-xs); padding: 0; font-weight: 700; }
+.evening > .field:last-child { flex: 1 1 12rem; }

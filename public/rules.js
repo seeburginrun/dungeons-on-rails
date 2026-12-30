@@ -381,6 +381,11 @@ export function doorUpright(at, cols, rows, i) {
   const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#WDO'.includes(c) ? 1 : -1; };
   return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
 }
+/** The same for a picture map with its own walls: a wall that runs up and down ends beside the door. */
+export function doorBeside(walls, x, y) {
+  const near = (a, b) => Math.abs(a - b) < 0.3, ends = (a, from, to) => near(from, a) || near(from, a + 1) || near(to, a) || near(to, a + 1), count = (fits) => walls.filter(fits).length;
+  return count(([a, b, c, d]) => near(a, c) && (near(a, x) || near(a, x + 1)) && ends(y, b, d)) > count(([a, b, c, d]) => near(b, d) && (near(b, y) || near(b, y + 1)) && ends(x, a, c));
+}
 /** Whether the line from a to b touches a wall between two squares. Points are in squares, with parts of a square. */
 const hits = (ax, ay, bx, by, [x1, y1, x2, y2]) => {
   const d = (bx - ax) * (y2 - y1) - (by - ay) * (x2 - x1);

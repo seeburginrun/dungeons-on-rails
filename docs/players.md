@@ -41,9 +41,11 @@ With a keyboard, move to a piece and press `P`.
 
 - **Hero:** your numbers, your badges, and **How to play** your class. Press **?**, then press anything to learn what it means.
 - **Magic:** your spells.
-- **Bag:** your things, your letters and the journal. Press an item to read what it does.
+- **Bag:** your things, your letters and the journal. Press an item to read what it does. When the Game Master opens a shop, a gold bar at the top of your screen takes you there.
 - **Map:** on a phone, it follows you. **See it all** shows everything you have found.
 - **Dice:** any die, any time.
+
+To play on paper, go to the bottom of your **Hero** page. **Print this hero** gives you one page with every number. **Print my cards** gives you a card for each spell and magic item.
 
 The small picture on the map is what your hero sees. **Hide** tucks it away.
 

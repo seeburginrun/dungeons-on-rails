@@ -21,6 +21,10 @@ export function count(tokens) {
   return list([...new Set(tokens.map(name))].map((n) => { const same = tokens.filter((t) => name(t) === n); return same.length > 1 ? `${same.length} ${many(n)}` : plain(same[0]) ? `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}` : n; }));
 }
 
+/** What somebody typed about an evening, cut into lines the journal can hold: 200 letters at most, and never in the middle of a word. */
+export const linesOf = (text) => text.split('\n').flatMap((l) => l.trim().match(/\S(?:.{0,198}\S)?(?=\s|$)|\S{1,200}/g) ?? []);
+/** "Silver key, 2 torches" as things for a bag. */
+export const thingsOf = (text) => text.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => { const [, n, what] = /^(\d{1,3})\s*(?:x\s+|\s)(.+)$/.exec(x) ?? [null, 1, x]; return { name: what.slice(0, 60).trim(), qty: Number(n) }; });
 /** The journal cut into evenings at the table, oldest first. */
 export function sittings(journal = []) {
   const out = [];

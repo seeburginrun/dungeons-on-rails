@@ -102,6 +102,10 @@ Press **I am stuck** on the **Table** tab. Roll a die for yes or no, for what go
 
 **Music.** Press **Music** and choose **Follow the story**. DoR makes it up as it plays. To hear it from the table's tablet, press **Turn sound on** there, then clear **Play on this screen** in the **Music** box.
 
+**A shop.** Open the **Things** tab and press **Set up a shop**. Fill the shelf yourself, or press **Fill it with everyday things** for the prices in the 5E rules. Then press **Open the shop**. The players buy things on their own screens, and DoR takes the gold and fills the bag. DoR does not buy things back: agree on a price, then change the gold in the hero's bag.
+
+**After an evening on paper.** On the **Party** tab, press **We played on paper**. Type in each hero's HP and gold, what they found and what happened. The heroes and the journal are then up to date. The same box prints an empty page to fill in while you play.
+
 **More monsters, items and spells.** On the **Monsters** tab, press **More from Open5e**. Each book downloads when you add it. DoR changes older books to fit the 2024 rules, and the list says how. A book has to stay while a hero comes from it.
 
 **Several campaigns.** Open **Settings** > **Other campaigns**. Each has its own heroes, maps and notes.

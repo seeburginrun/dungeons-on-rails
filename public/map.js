@@ -3,7 +3,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor/pre
 import { art, Piece, PropFace, toast } from './ui.js';
 import { Cloth, HEM, Wear } from './cloth.js';
 import { propNames } from './worlds.js';
-import { doorUpright, feet, PROPS, SLOW, slowOn, walk, wayTo } from './rules.js';
+import { doorBeside, doorUpright, feet, PROPS, SLOW, slowOn, walk, wayTo } from './rules.js';
 import { Fog } from './fog.js';
 import { fill, GRAIN, painted, partOf, sheet, sprite, usePainted } from './ground.js';
 import { drawClutter, Life } from './life.js';
@@ -150,7 +150,7 @@ export function draw(canvas, map, wet, layer) {
     if ('#W'.includes(c)) { low.fillStyle = paints('wall') ?? colour('--map-wall-top'); low.fillRect(x, y, CELL, i + cols >= cols * rows || '#W'.includes(at('terrain', i + cols)) ? CELL : CELL * 0.62); }
     marks(low, c, i, x, y, colour, paints);
     if (c === 'W') glass(low, x, y, doorUpright((n) => at('terrain', n), cols, rows, i), colour);
-    if ('DO'.includes(c)) door(low, x, y, c === 'O', doorUpright((n) => at('terrain', n), cols, rows, i), colour);
+    if ('DO'.includes(c)) door(low, x, y, c === 'O', map.walls ? doorBeside(map.walls, i % cols, Math.floor(i / cols)) : doorUpright((n) => at('terrain', n), cols, rows, i), colour);
   }
   shores(low, map, at, colour);
   if (small) { g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, cols * CELL, rows * CELL); }

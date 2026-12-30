@@ -20,6 +20,7 @@ import { JournalBlock, Recap } from './story.js';
 import { Shelf } from './tale.js';
 import { Trek } from './trek.js';
 import { HouseRules } from './house.js';
+import { ShopFront } from './shop.js';
 import { Aloud, showAloud } from './aloud.js';
 import { Waiting } from './wait.js';
 import { HowToPlay } from './primer.js';
@@ -38,7 +39,7 @@ function App({ srd: plain }) {
   // The level they said Later to. The bar at the top brings it back.
   const [laterLevel, setLaterLevel] = useState(null), [, look] = useState(0);
   // aim: the monster they pressed. whole: they want their full page, even on their turn.
-  const [aim, setAim] = useState(null), [whole, setWhole] = useState(false), [trying, setTrying] = useState(false);
+  const [aim, setAim] = useState(null), [whole, setWhole] = useState(false), [trying, setTrying] = useState(false), [shopping, setShopping] = useState(false);
   const [touring, startTour, endTour] = useTour('dor.tour.player');
   useEffect(() => { const fn = () => setWide(wideQuery.matches); wideQuery.addEventListener('change', fn); return () => wideQuery.removeEventListener('change', fn); }, []);
   const [sound, setSound] = useState(() => localStorage.getItem('dor.effects') !== 'off');
@@ -162,6 +163,8 @@ function App({ srd: plain }) {
     ${waiting.length > 0 && !flow && html`<button type="button" class="ask-bar" onClick=${() => setFlow({ request: waiting[0], hero: h })}>The Game Master wants a roll: ${waiting[0].label}</button>`}
     ${canRise && !rising && !flow && html`<button type="button" class="ask-bar" onClick=${() => setLaterLevel(null)}>You can go up to level ${h.level + 1}! Choose what you get</button>`}
     ${myTurn && !tips && !wide && at !== 'map' && html`<button type="button" class="ask-bar" onClick=${() => setTab('map')}>It is your turn! Go to the map</button>`}
+    ${game.shop && !e && !flow && html`<button type="button" class="ask-bar" onClick=${() => setShopping(true)}>${game.shop.name} is open. Look at the shelves</button>`}
+    ${game.shop && !e && !flow && shopping && html`<${ShopFront} shop=${game.shop} hero=${h} brief=${(R.PLAY[h.play] ?? R.PLAY.adult).brief} onClose=${() => setShopping(false)} />`}
     ${game.resting && h.hp < R.maxHp(h, srd) && !flow && R.heals(h, srd, true)[0].left > 0 && html`<button type="button" class="ask-bar" onClick=${() => startRoll({ heal: R.heals(h, srd, true)[0], hero: h })}>You are resting. Roll to get HP back</button>`}
     <nav class="tabs" aria-label="Your things">${tabs.map(([k, name]) => html`<button type="button" key=${k} aria-current=${k === at ? 'page' : null} onClick=${() => { setTab(k); scrollTo(0, 0); }}>${name}</button>`)}<button type="button" class="tabs-help" aria-label="Pause the game" data-tip="Stops the game for everybody. It does not say who pressed it, and you do not have to say why." onClick=${() => act('pause')}><span class="pause-bars" aria-hidden="true"></span></button><${HelpButton} class="tabs-help">?</${HelpButton}></nav>
     ${at !== 'map' && html`<main class="pane" key=${at}><${Plate} name="Player" />${!wide && coach}

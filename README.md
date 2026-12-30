@@ -1,5 +1,7 @@
 # DoR: Dungeons on Rails
 
+> **Built with help from AI.** Claude helped write the code, stories and guides. ChatGPT painted the pictures.
+
 **Play your first fantasy roleplaying game tonight, with nobody at the table who has played before.** One person runs the story on a computer. Everybody else plays a hero on a tablet or phone, Android or Apple. DoR tells each of you what to do next.
 
 <img src="docs/pictures/dm.webp" alt="The Game Master screen in a fight. The map shows two heroes and four giant rats, the turn order runs along the top, and a panel says it is Fern’s turn.">

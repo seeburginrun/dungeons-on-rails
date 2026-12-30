@@ -16,7 +16,7 @@ import { look, monsters as bookMonsters } from './monsters.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props', 'decor', 'pieces'];
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const core = readJson(join(PUBLIC, 'srd.json')), bookMagic = readJson(join(HERE, 'magic.json'));
@@ -371,6 +371,7 @@ export function createApp(dataDir, pin = '') {
     if (req.method === 'GET' && path === '/srd.json' && srd !== core) return send(res, 200, srd);
     // Everyone can read what a magic item does, because the players carry them.
     if (req.method === 'GET' && path === '/api/magic') return send(res, 200, magic);
+    if (req.method === 'GET' && /^\/licences\/(OGL-1\.0a|CC-BY-4\.0)\.txt$/.test(path)) return await file(req, res, join(HERE, 'licences'), path.slice(10), 'no-cache');
     if (path.startsWith('/api/books')) {
       if (!dm) throw httpError(403, 'Only the Game Master can change the books.');
       const key = path.slice(11), at = join(library, `${key}.json`);
@@ -386,6 +387,9 @@ export function createApp(dataDir, pin = '') {
           await json(req);
           const book = await fetchBook(key).catch((e) => { console.error(e.message); throw httpError(502, 'Open5e did not answer. Check the internet and try again.'); });
           writeSafe(at, JSON.stringify(book));
+          // These licences have to travel with every copy of the words.
+          for (const f of ['OGL-1.0a.txt', 'CC-BY-4.0.txt']) copyFileSync(join(HERE, 'licences', f), join(library, f));
+          writeSafe(join(library, 'NOTICES.txt'), `Books from https://open5e.com. OGL books are Open Game Content under OGL-1.0a.txt, whose section 15 also includes these notices.\n\n${Object.values(BOOKS).map((b) => `${b.notice}\n${b.licence}`).join('\n\n')}\n`);
         } else throw httpError(405, 'Not allowed.');
         loadPictures();
         broadcast();

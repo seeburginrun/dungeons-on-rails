@@ -1,16 +1,17 @@
 // Extra books from Open5e, a free library of open-licence 5E rules. A book is fetched when the Game Master asks for it, and stays in the data folder.
 const API = 'https://api.open5e.com/v2';
 const OGL = 'Open Game License 1.0a';
+// Each notice is the book's own, as Open5e gives it. The licence asks for it with every copy.
 // Left out: Tome of Beasts 3 has no attacks on Open5e, and Black Flag's ability scores are wrong there.
 export const BOOKS = {
-  'a5e-mm': { name: 'Monstrous Menagerie', by: 'EN Publishing', licence: OGL, monsters: 586, items: 0 },
-  'tob-2023': { name: 'Tome of Beasts 1', by: 'Kobold Press', licence: OGL, monsters: 408, items: 0 },
-  tob2: { name: 'Tome of Beasts 2', by: 'Kobold Press', licence: OGL, monsters: 383, items: 0 },
-  ccdx: { name: 'Creature Codex', by: 'Kobold Press', licence: OGL, monsters: 356, items: 0 },
-  vom: { name: 'Vault of Magic', by: 'Kobold Press', licence: OGL, monsters: 0, items: 1063 },
-  'spells-that-dont-suck': { name: 'Spells That Don’t Suck', by: 'Somanyrobots', licence: 'Creative Commons Attribution 4.0 (CC BY)', monsters: 0, items: 0, spells: 180 },
-  deepmx: { name: 'Deep Magic Extended', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, spells: 61 },
-  toh: { name: 'Tome of Heroes', by: 'Kobold Press', licence: OGL, monsters: 0, items: 0, species: 9, backgrounds: 19 },
+  'a5e-mm': { name: 'Monstrous Menagerie', by: 'EN Publishing', licence: OGL, notice: 'Level Up: Advanced 5th Edition Monstrous Menagerie. Copyright 2021, EN Publishing.', monsters: 586, items: 0 },
+  'tob-2023': { name: 'Tome of Beasts 1', by: 'Kobold Press', licence: OGL, notice: 'Tome of Beasts. 2023 Open Design LLC. All rights reserved.', monsters: 408, items: 0 },
+  tob2: { name: 'Tome of Beasts 2', by: 'Kobold Press', licence: OGL, notice: 'Tome of Beasts 2. Copyright 2020 Open Design LLC; Authors Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham.', monsters: 383, items: 0 },
+  ccdx: { name: 'Creature Codex', by: 'Kobold Press', licence: OGL, notice: 'Creature Codex. © 2018 Open Design LLC; Authors Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky.', monsters: 356, items: 0 },
+  vom: { name: 'Vault of Magic', by: 'Kobold Press', licence: OGL, notice: 'Vault of Magic. Copyright 2021 Open Design LLC; Authors Phillip Larwood, Jeff Lee, and Christopher Lockey.', monsters: 0, items: 1063 },
+  'spells-that-dont-suck': { name: 'Spells That Don’t Suck', by: 'Somanyrobots', licence: 'Creative Commons Attribution 4.0 (CC BY)', link: 'https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf', notice: 'Spells That Don’t Suck by Omega Ankh and somanyrobots, with spells from Kibbles’ Casting Compendium 2.0 by KibblesTasty Homebrew LLC (https://www.kthomebrew.com/krd). DoR shortened the entries.', monsters: 0, items: 0, spells: 180 },
+  deepmx: { name: 'Deep Magic Extended', by: 'Kobold Press', licence: OGL, notice: 'Deep Magic Extended. © Open Design LLC.', monsters: 0, items: 0, spells: 61 },
+  toh: { name: 'Tome of Heroes', by: 'Kobold Press', licence: OGL, notice: 'Tome of Heroes. Copyright 2022, Open Design; Authors Kelly Pawlik, Ben Mcfarland, and Briand Suskind.', monsters: 0, items: 0, species: 9, backgrounds: 19 },
 };
 /** What a book holds that heroes are made of. */
 export const heroParts = (b) => ({ spells: b.spells ?? {}, species: b.species ?? {}, backgrounds: b.backgrounds ?? {}, traits: b.traits ?? {} });

@@ -1,52 +1,41 @@
 # Start DoR for the first time
 
-Allow about 20 minutes before your first game. You need one computer or tablet for the Game Master (GM), and one phone or tablet for each player, all on the same Wi-Fi.
+**Do this now: run `npm start`, then open <http://localhost:8770/gm>.** Allow about 20 minutes for the whole page.
 
-The GM is the person who tells the story and plays the monsters. Everybody else plays one hero.
+You need one computer for the Game Master (GM), and a phone or tablet for each player, all on the same Wi-Fi. The GM tells the story and plays the monsters. Everybody else plays one hero.
 
 ## 1. Run the server
 
-Pick one way.
-
-**On a Windows, Mac or Linux computer:**
-
 1. Install [Node.js](https://nodejs.org) 24.2 or later.
 2. Download this repository and open a terminal in its folder.
-3. Run `npm start`.
+3. Run `npm start`. If Windows asks, allow Node.js on private networks.
 4. Open <http://localhost:8770/gm>.
 
-Leave the terminal open while you play. If Windows asks, allow Node.js on private networks.
+Leave the terminal open while you play.
 
-**On an Unraid server:** follow [Put it on Unraid](../README.md#put-it-on-unraid), then open `http://SERVER_IP:8770/gm` with your server's address.
+On Docker or Unraid, [install it there](server.md) and open `http://SERVER_IP:8770/gm`.
 
-## 2. Set up the GM screen
+## 2. Set up your screen
 
-1. Choose a PIN. Players cannot open your screen without it, so do this before you share the address.
-2. DoR asks if you have run a game before. If you pick **No, teach me as I go**, each step comes with a short lesson.
-3. Look for the **What next?** box at the top of the **Table** tab. It tells you what to do now, and has a button that does it.
+1. Choose a PIN. Players cannot open your screen without it.
+2. DoR asks if you have run a game before. Pick **No, teach me as I go**.
+3. Find the **What next?** box on the **Table** tab. It says what to do now, and its gold button does it.
+
+**Done so far:** your screen works. Next, the players.
 
 ## 3. Get the players in
 
-1. Open the **Party** tab. It shows a QR code.
-2. Point each phone or tablet's camera at the code, and press the link. If the page does not load, press **Try another** under the code.
-3. Each player presses **Make a new hero**, picks a picture, types a name and picks their age: 8+, 11+, 14+ or Adult. The age sets how much help they get.
-
-To put DoR on the home screen:
-
-- **Android:** in Chrome, open the menu (three dots) and press **Add to Home screen**. DoR opens in the browser, with its bars.
-- **iPhone or iPad:** in Safari, press **Share** > **Add to Home Screen**. DoR opens full screen.
+1. Open the **Party** tab.
+2. Point each phone or tablet's camera at the QR code, and press the link. If the page does not load, press **Try another**.
+3. Each player presses **Make a new hero**, picks a picture, types a name and picks their age. The age sets how much help they get.
 
 ## 4. Pick a story
 
-1. On the GM screen, press **Pick an adventure** in the **What next?** box.
+1. Press **Pick an adventure** in the **What next?** box.
 2. Under **How many players?**, press your number. DoR changes the fights to fit.
 3. Add **The Rats of Barrel Inn**. It has one map and one short fight, and takes about an hour.
 
-## Optional extras
-
-- Put a spare tablet flat on the table and open `/table` on it. It shows the map to everybody.
-- To try the GM screen alone first, open **Settings** and press **Practise on your own**. The app plays four heroes, and you run the story.
-- Real dice work from the first roll. A player presses **I have real dice**, rolls on the table and types in the number.
+**You are ready.** Next: [play your first game](play.md).
 
 ## If something does not work
 
@@ -54,6 +43,10 @@ To put DoR on the home screen:
 | --- | --- |
 | A tablet or phone cannot open the page | Check it is on the same Wi-Fi, not a guest network. On Windows, allow Node.js through the firewall on private networks |
 | The page says it cannot reach the game | Check the server is still running |
-| You forgot the PIN | Stop the server, run `node server.js --reset-pin`, and start it again. On Unraid, edit the container and type a new one in **Game Master PIN** |
+| You forgot the PIN | [Set a new one](server.md#a-forgotten-pin) |
 
-Next: [play your first game](play.md).
+## Extras for later
+
+- **An icon on the home screen.** On Android, open Chrome's menu and press **Add to Home screen**. On an iPhone or iPad, press **Share** > **Add to Home Screen** in Safari.
+- **A map for the middle of the table.** Open `/table` on a spare tablet. [How it works](players.md#the-map-on-the-table).
+- **A rehearsal.** Open **Settings** and press **Practise on your own**. The app plays four heroes, and you run the story.

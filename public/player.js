@@ -121,7 +121,8 @@ function App({ srd: plain }) {
   const letters = forHero(game.letters, h.id), seen = map?.props?.[thing];
   const allowed = R.tipsFor(game.tips, h.play), walking = !!game.road && !game.encounter, tips = ownTips && allowed && !walking;
   const switchTips = (on) => { localStorage.setItem('dor.tips', on ? 'on' : 'off'); setTips(on); }, go = (k) => { setTab(k); scrollTo(0, 0); };
-  const coach = tips && myTurn && html`<${TurnCoach} onTry=${() => setTrying(true)} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} plan=${plan} />`;
+  // The choices leave the map while a player aims at it, because they would squeeze it to a strip.
+  const coach = tips && myTurn && !(aiming.bar && !(wide && at === 'hero' && !whole)) && html`<${TurnCoach} onTry=${() => setTrying(true)} h=${h} srd=${srd} game=${game} piece=${mine} magic=${tabs.some(([k]) => k === 'magic')} at=${at} wide=${wide} step=${step} setStep=${setStep} go=${go} startRoll=${startRoll} tipsOff=${() => switchTips(false)} plan=${plan} />`;
   // On a wide screen their turn fills the page: who they are, how they are, and what they can do.
   const calm = wide && at === 'hero' && !!coach && !whole, foe = map?.tokens[aim];
   const stranger = mine && targets.filter((t) => !t.friend).sort((a, b) => R.feet(mine, a) - R.feet(mine, b))[0], asked = (game.tries ?? []).some((t) => t.hero === h.id), fresh_ = allowed && !flow && !myTurn && newIdea(game, h, waiting, known);

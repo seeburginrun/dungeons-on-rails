@@ -265,7 +265,7 @@ function RollSteps({ flow, onClose }) {
   };
   // Heroic Inspiration: one more go at a d20 that went badly.
   const [real, setReal] = useState(''), again = async (die) => { setBusy(true); const out = await act('useStar', { hero: hero.id, roll: roll.id, die }); setBusy(false); if (out) setRoll(out.roll); };
-  const attack = (dice) => run('attack', { token: flow.token?.id, attack: flow.token ? flow.index : atk.id, target: flow.at ? null : target || null, at: flow.at, adv, dice });
+  const attack = (dice) => run('attack', { token: flow.token?.id, attack: flow.token ? flow.index : atk.id, breath: flow.breath, target: flow.at ? null : target || null, at: flow.at, adv, dice });
   const title = roll ? (roll.kind === 'damage' ? `${roll.label} damage` : roll.label) : damageFor ? `${damageFor.label} damage` : flow.request?.label ?? flow.label ?? atk.name;
 
   const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
@@ -294,7 +294,7 @@ function RollSteps({ flow, onClose }) {
       ${atk && !flow.at && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}
       ${atk && !flow.at && flow.targets.length > 0 && (choosing || !target) && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}${t.friend ? ' (a friend)' : ''}</option>`)}</select></label>`}
-      ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
+      ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>${flow.breath ? 'Do it' : 'Cast it'}</button></div>`
         : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Game Master says you get two dice.'}</p>`}`}
           ${flow.request && adv !== 'normal' && html`<p class="ask">${explain ? `${why} This is called ${adv}.` : `You have ${adv}.`}</p>`}
           <${D20Board} adv=${adv} busy=${busy} onRoll=${(dice) => (atk ? attack(dice) : flow.request ? run('answer', { request: flow.request.id, dice }) : run('check', { key: flow.check, adv, dice }))} />`}`;

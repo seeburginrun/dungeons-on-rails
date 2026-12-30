@@ -53,6 +53,7 @@ Everything here is at the bottom of your **Hero** page:
 
 - **Change how this screen looks and sounds:** dark or light, sounds, and buttons that read the words out loud. At 8+, those buttons start on. They use a voice already on your device, so the words go nowhere.
 - **Turn tips off**, or on.
+- **Pause** stops the game on every screen. You can also press the two bars next to the tabs. Nobody sees who pressed it, and you do not have to say why. The GM starts it again.
 - **Leave something out** tells the GM what you do not want in the story. It does not say who asked.
 - **Show me around** plays the tour again.
 

@@ -2,7 +2,7 @@
 import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { act, toast } from './ui.js';
 import * as R from './rules.js';
-import { areaOf, caughtIn, covers, leftWords } from './spells.js';
+import { areaOf, breathsOf, caughtIn, covers, coversFrom, leftWords } from './spells.js';
 
 const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const nameIn = (game) => (t) => game.heroes[t.heroId]?.name ?? t.name;
@@ -10,10 +10,11 @@ const isDown = (game) => (t) => (t.heroId ? game.heroes[t.heroId].hp <= 0 : R.ou
 
 /**
  * Shows which squares a spell covers before anybody casts it.
+ * For the Game Master, breathe(token, breath) does the same for a monster.
  * begin({ hero, attack | spell, aim }) is false when the spell has no shape, and then it goes the usual way. roll starts the damage. aim: a piece to start on.
  */
 export function useAim({ game, map, srd, roll }) {
-  const [now, setNow] = useState(null), box = useRef(null), hero = now && game?.heroes[now.hero], me = hero && Object.values(map?.tokens ?? {}).find((t) => t.heroId === hero.id), key = now?.key, spell = srd.spells[key], area = now && areaOf(key, spell), on = !!(me && area && hero.hp > 0);
+  const [now, setNow] = useState(null), box = useRef(null), hero = now && game?.heroes[now.hero], me = hero && Object.values(map?.tokens ?? {}).find((t) => t.heroId === hero.id), beast = now && map?.tokens[now.token], key = now?.key, spell = srd.spells[key], area = now && (now.breath ?? areaOf(key, spell)), on = !!(now?.breath ? beast && (beast.hp <= 0) === !!now.breath.dying : me && area && hero.hp > 0);
   useEffect(() => { if (now && !on) setNow(null); }, [!!now, on]);
   useEffect(() => { if (on) box.current?.scrollIntoView({ block: 'nearest' }); }, [on]);
   const begin = (f) => {
@@ -23,7 +24,17 @@ export function useAim({ game, map, srd, roll }) {
     setNow({ key: k, hero: f.hero.id, attack: f.attack, at: to ? { x: to.x + to.size / 2, y: to.y + to.size / 2 } : { x: Math.min(map.cols - 0.5, from.x + 3.5), y: from.y + 0.5 } });
     return true;
   };
-  if (!on) return { begin, shades: [], bar: null };
+  const breathe = (token, b) => { const foe = Object.values(map.tokens).filter((t) => t.heroId && !isDown(game)(t)).sort((x, y) => R.feet(token, x) - R.feet(token, y))[0]; setNow({ breath: b, token: token.id, at: foe ? { x: foe.x + 0.5, y: foe.y + 0.5 } : { x: Math.min(map.cols - 0.5, token.x + token.size + 2.5), y: token.y + 0.5 } }); };
+  if (!on) return { begin, breathe, shades: [], bar: null };
+  if (now.breath) {
+    const b = now.breath, cells = coversFrom(map, b, beast, now.at), hit = caughtIn(map, cells, isDown(game)).filter((t) => t.id !== beast.id && (!b.enemies || t.heroId || t.friend)), name = nameIn(game), mates = hit.filter((t) => !t.heroId && !t.friend), far = b.reach && R.feet(beast, { x: Math.floor(now.at.x), y: Math.floor(now.at.y) }) > b.reach, stop = () => setNow(null);
+    return {
+      begin, breathe, shades: [{ id: 'aim', cells, tone: far ? 'far' : 'aim' }], onAim: b.shape === 'Emanation' ? null : (at) => setNow({ ...now, at }),
+      bar: html`<section class="aim-bar" ref=${box} aria-label=${`Aim ${b.name}`}><div role="status"><p><strong>${beast.name}: ${b.name}.</strong> ${b.shape === 'Emanation' ? 'It fills the squares all round.' : 'Press or drag on the map to aim it.'} ${b.dice} ${b.type.toLowerCase()} damage, and ${b.dc} or more on a ${R.ABILITIES[b.save]} save to ${b.half ? 'take half' : 'take none'}.</p>
+        <p>${hit.length ? `In it: ${list(hit.map(name))}.` : 'Nobody is in it.'}${mates.length ? ` ${list(mates.map(name))} ${mates.length > 1 ? 'are' : 'is'} on its own side.` : ''}${far ? ' That is too far away.' : ''}</p></div>
+        <div class="row"><button type="button" class="btn btn--primary" disabled=${far} onClick=${async () => { if (await act('breathe', { token: beast.id, breath: b.name, at: now.at })) stop(); }}>Do it here</button><button type="button" class="btn" disabled=${far} data-tip="You roll real dice for the damage." onClick=${() => { roll({ attack: b, token: beast, breath: b.name, at: now.at, caught: hit.map(name) }); stop(); }}>Use my own dice</button><button type="button" class="btn" onClick=${stop}>Not now</button></div></section>`,
+    };
+  }
   const cells = covers(map, area, me, now.at), hit = caughtIn(map, cells, isDown(game)), name = nameIn(game), foes = hit.filter((t) => !t.heroId && !t.friend), pals = hit.filter((t) => t.heroId || t.friend);
   const reach = R.spellReach(spell), far = !area.own && R.feet(me, { x: Math.floor(now.at.x), y: Math.floor(now.at.y) }) > reach, blind = !area.own && !R.sees(map, me, { x: Math.floor(now.at.x), y: Math.floor(now.at.y) }), no = far || blind, stop = () => setNow(null);
   const go = async () => {
@@ -32,7 +43,7 @@ export function useAim({ game, map, srd, roll }) {
     stop();
   };
   return {
-    begin, shades: [{ id: 'aim', cells, tone: no ? 'far' : 'aim' }], onAim: area.shape === 'Emanation' ? null : (at) => setNow({ ...now, at }),
+    begin, breathe, shades: [{ id: 'aim', cells, tone: no ? 'far' : 'aim' }], onAim: area.shape === 'Emanation' ? null : (at) => setNow({ ...now, at }),
     bar: html`<section class="aim-bar" ref=${box} aria-label=${`Aim ${spell.name}`}><div role="status"><p><strong>${spell.name}.</strong> ${area.shape === 'Emanation' ? 'It fills the squares around you.' : 'Press or drag on the map to aim it.'}</p>
       <p>${hit.length ? `In it: ${list(hit.map(name))}.` : 'Nobody is in it.'}${foes.length && pals.length ? ` Careful: ${list(pals.map(name))} ${pals.length > 1 ? 'are' : 'is'} on your side.` : ''}${far ? ` That is too far: this spell reaches ${reach / 5} squares.` : blind ? ' You cannot see that spot from here. Something is in the way.' : ''}</p></div>
       <div class="row"><button type="button" class="btn btn--primary" disabled=${no} onClick=${go}>Cast it here</button><button type="button" class="btn" onClick=${stop}>Not now</button></div></section>`,

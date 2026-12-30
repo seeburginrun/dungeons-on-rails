@@ -33,7 +33,7 @@ DoR asks for the roll by itself. To add slow ground, open **Map tools** and pres
 
 ### Picture maps
 
-If you upload a picture, DoR cannot see its walls. Nothing stops the players, and heroes clear only 10 feet of fog, so rub away the rest yourself. The players see fog, but their device downloads the whole picture. A drawn map has none of these gaps.
+A Universal VTT file from Dungeondraft and other map makers brings its walls and doors with it. DoR cannot see the walls in an ordinary picture. Nothing stops the players, and heroes clear only 10 feet of fog, so rub away the rest yourself. The players see fog, but their device downloads the whole picture. A drawn map has none of these gaps.
 
 ## Fights
 
@@ -42,6 +42,8 @@ If you upload a picture, DoR cannot see its walls. Nothing stops the players, an
 3. On a player's turn, wait. **Ask if they are finished** nudges a slow player.
 4. On a monster's turn, the gold button moves it or attacks. One press rolls the attack, the damage and any dodge. For real dice, press **Roll it with my own dice**.
 5. Press **Next turn**.
+
+**Breath and blasts.** Press the monster, then its **Fire Breath** or whatever it has. The map shows who is in it. Drag to aim, then press **Do it here**, or **Use my own dice**. What next? suggests it when it can catch somebody. After that DoR rolls a d6 at the start of each of the monster's turns, and a 5 or 6 brings the breath back.
 
 **Is it too hard?** The **Table** tab says before you start. **Make it fit** sets the weakest monsters aside or weakens a strong one, and **Bring back** undoes it. The players never know.
 

@@ -27,9 +27,9 @@ Your adventures are plain files in `data/adventures`. A map made from a picture 
 
 | From | What to choose | Good to know |
 | --- | --- | --- |
-| [donjon](https://donjon.bin.sh/5e/dungeon/) | Its JSON download | Up to 120 by 120 squares. Its traps arrive as notes, so put your own trap squares down |
+| [donjon](https://donjon.bin.sh/5e/dungeon/) | Its JSON download | Up to 120 by 120 squares. Its traps go off when a hero steps on them. The notes say what else each one does |
 | [One Page Dungeon](https://watabou.github.io/dungeon.html) | Export as JSON | A small dungeon with a story |
-| Dungeondraft and others | Universal VTT (`.dd2vtt`, `.uvtt`) | DoR uses the picture and grid. The walls stop nobody yet |
+| Dungeondraft and others | Universal VTT (`.dd2vtt`, `.uvtt`) | The picture, the walls and the doors. A window becomes a door. If the walls are wrong, clear **Walls** in **Map tools** |
 | Words | Paste them, or a `.md` or `.txt` file | Each chapter becomes a plain room. DoR finds the monsters, rolls and gold, and hides them |
 | DoR | A file somebody saved | |
 

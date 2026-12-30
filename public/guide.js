@@ -3,6 +3,7 @@ import { ABILITIES, ACTIONS, deathDone, dodged, doorsBetween, easyFor, feet, gue
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
 import { gap, standing } from './practice.js';
+import { breathsOf, caughtIn, coversFrom } from './spells.js';
 import { recapDue } from './journal.js';
 
 const IDEAS = {
@@ -30,10 +31,16 @@ function monsterTurn(game, map, me, facts) {
   const can = (b, c, t) => gap(c, t, me.size) <= b.range && (b.range <= 5 || sees(map, c, t));
   const find = (c) => { for (const t of heroes) for (const b of blows) if (can(b, c, t)) return { b, t }; }, now = find(me), hit = now && { learn: 'attack', title: `${me.name} can attack ${name(now.t)}`, button: `${now.b.a.name}: attack ${name(now.t)}`, do: ['strike', { token: me.id, attack: now.b.index, target: now.t.id }] }, own = hit && { title: 'Roll it yourself', button: 'Roll it with my own dice', go: { attack: { token: me, index: now.b.index, aim: now.t.id } } };
   // What the attack they just pressed did.
-  const did = last?.who.tokenId === me.id && (last.kind === 'damage' && last.applied.length ? `${me.name} hit ${last.target?.name ?? 'somebody'} for ${last.took ?? last.total}` : last.kind === 'attack' && last.outcome === 'miss' ? `${me.name} missed ${last.target?.name ?? ''}`.trim() : null), after = (words) => (did ? `${did}. ${words}` : words);
+  const did = last?.who.tokenId === me.id && (last.kind === 'damage' && last.applied.length ? last.caught ? `${me.name} used ${last.label}` : `${me.name} hit ${last.target?.name ?? 'somebody'} for ${last.took ?? last.total}` : last.kind === 'attack' && last.outcome === 'miss' ? `${me.name} missed ${last.target?.name ?? ''}`.trim() : null), after = (words) => (did ? `${did}. ${words}` : words);
   const left = monsterHits(facts) - (e.hits ?? 1);
   if (e.did === 'attack' && left > 0 && hit && !last?.spared) return [{ ...hit, title: after(`${did ? 'It' : me.name} has ${left} more ${left === 1 ? 'attack' : 'attacks'}`), text: note('Multiattack') }, own, { title: 'Leave it', ...next }];
   if (e.did === 'attack') { const more = left > 0 && note('Multiattack'); return [{ learn: last?.spared ? 'gentle' : 'end_monster', title: last?.spared ? `${last.spared} is on their last 1 HP` : did || `${me.name} has attacked`, ...(last?.spared ? { text: 'The gentle start stopped them falling in round one.' } : more && { text: more }), ...next }, ...(more && hit ? [{ ...hit, button: `Attack again: ${now.b.a.name}` }] : [])]; }
+  // Its breath, when that can catch somebody from here. Two or more is worth it.
+  const breath = breathsOf(facts).filter((b) => b.shape !== 'Sphere' && !b.dying && !me.spent?.includes(b.name)).flatMap((b) => heroes.map((t) => { const at = { x: t.x + 0.5, y: t.y + 0.5 }, inIt = caughtIn(map, coversFrom(map, b, me, at), (x) => (x.heroId ? game.heroes[x.heroId].hp <= 0 : out(x))), good = inIt.filter((x) => x.heroId); return { b, at, good, worth: good.length - inIt.filter((x) => !x.heroId && !x.friend).length }; })).filter((x) => x.good.length && x.worth > 0).sort((x, y) => y.worth - x.worth)[0];
+  if (breath) {
+    const it = { learn: 'breath', title: `${me.name} can use ${breath.b.name} on ${list(breath.good.map(name))}`, text: `${breath.b.dice} damage to each${breath.b.half ? ', or half if they get out of the way' : ''}. Tell them what they see first: smoke, a glow, a deep breath.`, button: `${breath.b.name}: catch ${list(breath.good.map(name))}`, do: ['breathe', { token: me.id, breath: breath.b.name, at: breath.at }] }, leave = { title: 'Leave it', ...next };
+    return breath.good.length > 1 || !hit ? [it, ...(hit ? [hit] : []), leave] : [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, it, own, leave];
+  }
   if (hit) return [{ ...hit, say: `${me.name} goes for ${name(now.t)}!` }, own, { title: 'Leave it', ...next }];
   if (!blows.length) return [{ learn: 'cannot', title: `${me.name} is up`, text: 'It has no plain attack. Select it to read what it can do, then press Next turn.', button: `Select ${me.name}`, go: { pick: me.id } }, { title: 'Finished', ...next }];
   const speed = monsterSpeed(me, facts), spots = standing(map, me, speed, e.from, easyFor(facts)), go = (c) => ({ do: ['moveToken', { token: me.id, x: c.x, y: c.y }] });

@@ -2,7 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { look } from './monsters.js';
 import * as R from './public/rules.js';
-import { areaOf, caughtIn, covers, lasts } from './public/spells.js';
+import { areaOf, breathsOf, caughtIn, covers, coversFrom, lasts } from './public/spells.js';
 import * as G from './public/grow.js';
 import { STYLES } from './public/practice.js';
 import { DM_BADGES, HERO_BADGES } from './public/badges.js';
@@ -11,6 +11,7 @@ import { LESSONS } from './public/lessons.js';
 import { dress, dressMonsters, propNames, WORLDS, worldOf } from './public/worlds.js';
 import { FACES, seenAs, TONES } from './public/people.js';
 import { dayLine, JOBS, PACES } from './public/road.js';
+import { standing } from './public/convert.js';
 import { count, lastTime, list, sentence, sittings, WRITTEN } from './public/journal.js';
 
 export class Refused extends Error {}
@@ -56,6 +57,29 @@ const propFor = (s, a, dm) => {
 };
 const lootOf = (a) => ({ gold: int(a.gold ?? 0, 0, 99999, 'gold'), items: gearList(Array.isArray(a.items) && a.items.length > 20 ? refuse('That is too much for one place.') : a.items ?? []).filter((g) => g.qty > 0) });
 const tokenName = (s, t) => (t.heroId ? s.heroes[t.heroId].name : t.name);
+/** What a piece looks like. A monster that only borrows the numbers of another never borrows its face. */
+export const faceOf = (t, m) => (t.stand ? look(null) : look(m));
+/** Gives the monsters on a map from donjon their right names, faces and numbers, when an older DoR brought it in. find: a finder for names. */
+export function putRight(map, monsters, find) {
+  if (!/donjon\.bin\.sh/.test(map.scene?.notes ?? '')) return;
+  const now = new Map();
+  for (const t of [...Object.values(map.tokens), ...(map.spare ?? [])]) {
+    const was = monsters[t.monster], got = !t.heroId && was && t.stand === undefined && plainName(t.base) !== plainName(was.name) && find(t.base, was.cr);
+    if (got?.stand) now.set(t.base, got.stand);
+    if (!got) continue;
+    t.stand = !!got.stand && !got.alike;
+    const m = monsters[got.id], share = t.was ? t.maxHp / t.was.maxHp : 1, whole = t.hp === t.maxHp;
+    // One that is hurt already keeps its numbers.
+    if (got.id !== t.monster && whole) {
+      delete t.was;
+      Object.assign(t, { ac: m.ac, hp: m.hp, maxHp: m.hp, dex: m.dex, attacks: m.attacks, size: Math.min(t.size, m.size) });
+      if (share < 1) soften(t, share);
+    }
+    Object.assign(t, { monster: got.id, ...faceOf(t, m) });
+  }
+  if (now.size) map.scene.notes = map.scene.notes.replace(/^Standing in, because.*\n/, '').replace(/^/, `${standing(now)}\n`).slice(0, 5000);
+}
+const plainName = (s) => String(s ?? '').toLowerCase();
 const visible = (map, t) => !!t.heroId || (!t.hidden && !R.tooDark(map, t) && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1'));
 
 function d20(adv, dice) {
@@ -163,6 +187,17 @@ function aimed(s, h, key, at, srd) {
   if (![at.x, at.y].every((n) => Number.isFinite(n) && n >= 0) || at.x > map.cols || at.y > map.rows) refuse('Aim at a spot on the map.');
   const cells = covers(map, area, from, at);
   return { map: map.id, cells, caught: caughtIn(map, cells, (t) => (t.heroId ? s.heroes[t.heroId].hp : t.hp) <= 0).map((t) => t.id) };
+}
+/** The same for a monster's breath. It gets the attack, and the squares and pieces in it. */
+function breath(s, map, token, key, at, monsters) {
+  const b = breathsOf(monsters[token.monster]).find((x) => x.name === key) ?? refuse('That monster cannot do that.');
+  if ((token.hp <= 0) !== b.dying) refuse(b.dying ? 'That happens when it goes down.' : `${token.name} is down.`);
+  const to = at ?? { x: token.x, y: token.y };
+  if (![to.x, to.y].every((n) => Number.isFinite(n) && n >= 0) || to.x > map.cols || to.y > map.rows) refuse('Aim at a spot on the map.');
+  if (b.reach && R.feet(token, { x: Math.floor(to.x), y: Math.floor(to.y) }) > b.reach) refuse('That is too far away.');
+  const cells = coversFrom(map, b, token, to);
+  token.spent = [...new Set([...(token.spent ?? []), b.name])];
+  return { atk: { ...b, dice: token.was ? R.softDice(b.dice) : b.dice }, area: { map: map.id, cells, caught: caughtIn(map, cells, (t) => (t.heroId ? s.heroes[t.heroId].hp : t.hp) <= 0).filter((t) => t.id !== token.id && (!b.enemies || t.heroId || t.friend)).map((t) => t.id) } };
 }
 /** A trap goes off on somebody: all of it, or half when they got out of the way. */
 function trapHurts(s, trap, heroId, half, ctx) {
@@ -291,6 +326,8 @@ function nextTurn(s) {
     const here = new Set(e.order.map((o) => findToken(s, o.tokenId).token.heroId));
     if (was || e.round > 1) countDown(s, (x) => !x.token && (x.hero === h?.id || (e.round > round && !here.has(x.hero))));
     if (h?.hp <= 0) askDeath(s, [h.id]);
+    // Breath takes a while to come back: on a 5 or 6, at the start of its turn.
+    if (token.spent && rollDie(6) > 4) delete token.spent;
     return;
   }
 }
@@ -472,7 +509,6 @@ const everyone = {
     if (!dm && (!e.hero || e.hero !== a.hero)) refuse('Only the Game Master can rub that out.');
     s.journal = s.journal.filter((x) => x !== e);
   },
-  /** Something a player does not want in the story. Only the Game Master sees it, and nothing here says who asked. */
   /** A hero's day on the road: the job they do, and what they notice. */
   trek(s, a) {
     const h = actingHero(s, a), r = s.road ?? refuse('You are not on the road any more.');
@@ -485,6 +521,9 @@ const everyone = {
     if (!s.ending?.done || tale?.id !== s.ending.id) refuse('That story is closed already.');
     for (const list of [s.ending.heroes, tale.heroes]) for (const x of list) if (x.id === h.id) x.after = text;
   },
+  /** Anybody can stop the game for a moment. Nothing here says who did, and nobody has to say why. */
+  pause(s) { s.paused ??= id(); },
+  /** Something a player does not want in the story. Only the Game Master sees it, and nothing here says who asked. */
   limit(s, a) {
     const text = str(a.text, 200) || refuse('Write something first.');
     if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Game Master.');
@@ -555,17 +594,17 @@ const everyone = {
   },
   attack(s, a, ctx) {
     const { srd, dm } = ctx, adv = oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll');
-    let who, atk, secret = false;
+    let who, atk, blown = null, secret = false;
     if (s.encounter) s.encounter.blow = s.encounter.round;
     if (a.token) {
       if (!dm) refuse('Only the Game Master can attack with monsters.');
       const { map, token } = findToken(s, a.token);
       who = { name: token.name, tokenId: token.id, ...look(token) };
-      atk = token.attacks?.[a.attack];
+      if (a.breath) ({ atk, area: blown } = breath(s, map, token, a.breath, a.at, ctx.monsters)); else atk = token.attacks?.[a.attack];
       // Whoever attacks gives away where they are. Without this, the players cannot hit back at an archer in the fog.
       if (atk && map.fogOn && !token.hidden && s.encounter?.mapId === map.id) map.fog = [...map.fog].map((f, i) => { const x = i % map.cols, y = Math.floor(i / map.cols); return x >= token.x - 1 && x <= token.x + token.size && y >= token.y - 1 && y <= token.y + token.size ? '1' : f; }).join('');
       secret = !visible(map, token);
-      if (atk && s.encounter?.turn === token.id) Object.assign(s.encounter, { did: 'attack', hits: (s.encounter.hits ?? 0) + 1 });
+      if (atk && s.encounter?.turn === token.id) Object.assign(s.encounter, { did: 'attack', hits: blown ? 99 : (s.encounter.hits ?? 0) + 1 });
     } else {
       const h = actingHero(s, a);
       who = heroWho(h);
@@ -585,7 +624,7 @@ const everyone = {
       target = { tokenId: token.id, name: tokenName(s, token) };
       ac = token.heroId ? R.armorClass(s.heroes[token.heroId], srd) : token.ac;
     }
-    const area = atk.spell && h ? aimed(s, h, atk.id, a.at, srd) : null;
+    const area = blown ?? (atk.spell && h ? aimed(s, h, atk.id, a.at, srd) : null);
     if (area) target = null;
     if (atk.spell) spend(h, atk.slot, atk.id);
     if (h) G.count(h, 'attack');
@@ -828,6 +867,7 @@ const everyone = {
 };
 
 const dmOnly = {
+  carryOn(s) { delete s.paused; },
   /** Asks the player whose turn it is if they are finished, before the Game Master moves on. */
   hurry(s) {
     const h = s.encounter?.turn && s.heroes[findToken(s, s.encounter.turn).token.heroId];
@@ -1064,6 +1104,8 @@ const dmOnly = {
     const r = s.rolls.find((x) => x.id === a.roll && x.kind === 'damage') ?? refuse('That damage has gone from the list.');
     for (const k of r.caught ?? []) if (!r.applied.includes(k) && Object.values(s.maps).some((m) => m.tokens[k])) dmOnly.applyDamage(s, { roll: r.id, target: k, dodge: !!r.save }, ctx);
   },
+  /** A monster's breath, rolled in one press. Then everybody in it rolls to get out of the way. */
+  breathe(s, a, ctx) { return everyone.damage(s, { roll: everyone.attack(s, { token: a.token, breath: str(a.breath, 80), at: a.at }, ctx).roll }, ctx); },
   addMap(s, a) {
     if (Object.keys(s.maps).length >= 100) refuse('Delete an old map first.');
     const cols = int(a.cols, 5, R.MAX_SIDE, 'width'), rows = int(a.rows, 5, R.MAX_SIDE, 'height'), image = file(a.image ?? null);
@@ -1085,10 +1127,10 @@ const dmOnly = {
       if (!rows.every((r) => typeof r === 'string' && r.length === cols && [...r].every((c) => Object.hasOwn(R.TERRAIN, c)))) refuse('That adventure has a problem with its map.');
       const { map: mapId } = dmOnly.addMap(s, { name: scene.name, cols, rows: rows.length, fogOn: scene.fog ?? true, image: scene.image ?? null }), map = s.maps[mapId];
       const start = { x: int(scene.start?.x, 0, cols - 1, 'start'), y: int(scene.start?.y, 0, rows.length - 1, 'start') };
-      Object.assign(map, { terrain: rows.join(''), start, ...(scene.dark && { dark: true }), from: str(adv.name ?? '', 80), scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
+      Object.assign(map, { terrain: rows.join(''), start, ...(scene.dark && { dark: true }), ...(scene.walls?.length && { walls: list(scene.walls, 5000, 'walls').map((w) => (Array.isArray(w) && w.length === 4 && w.every((v) => Number.isFinite(v) && Math.abs(v) <= 1000) ? w : refuse('That adventure has a problem with its walls.'))) }), from: str(adv.name ?? '', 80), scene: story(scene, ctx.srd), ...(scene.exit && { exit: { x: int(scene.exit.x, 0, cols - 1, 'way out'), y: int(scene.exit.y, 0, rows.length - 1, 'way out') } }) });
       // The kids can see where they come in.
       map.fog = [...map.fog].map((c, i) => (R.feet(start, { x: i % cols, y: Math.floor(i / cols) }) <= 10 ? '1' : c)).join('');
-      for (const { monster, name: called, ac, hp, x, y, hidden } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden }, ctx);
+      for (const { monster, name: called, ac, hp, x, y, hidden, stand } of list(scene.monsters ?? [], 60, 'monsters')) dmOnly.addMonster(s, { map: mapId, monster, name: called, ac, hp, x, y, hidden, stand }, ctx);
       for (const { kind, x, y, hidden, gold, items } of list(scene.props ?? [], 60, 'things')) dmOnly.addProp(s, { map: mapId, kind, x, y, hidden, gold, items });
       return mapId;
     });
@@ -1121,7 +1163,7 @@ const dmOnly = {
     const next = own(s.shelf ?? {}, a.campaign, 'campaign');
     delete s.shelf[a.campaign];
     swapCampaign(s, next);
-    for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(book, t.monster ?? '')) Object.assign(t, look(dressMonsters(book, s.world)[t.monster]));
+    for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(book, t.monster ?? '')) Object.assign(t, faceOf(t, dressMonsters(book, s.world)[t.monster]));
   },
   deleteCampaign(s, a) { own(s.shelf ?? {}, a.campaign, 'campaign'); delete s.shelf[a.campaign]; },
   updateMap(s, a) {
@@ -1133,6 +1175,8 @@ const dmOnly = {
     // Steps the Game Master did not want. The guide leaves them out from now on.
     if ('skip' in a) map.skipped = [...new Set([...(map.skipped ?? []), str(a.skip, 120)])].slice(-100);
     if ('fogOn' in a) { map.fogOn = !!a.fogOn; lookAround(map, heroSpots(map)); }
+    // The walls of a picture map can be put aside, when the file had them wrong.
+    if ('walls' in a && (a.walls ? map.noWalls : map.walls)) { if (a.walls) { map.walls = map.noWalls; delete map.noWalls; } else { map.noWalls = map.walls; delete map.walls; } }
     if ('dark' in a) { map.dark = !!a.dark; delete map.glow; }
     if ('fogAll' in a) map.fog = grid(map.cols, map.rows, a.fogAll ? '1' : '0');
   },
@@ -1191,7 +1235,7 @@ const dmOnly = {
     for (let i = 0; i < count; i++) {
       const hp = int(a.hp ?? m?.hp ?? 10, 1, 2000, 'HP');
       const t = {
-        id: id(), base, name: count > 1 || same.length ? `${base} ${top + i + 1}` : base, monster: a.monster ?? null, ...look(m), size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
+        id: id(), base, name: count > 1 || same.length ? `${base} ${top + i + 1}` : base, monster: a.monster ?? null, ...(a.stand && { stand: true }), ...faceOf(a, m), size: m?.size ?? 1, ac: int(a.ac ?? m?.ac ?? 10, 1, 40, 'armour class'),
         hp, maxHp: hp, dex: m?.dex ?? 0, attacks: m?.attacks ?? [], conditions: [], hidden: !!a.hidden, ...freeCell(map, int(a.x ?? Math.floor(map.cols / 2), 0, map.cols - 1), int(a.y ?? Math.floor(map.rows / 2), 0, map.rows - 1), m?.size ?? 1),
       };
       map.tokens[t.id] = t;
@@ -1390,6 +1434,7 @@ const dmOnly = {
       if (foes.length) jot(s, 'fight', `They beat ${count(foes)}.${beaten ? ` ${s.heroes[beaten.who.heroId].name} struck the last blow.` : ''}`);
     }
     if (beaten) s.victory = { hero: beaten.who.heroId, foe: beaten.target.name };
+    for (const t of Object.values(map?.tokens ?? {})) delete t.spent;
     s.encounter = null;
     calm(s);
     s.requests = s.requests.filter((r) => r.key !== 'initiative' && r.key !== 'death');
@@ -1448,11 +1493,11 @@ function lookAround(map, spots) {
     map.fog = fog.join('');
     return;
   }
-  const { cols, rows } = map, far = map.image ? SIGHT_PICTURE : SIGHT, fog = [...map.fog], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
+  const { cols, rows } = map, far = map.image && !map.walls ? SIGHT_PICTURE : SIGHT, fog = [...map.fog], solid = (x, y) => '#D'.includes(map.terrain[y * cols + x]);
   for (const a of spots) for (let y = Math.max(0, a.y - far); y <= Math.min(rows - 1, a.y + far); y++) for (let x = Math.max(0, a.x - far); x <= Math.min(cols - 1, a.x + far); x++) {
     if (Math.hypot(x - a.x, y - a.y) > far + 0.5 || (solid(x, y) && (x !== a.x || y !== a.y)) || !R.sees(map, a, { x, y })) continue;
     fog[y * cols + x] = '1';
-    for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(cols - 1, x + 1); i++) if (solid(i, j)) fog[j * cols + i] = '1';
+    for (let j = Math.max(0, y - 1); j <= Math.min(rows - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(cols - 1, x + 1); i++) if (solid(i, j) && (!map.walls || R.sees(map, { x, y }, { x: i, y: j }))) fog[j * cols + i] = '1';
   }
   map.fog = fog.join('');
 }
@@ -1489,9 +1534,9 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, paused: s.paused ?? null, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
-      id: map.id, cols: map.cols, rows: map.rows, image: map.image, fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
+      id: map.id, cols: map.cols, rows: map.rows, image: map.image, ...(map.walls && { walls: R.knownWalls(map) }), fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,
       // What is inside stays a secret until somebody opens it.
       props: Object.fromEntries(Object.values(map.props ?? {}).filter((p) => visible(map, p)).map((p) => [p.id, { id: p.id, kind: p.kind, size: p.size, x: p.x, y: p.y, open: p.open, ...(p.open && { gold: p.gold, items: p.items }) }])),

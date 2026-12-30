@@ -8,9 +8,13 @@ export class CannotRead extends Error {}
 const cannot = (why) => { throw new CannotRead(why); };
 
 // Older adventures use names the 2024 rules changed.
-const OLD = { orc: 'gnoll-warrior', thug: 'tough', acolyte: 'priest-acolyte', cultist: 'cultist', veteran: 'warrior-veteran', 'cult fanatic': 'cultist-fanatic', 'tribal warrior': 'warrior-infantry', 'flying sword': 'animated-flying-sword', 'rug of smothering': 'animated-rug-of-smothering', shrieker: 'shrieker-fungus', minotaur: 'minotaur-of-baphomet', merfolk: 'merfolk-skirmisher', centaur: 'centaur-trooper', azer: 'azer-sentinel', androsphinx: 'sphinx-of-valor', gynosphinx: 'sphinx-of-lore', quipper: 'piranha', 'swarm of quippers': 'swarm-of-piranhas' };
+const OLD = { thug: 'tough', acolyte: 'priest-acolyte', cultist: 'cultist', veteran: 'warrior-veteran', 'cult fanatic': 'cultist-fanatic', 'tribal warrior': 'warrior-infantry', 'flying sword': 'animated-flying-sword', 'rug of smothering': 'animated-rug-of-smothering', shrieker: 'shrieker-fungus', minotaur: 'minotaur-of-baphomet', merfolk: 'merfolk-skirmisher', centaur: 'centaur-trooper', azer: 'azer-sentinel', androsphinx: 'sphinx-of-valor', gynosphinx: 'sphinx-of-lore', quipper: 'piranha', 'swarm of quippers': 'swarm-of-piranhas' };
+// These fight alike, but look nothing like each other.
+const LIKE = { orc: 'gnoll-warrior', orog: 'berserker' };
+/** What kind of creature a name sounds like. Anything else is an odd beast with claws and teeth, never a person. */
+const KINDS = [[/ghoul|zombie|skelet|skull|spirit|banshee|ghost|wight|revenant|claw$/, 'undead'], [/fung|spore|myconid|blight|mou?ld|vine|plant/, 'plant'], [/ooze|slime|jelly|pudding/, 'ooze'], [/golem|scarecrow|armou?r|automaton|modron/, 'construct'], [/demon|devil|fiend/, 'fiend'], [/elemental|mephit/, 'elemental'], [/giant|ogre|cyclops/, 'giant'], [/dragon|drake/, 'dragon'], [/\b(orcs?|orc .*|orog|drow|duergar|gith.*|troglodyte|bullywug|kuo.*|grung|goliath|elf|dwarf|gnome|halfling|kenku|.*folk|.*man|warrior|mage|wizard|witch|priest|monk|soldier|captain|chief|leader|cult.*|knight|thief|archer|hunter|noble|slave|slaver)\b/, 'humanoid']];
 const SMALL = new Set(['of', 'the', 'a', 'and', 'giant', 'form', 'warrior', 'young', 'adult', 'ancient']);
-/** A finder for monsters by name. With a level, something like it stands in for a monster DoR does not have: { id, stand } or null. */
+/** A finder for monsters by name. With a level, something like it stands in for a monster DoR does not have: { id, stand, alike } or null. alike: whether it looks like it too. */
 export function finder(book) {
   const ids = new Map();
   for (const [id, m] of Object.entries(book)) if (!ids.has(plain(m.name)) || !m.book) ids.set(plain(m.name), id);
@@ -26,7 +30,11 @@ export function finder(book) {
     const name = plain(said).replace(/\bpoisonous\b/, 'venomous'), one = singular(name), exact = ids.get(name) ?? ids.get(one);
     if (exact) return { id: exact };
     if (cr == null) return null;
-    const like = names.find((n) => ` ${one} `.includes(` ${n} `) && Math.abs(book[ids.get(n)].cr - cr) <= 1) ?? kin(one, cr) ?? names.map((n) => [Math.abs(book[ids.get(n)].cr - cr) + (book[ids.get(n)].type === 'humanoid' ? 0 : 0.1) + (book[ids.get(n)].book ? 0.2 : 0), n]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1];
+    const alike = names.find((n) => ` ${one} `.includes(` ${n} `) && Math.abs(book[ids.get(n)].cr - cr) <= 1) ?? kin(one, cr), was = LIKE[one];
+    if (alike) return { id: ids.get(alike), stand: book[ids.get(alike)].name, alike: true };
+    if (book[was]) return { id: was, stand: book[was].name };
+    const kind = KINDS.find(([re]) => re.test(one))?.[1], fits = (m) => (kind ? m.type.startsWith(kind) : /^(monstrosity|aberration)/.test(m.type) && !/^Were/.test(m.name)), some = names.filter((n) => fits(book[ids.get(n)]));
+    const like = (some.length ? some : names).map((n) => [Math.abs(book[ids.get(n)].cr - cr) + (book[ids.get(n)].book ? 0.2 : 0), n]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1];
     return like ? { id: ids.get(like), stand: book[ids.get(like)].name } : null;
   };
   return Object.assign(find, { names, ids });
@@ -65,15 +73,30 @@ function loot(text) {
   }
   return { gold: Math.min(99999, Math.round(gold)), items };
 }
+const HARMS = 'Piercing|Bludgeoning|Slashing|Fire|Cold|Poison|Acid|Lightning|Thunder|Necrotic|Psychic|Force|Radiant';
+/** A trap from its line: "Poison Dart: DC 12 to find, DC 10 to disable; DC 13 Dexterity save or take 2d4 piercing damage". null when it is not one. */
+export function trapFrom(line) {
+  const [, title, find, rest] = /^(.*?): DC (\d+) to find,?(.*)$/.exec(line) ?? [];
+  if (!title) return null;
+  const save = /DC (\d+)(?: (strength|dexterity|constitution|intelligence|wisdom|charisma))? sav/i.exec(rest), hit = /\+(\d+) to hit/.exec(rest), off = /DC (\d+) to disable/.exec(rest), dice = /(\d{1,2}d\d{1,3}(?:\+\d{1,2})?)/.exec(rest)?.[1] ?? '';
+  // An attack that has to beat armour becomes a dodge that is about as hard.
+  return { what: 'trap', title: clip(title, 80), find: Number(find), key: save?.[2] ? `save:${ABILITY[save[2].toLowerCase()]}` : /gas|poison cloud|spore/i.test(line) ? 'save:con' : 'save:dex', dc: Math.min(30, Math.max(1, Number(save?.[1] ?? (hit ? 8 + Number(hit[1]) : off?.[1] ?? 12)))), dice, harm: new RegExp(`\\b(${HARMS}) damage`, 'i').exec(rest)?.[1].toLowerCase().replace(/^./, (c) => c.toUpperCase()) ?? 'Piercing', half: /half/i.test(rest), text: clip(tidy(rest.replace(/^[^;]*;?/, '')).replace(/^./, (c) => c.toUpperCase()) || `${title}!`, 1000) };
+}
 const levelOf = (s) => (s?.includes('/') ? 1 / Number(s.split('/')[1]) : Number(s));
 
 /** A dungeon from the donjon random dungeon generator, saved as JSON. */
 export function fromDonjon(d, find) {
   const b = d.cell_bit, off = Number(d.settings?.bleed ?? 0), cells = new Map(), closed = b.door | b.locked | b.trapped | b.secret | b.portcullis, standIns = new Map(), left = [];
   d.cells.forEach((row, y) => row.forEach((c, x) => { if (c & closed) cells.set(`${x},${y}`, 'D'); else if (c & (b.room | b.corridor | (b.arch ?? b.arched ?? 0) | (b.aperture ?? 0) & ~b.perimeter)) cells.set(`${x},${y}`, 'f'); }));
-  const { map, shift } = draw(cells), put = (x, y) => shift(x + off, y + off), rooms = (d.rooms ?? []).filter(Boolean), monsters = [], props = [], rolls = [], notes = [];
+  const { map, shift } = draw(cells), put = (x, y) => shift(x + off, y + off), rooms = (d.rooms ?? []).filter(Boolean), monsters = [], props = [], rolls = [], notes = [], traps = [];
   const way = d.stairs?.find((s) => s.key === 'up') ?? d.egress?.[0], start = firstOpen(map, way && put(way.col, way.row)), reach = walk(map, start), down = d.stairs?.find((s) => s.key === 'down');
   const exit = down ? firstOpen(map, put(down.col, down.row)) : reach.findLast((p) => open(map, p)) ?? start;
+  /** Puts a trap down where a hero can step on it. Two rooms can share a door, so each square gets one. */
+  const lay = (line, at) => {
+    const t = trapFrom(line), taken = !at || traps.some((p) => p.x === at.x && p.y === at.y) || (at.x === start.x && at.y === start.y);
+    if (t && !taken && traps.length < MOST) { const { find: _, ...spot } = t; traps.push({ ...spot, ...at }); }
+    return t;
+  };
   for (const r of rooms) {
     const more = r.contents?.detail ?? {}, spots = [], a = put(r.west, r.north), z = put(r.east, r.south), mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
     for (let y = a.y; y <= z.y; y++) for (let x = a.x; x <= z.x; x++) if (open(map, { x, y })) spots.push({ x, y });
@@ -86,23 +109,29 @@ export function fromDonjon(d, find) {
         const m = find(name, levelOf(cr));
         if (!m) { left.push(name); continue; }
         if (m.stand) standIns.set(name, m.stand);
-        for (let i = 0; i < Number(n ?? 1) && monsters.length < MOST && spots.length; i++) monsters.push({ monster: m.id, name: clip(name, 40), ...spots.shift() });
+        for (let i = 0; i < Number(n ?? 1) && monsters.length < MOST && spots.length; i++) monsters.push({ monster: m.id, name: clip(name, 40), ...(m.stand && !m.alike && { stand: true }), ...spots.shift() });
       }
       says.push(line);
     }
     const secret = lines(more.hidden_treasure);
     if (secret.length) { if (spots.length && props.length < MOST) props.push({ kind: 'chest', ...spots.pop(), hidden: true, ...loot(secret.slice(1).join(', ')) }); says.push(`Hidden: ${secret.join('. ')}`); }
-    for (const line of [...lines(more.trap), ...Object.values(r.doors ?? {}).flat().flatMap((x) => lines(x.trap))]) {
-      const [, what, dc] = /^(.*?): DC (\d+) to find/.exec(line) ?? [];
-      if (what && rolls.length < 20) rolls.push({ label: `Room ${r.id}: spot the trap`, key: 'skill:perception', dc: Number(dc), success: `You see it in time: ${what.toLowerCase()}!`, fail: 'You do not notice anything.' });
+    // A door with a trap goes off on its own square. A trap in the room goes near the middle, where people walk.
+    const near = () => { const i = spots.findIndex((p) => p.x !== start.x || p.y !== start.y); return i < 0 ? null : spots.splice(i, 1)[0]; };
+    for (const [line, at] of [...lines(more.trap).map((l) => [l, near()]), ...Object.values(r.doors ?? {}).flat().flatMap((x) => lines(x.trap).map((l) => [l, Number.isInteger(x.col) && Number.isInteger(x.row) && map[put(x.col, x.row).y]?.[put(x.col, x.row).x] === 'D' ? put(x.col, x.row) : near()]))]) {
+      const t = lay(line, at);
+      if (t && rolls.length < 20) rolls.push({ label: `Room ${r.id}: spot the trap`, key: 'skill:perception', dc: t.find, success: `You see it in time: ${t.title.toLowerCase()}!`, fail: 'You do not notice anything.' });
       says.push(`Trap: ${line}`);
     }
     says.push(...lines(more.room_features));
     if (says.length) notes.push(`Room ${r.id} (${Math.round(mid.x) + 1} across, ${Math.round(mid.y) + 1} down): ${says.join('. ')}`);
   }
-  for (const f of Object.values(d.corridor_features ?? {})) notes.push(`Corridor: ${tidy(f.detail)}`);
+  for (const f of Object.values(d.corridor_features ?? {})) {
+    const at = f.marks?.[0], here = at && put(at.col, at.row);
+    if (here && open(map, here)) lay(tidy(f.detail).replace(/^Trap: /, ''), here);
+    notes.push(`Corridor: ${tidy(f.detail)}`);
+  }
   const name = clip(tidy(d.settings?.name) || 'A dungeon', 40), history = tidy(d.details?.history);
-  return { scene: { name, mood: null, map, start, exit, goal: 'Explore, and find the way on.', read: history ? `This is ${name}. ${history}` : `You have found ${name}.`, notes: told([standing(standIns), ...notes, 'Made with the random dungeon generator at donjon.bin.sh.']), rolls, monsters, props }, left };
+  return { scene: { name, mood: null, map, start, exit, goal: 'Explore, and find the way on.', read: history ? `This is ${name}. ${history}` : `You have found ${name}.`, notes: told([standing(standIns), ...notes, 'Made with the random dungeon generator at donjon.bin.sh.']), rolls, monsters, props, spots: traps }, left };
 }
 
 /** A dungeon from Watabou's One Page Dungeon, saved as JSON. */
@@ -131,8 +160,20 @@ export function fromVtt(v, fileName) {
   if (!(cols > 0 && rows > 0) || typeof v.image !== 'string') cannot('That map file has no picture in it.');
   if (cols > SIDE || rows > SIDE) cannot(`That map is ${cols} by ${rows} squares. DoR can show up to ${SIDE} by ${SIDE}. Save it in smaller parts, and try again.`);
   const data = v.image.replace(/^data:[^,]*,/, ''), type = data.startsWith('iVBOR') ? 'image/png' : data.startsWith('/9j/') ? 'image/jpeg' : data.startsWith('UklGR') ? 'image/webp' : cannot('The picture in that map file is a kind DoR cannot show.');
-  const w = Math.max(5, cols), h = Math.max(5, rows);
-  return { scene: { name: clip(fileName, 40), mood: null, map: Array.from({ length: h }, () => '0'.repeat(w)), start: { x: Math.floor(w / 2), y: h - 1 }, goal: '', read: '', notes: 'The walls are part of the picture, so heroes can walk through them. Uncover the fog as they explore.', rolls: [], monsters: [], props: [] }, picture: { data, type }, left: [] };
+  const w = Math.max(5, cols), h = Math.max(5, rows), off = v.resolution.map_origin ?? { x: 0, y: 0 }, at = (p) => [p?.x - (off.x || 0), p?.y - (off.y || 0)].map((n) => Math.round(n * 1000) / 1000), good = (p) => p.every(Number.isFinite);
+  const walls = [...(v.line_of_sight ?? []), ...(v.objects_line_of_sight ?? [])].flatMap((line) => (Array.isArray(line) ? line.slice(1).map((p, i) => [...at(line[i]), ...at(p)]) : [])).filter((p) => good(p) && (p[0] !== p[2] || p[1] !== p[3]));
+  if (walls.length > 5000) walls.length = 0;
+  const cells = Array.from({ length: h }, () => Array(w).fill('0'));
+  // Their doors stand between two squares. Ours fill one, so it goes on the square to the right or below.
+  let doors = 0;
+  if (walls.length) for (const p of v.portals ?? []) {
+    const [a, b] = (p.bounds ?? []).map(at);
+    if (!a || !b || !good([...a, ...b]) || p.closed === false) continue;
+    const tall = Math.abs(b[1] - a[1]) >= Math.abs(b[0] - a[0]), line = Math.round(tall ? (a[0] + b[0]) / 2 : (a[1] + b[1]) / 2), from = Math.round(Math.min(tall ? a[1] : a[0], tall ? b[1] : b[0])), long = Math.max(1, Math.round(Math.abs(tall ? b[1] - a[1] : b[0] - a[0])));
+    for (let i = 0; i < Math.min(long, 4); i++) { const x = tall ? line : from + i, y = tall ? from + i : line; if (cells[y]?.[x]) { cells[y][x] = 'D'; doors++; } }
+  }
+  const notes = walls.length ? `The walls in this file stop heroes, and hide what is behind them.${doors ? ' Press a door to open or shut it. A window in the file is a door here.' : ''} If somebody gets stuck, drag them through, or clear Walls in Map tools.` : 'The walls are part of the picture, so heroes can walk through them. Uncover the fog as they explore.';
+  return { scene: { name: clip(fileName, 40), mood: null, map: cells.map((r) => r.join('')), start: { x: Math.floor(w / 2), y: h - 1 }, goal: '', read: '', notes, rolls: [], monsters: [], props: [], ...(walls.length && { walls }) }, picture: { data, type }, left: [] };
 }
 
 const COUNTS = ['a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -196,7 +237,7 @@ export function fromWords(words, find, fileName) {
   return { name, scenes, left };
 }
 
-const standing = (list) => (list.size ? `Standing in, because DoR does not have them: ${[...list].map(([a, b]) => `${a} uses the numbers of ${b}`).join(', ')}.` : '');
+export const standing = (list) => (list.size ? `Standing in, because DoR does not have them: ${[...list].map(([a, b]) => `${a} uses the numbers of ${b}`).join(', ')}.` : '');
 const told = (list) => { const [last, ...rest] = [...list].reverse().filter(Boolean); let out = ''; for (const l of rest.reverse()) { if (out.length + l.length + last.length > 4900) { out += 'There is more in the file than fits here.\n'; break; } out += `${l}\n`; } return out + last; };
 
 /** One file, whatever it is: { name, scenes, picture, left }. left: what could not be brought in. */

@@ -381,6 +381,33 @@ export function doorUpright(at, cols, rows, i) {
   const x = i % cols, y = Math.floor(i / cols), wall = (a, b) => { const c = a < 0 || b < 0 || a >= cols || b >= rows ? '#' : at(b * cols + a); return c === '0' ? 0 : '#WDO'.includes(c) ? 1 : -1; };
   return wall(x, y - 1) + wall(x, y + 1) > wall(x - 1, y) + wall(x + 1, y);
 }
+/** Whether the line from a to b touches a wall between two squares. Points are in squares, with parts of a square. */
+const hits = (ax, ay, bx, by, [x1, y1, x2, y2]) => {
+  const d = (bx - ax) * (y2 - y1) - (by - ay) * (x2 - x1);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((x1 - ax) * (y2 - y1) - (y1 - ay) * (x2 - x1)) / d, u = ((x1 - ax) * (by - ay) - (y1 - ay) * (bx - ax)) / d;
+  return t > 1e-6 && t < 1 - 1e-6 && u > -1e-6 && u < 1 + 1e-6;
+};
+const STEPS = [[1, 0], [0, 1]], stops = new WeakMap();
+/** For a picture map with walls: 1 for each square with a wall on its right side, plus 2 for one below it. Worked out once for each set of walls. */
+function stopped({ walls, cols, rows }) {
+  if (stops.has(walls)) return stops.get(walls);
+  const out = new Uint8Array(cols * rows);
+  for (const w of walls) for (let y = Math.max(0, Math.floor(Math.min(w[1], w[3])) - 1); y <= Math.min(rows - 1, Math.max(w[1], w[3])); y++) for (let x = Math.max(0, Math.floor(Math.min(w[0], w[2])) - 1); x <= Math.min(cols - 1, Math.max(w[0], w[2])); x++) STEPS.forEach(([a, b], i) => { if (hits(x + 0.5, y + 0.5, x + 0.5 + a, y + 0.5 + b, w)) out[y * cols + x] |= 1 << i; });
+  stops.set(walls, out);
+  return out;
+}
+/** Whether a wall of a picture map is in the way of one step. A slanted step needs both ways round to be free. */
+function wallStops(map, x, y, dx, dy) {
+  const edge = stopped(map), side = (px, py, d) => edge[py * map.cols + (d < 0 ? px - 1 : px)] & 1, down = (px, py, d) => edge[(d < 0 ? py - 1 : py) * map.cols + px] & 2;
+  if (dx && side(x, y, dx) || dy && down(x, y, dy)) return true;
+  return !!(dx && dy && (side(x, y + dy, dx) || down(x + dx, y, dy)));
+}
+/** Walls cut into short pieces, and only the ones next to a square somebody has seen. */
+export const knownWalls = ({ walls, fogOn, fog, cols, rows }) => (!fogOn ? walls : walls.flatMap(([x1, y1, x2, y2]) => {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)))), at = (k) => [x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n].map((v) => Math.round(v * 100) / 100);
+  return Array.from({ length: n }, (_, k) => [...at(k), ...at(k + 1)]).filter(([a, b, c, d]) => { const x = (a + c) / 2, y = (b + d) / 2; return [-0.1, 0.1].some((i) => [-0.1, 0.1].some((j) => { const px = Math.floor(x + i), py = Math.floor(y + j); return px >= 0 && py >= 0 && px < cols && py < rows && fog[py * cols + px] === '1'; })); });
+}));
 /** What it costs to step onto a square, in feet. easy: slow ground that does not slow them. */
 const stepCost = (map, i, easy = '') => (SLOW.includes(map.terrain[i]) && !easy.includes(map.terrain[i]) ? 10 : 5);
 /** Feet to walk from one square to every other, round walls and shut doors. Slow ground costs double. Infinity where there is no way. Nobody cuts the corner of a wall. */
@@ -400,7 +427,7 @@ export function walk(map, from, easy, most = Infinity) {
     const x = i % cols, y = Math.floor(i / cols);
     for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
       const a = x + dx, b = y + dy, j = b * cols + a;
-      if (a < 0 || b < 0 || a >= cols || b >= rows || solid(a, b) || (dx && dy && (solid(a, y) || solid(x, b)))) continue;
+      if (a < 0 || b < 0 || a >= cols || b >= rows || solid(a, b) || (dx && dy && (solid(a, y) || solid(x, b))) || (map.walls && (dx || dy) && wallStops(map, x, y, dx, dy))) continue;
       const far = n * 5 + stepCost(map, j, easy);
       if (far < out[j]) { out[j] = far; (lists[far / 5] ??= []).push(j); }
     }
@@ -410,6 +437,7 @@ export function walk(map, from, easy, most = Infinity) {
 /** Whether there is a clear line between two squares. Walls and shut doors in between block it. */
 export function sees(map, a, b) {
   const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 4;
+  if (n && map.walls?.some((w) => hits(a.x + 0.5, a.y + 0.5, b.x + 0.5, b.y + 0.5, w))) return false;
   for (let k = 1; k < n; k++) {
     const x = Math.round(a.x + ((b.x - a.x) * k) / n), y = Math.round(a.y + ((b.y - a.y) * k) / n);
     if ((x !== a.x || y !== a.y) && (x !== b.x || y !== b.y) && '#D'.includes(map.terrain[y * map.cols + x])) return false;

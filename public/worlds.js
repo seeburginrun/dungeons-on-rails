@@ -61,7 +61,7 @@ export function toAdventure(maps, { name, about, levels, world }) {
       // Stairs to a map that is not in this file lead nowhere yet.
       ...(Object.keys(m.spots ?? {}).length && { spots: Object.values(m.spots).map(({ id, done, to, ...p }) => ({ ...p, ...(p.what === 'trap' && { seen: false }), ...(maps.some((x) => x.id === to) && { to: maps.findIndex((x) => x.id === to) }) })) }),
       props: Object.values(m.props ?? {}).map((p) => ({ kind: p.kind, x: p.x, y: p.y, ...p.full, ...(p.hidden && { hidden: true }) })),
-      monsters: [...Object.values(m.tokens), ...(m.spare ?? [])].filter((t) => !t.heroId && !t.person).map((t) => ({ ...(t.monster && { monster: t.monster }), name: t.base ?? t.name, ac: t.ac, hp: t.was?.maxHp ?? t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
+      monsters: [...Object.values(m.tokens), ...(m.spare ?? [])].filter((t) => !t.heroId && !t.person).map((t) => ({ ...(t.monster && { monster: t.monster }), ...(t.stand && { stand: true }), name: t.base ?? t.name, ac: t.ac, hp: t.was?.maxHp ?? t.maxHp, x: t.x, y: t.y, ...(t.hidden && { hidden: true }) })),
     };
   }) };
 }

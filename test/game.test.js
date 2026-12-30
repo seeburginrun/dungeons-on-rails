@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { act, bothCoaches, newState, Refused, viewFor } from '../game.js';
+import { act, bothCoaches, newState, putRight, Refused, viewFor } from '../game.js';
 import { DM_BADGES, DM_SHELVES, dmBadges, HERO_BADGES, HERO_SHELVES, heroBadges, TEACH, teachNext } from '../public/badges.js';
 import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
 import { diceOf, facesOf } from '../public/dice.js';
@@ -10,7 +10,7 @@ import { SONGS } from '../public/music.js';
 import { momentsFor, playsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
 import { GUIDES } from '../public/guides.js';
-import { areaOf, covers, lasts } from '../public/spells.js';
+import { areaOf, breathsOf, covers, coversFrom, lasts } from '../public/spells.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
@@ -19,7 +19,7 @@ import { somebody } from '../public/people.js';
 import { HEM, tatter } from '../public/cloth.js';
 import { clutter } from '../public/clutter.js';
 import { CONCEPTS, newIdea } from '../public/concepts.js';
-import { CannotRead, convert, finder } from '../public/convert.js';
+import { CannotRead, convert, finder, trapFrom } from '../public/convert.js';
 import { attackFrom, backgroundsFrom, itemsFrom, monsterFrom, speciesFrom, spellFrom } from '../open5e.js';
 import { options, plans, spotting } from '../public/options.js';
 import { numbered, pagesFor, shown } from '../public/tiles.js';
@@ -1847,6 +1847,12 @@ test('maps from free map makers and pasted stories become scenes DoR can play', 
   assert.ok(Object.values(tomb.tokens).every((x) => x.x >= 5 && x.attacks.length));
   assert.match(tomb.scene.notes, /Blorp uses the numbers of/);
   assert.deepEqual([tomb.scene.rolls[0].key, tomb.scene.rolls[0].dc], ['skill:perception', 12]);
+  // The trap on the door that two rooms share is there once, and none waits where the heroes come in.
+  const door = (id, west, east) => ({ ...room(id, west, east, id === 1 ? { trap: 'Fire Spray: DC 15 to find, DC 10 to disable; DC 13 save or take 2d10 fire damage, or half' } : {}), doors: { east: [{ row: 2, col: 4, trap: 'Falling Net: DC 12 to find, DC 10 to disable' }] } });
+  const nets = Object.values(add(convert(JSON.stringify({ cell_bit: bit, cells, settings: { bleed: 1 }, rooms: [door(1, 1, 3), door(2, 5, 7)], stairs: [{ row: 1, col: 1, key: 'up' }] }), 'x.json', find)).spots);
+  assert.deepEqual(nets.map((p) => [p.title, p.key, p.dc, p.dice, p.harm, p.half, p.x, p.y]), [['Fire Spray', 'save:dex', 13, '2d10', 'Fire', true, 2, 2], ['Falling Net', 'save:dex', 10, '', 'Piercing', false, 4, 2]]);
+  assert.deepEqual((({ key, dc, dice, harm }) => [key, dc, dice, harm])(trapFrom('Poison Needle: DC 12 to find, DC 10 to disable; +6 to hit, 1d4 piercing damage')), ['save:dex', 14, '1d4', 'Piercing']);
+  assert.equal(trapFrom('A dusty floor'), null);
   const [chest] = Object.values(tomb.props);
   assert.deepEqual([chest.gold, chest.items], [5, [{ name: 'A silver cup', qty: 1 }, { name: 'Potion of Speed', qty: 2 }]]);
 
@@ -1864,7 +1870,76 @@ test('maps from free map makers and pasted stories become scenes DoR can play', 
   assert.deepEqual([vtt.name, vtt.picture.type, vtt.scenes[0].map.length], ['My Inn', 'image/png', 12]);
   const file = '00000000-0000-4000-8000-000000000000.jpg';
   assert.equal(add({ ...vtt, scenes: [{ ...vtt.scenes[0], image: file }] }).image, file);
+  // A room with a wall down the middle and a door in it.
+  const seg = (...p) => p.map(([x, y]) => ({ x, y })), inn = convert(JSON.stringify({ resolution: { map_size: { x: 10, y: 6 } }, line_of_sight: [seg([5, 0], [5, 3]), seg([5, 4], [5, 6])], portals: [{ bounds: seg([5, 3], [5, 4]), closed: true }], image: 'iVBORw0KGgo=' }), 'inn.uvtt', find), room2 = add({ ...inn, scenes: [{ ...inn.scenes[0], image: file }] }), left2 = { x: 2, y: 3 }, right = 3 * 10 + 8;
+  assert.equal(room2.terrain[3 * 10 + 5], 'D');
+  assert.equal(R.walk(room2, left2)[right], Infinity);
+  assert.ok(!R.sees(room2, { x: 4, y: 1 }, { x: 5, y: 1 }) && R.sees(room2, { x: 1, y: 1 }, { x: 4, y: 5 }));
+  assert.ok(!R.inReach(room2, { x: 4, y: 1 }, { x: 5, y: 1 }) && !R.inReach(room2, { x: 4, y: 2 }, { x: 5, y: 3 }));
+  assert.equal(R.walk({ ...room2, terrain: room2.terrain.replace('D', 'O') }, left2)[right], 30);
+  const t = table(), { map } = t.dm('importAdventure', { adventure: { format: 'dor-adventure', v: 1, world: 'fantasy', name: 'Inn', scenes: [{ ...inn.scenes[0], image: file, start: left2 }] } });
+  t.kid('createHero', hero());
+  t.dm('addHeroes', { map, ...left2 });
+  const seen = viewFor(t.s, false).map;
+  assert.deepEqual([seen.fog[1 * 10 + 4], seen.fog[1 * 10 + 5], seen.fog[3 * 10 + 5], seen.walls.length], ['1', '0', '1', 5]);
+  t.dm('updateMap', { map, walls: false });
+  assert.ok(!viewFor(t.s, false).map.walls);
+  t.dm('updateMap', { map, walls: true });
+  assert.equal(t.s.maps[map].walls.length, 2);
   for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":130,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
+});
+
+test('a dragon breathes on everybody in the cone, and its breath takes a while to come back', () => {
+  const all = Object.values(monsters).flatMap(breathsOf);
+  assert.ok(all.length > 60 && all.every((b) => R.parseDice(b.dice) && b.size && R.ABILITIES[b.save]));
+  const [fire] = breathsOf(monsters['young-red-dragon']);
+  assert.deepEqual([fire.shape, fire.size, fire.dice, fire.save, fire.dc, fire.half], ['Cone', 30, '16d6', 'dex', 17, true]);
+  assert.deepEqual(breathsOf(monsters['black-dragon-wyrmling']).map((b) => [b.shape, b.size, b.wide]), [['Line', 15, 5]]);
+  const t = table(), map = t.dm('addMap', { name: 'Lair', cols: 20, rows: 12 }).map, a = t.kid('createHero', hero()).hero, b = t.kid('createHero', hero({ name: 'Bo' })).hero;
+  t.dm('addHeroes', { map });
+  t.dm('addMonster', { map, monster: 'young-red-dragon', x: 10, y: 5 });
+  const on = () => Object.values(t.s.maps[map].tokens), dragon = on().find((x) => !x.heroId).id, piece = (h) => on().find((x) => x.heroId === h);
+  t.dm('moveToken', { token: piece(a).id, x: 7, y: 5 }); t.dm('moveToken', { token: piece(b).id, x: 18, y: 5 });
+  assert.ok(!coversFrom(t.s.maps[map], fire, t.s.maps[map].tokens[dragon], { x: 1, y: 5.5 }).some((i) => i === 5 * 20 + 10));
+  t.dm('startEncounter', { map });
+  t.dm('setInitiative', { token: dragon, init: 30 });
+  for (const h of [a, b]) t.dm('setInitiative', { token: piece(h).id, init: 1 });
+  t.dm('endTurn');
+  assert.equal(t.s.encounter.turn, dragon);
+  assert.ok(nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters, srd).some((x) => x.do?.[0] === 'breathe'));
+  assert.throws(() => t.kid('attack', { token: dragon, breath: 'Fire Breath' }), /Only the Game Master/);
+  t.dm('breathe', { token: dragon, breath: 'Fire Breath', at: { x: 1, y: 5.5 } });
+  assert.deepEqual([t.last().kind, t.last().caught, t.last().type], ['damage', [piece(a).id], 'Fire']);
+  t.dm('blast', { roll: t.last().id });
+  assert.ok(t.s.heroes[a].hp < 11 && t.s.heroes[b].hp === 11);
+  assert.deepEqual(t.s.maps[map].tokens[dragon].spent, ['Fire Breath']);
+  assert.equal(nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters, srd)[0].do[0], 'endTurn');
+  assert.ok(!JSON.stringify(viewFor(t.s, false)).includes('spent'));
+  assert.throws(() => t.dm('breathe', { token: dragon, breath: 'Tickle' }), /cannot do that/);
+});
+
+test('a monster DoR does not have never looks like somebody else, and old maps are put right', () => {
+  const find = finder(monsters);
+  for (const n of ['Nothic', 'Carrion Crawler', 'Hook Horror', 'Myconid Adult', 'Yeti']) { const m = find(n, 2); assert.ok(m.stand && !m.alike && monsters[m.id].type !== 'humanoid', n); }
+  assert.deepEqual([find('Shrieker', 0), find('Poisonous Snake', 0.125)], [{ id: 'shrieker-fungus' }, { id: 'venomous-snake' }]);
+  assert.ok(find('Fire Snake', 1).alike);
+  const t = table(), map = t.dm('addMap', { name: 'Old', cols: 12, rows: 12 }).map, add = (name, monster) => t.dm('addMonster', { map, monster, name, x: 5, y: 5 });
+  add('Shrieker', 'commoner'); add('Nothic', 'bandit-captain'); add('Bandit', 'bandit'); add('Poisonous Snake', 'bandit');
+  const s = structuredClone(t.s), one = (n) => Object.values(s.maps[map].tokens).find((x) => x.name === n), notes = 'Room 1: dust\nMade with the random dungeon generator at donjon.bin.sh.';
+  putRight(s.maps[map], monsters, find);
+  assert.equal(one('Shrieker').monster, 'commoner', 'a map somebody made themselves is left alone');
+  s.maps[map].scene = { notes: `Standing in, because DoR does not have them: Nothic uses the numbers of Bandit Captain.\n${notes}` };
+  one('Poisonous Snake').hp = 3;
+  putRight(s.maps[map], monsters, find);
+  assert.deepEqual([one('Shrieker').monster, one('Shrieker').icon, one('Shrieker').hp], ['shrieker-fungus', monsters['shrieker-fungus'].icon, monsters['shrieker-fungus'].hp]);
+  assert.deepEqual([one('Nothic').stand, one('Nothic').icon, one('Nothic').portrait], [true, null, null]);
+  assert.equal(one('Bandit').monster, 'bandit');
+  assert.equal(one('Poisonous Snake').hp, 3);
+  assert.equal(one('Poisonous Snake').icon, monsters['venomous-snake'].icon);
+  assert.match(s.maps[map].scene.notes, /^Standing in[^\n]*Nothic uses the numbers of (?!Bandit)[^\n]*\nRoom 1/);
+  const after = structuredClone(s);
+  putRight(s.maps[map], monsters, find);
+  assert.deepEqual(s, after, 'once is enough');
 });
 
 test('badges: players and the Game Master earn them, practice does not count, and progress belongs to the table', () => {
@@ -2137,6 +2212,14 @@ test('the talk before a first game is offered once, and quiet wishes carry no na
   t.kid('limit', { text: 'Spiders', hero: h });
   assert.deepEqual(Object.keys(t.s.limits[0]).sort(), ['id', 'text'], 'nothing says who asked');
   assert.ok(!JSON.stringify(viewFor(t.s, false)).includes('Spiders'));
+  // Anybody can stop the game, and no screen can tell who did. Only the Game Master starts it again.
+  t.kid('pause');
+  const pause = viewFor(t.s, false).paused;
+  t.kid('pause', { hero: 'x' });
+  assert.ok(pause && viewFor(t.s, false).paused === pause);
+  assert.throws(() => t.kid('carryOn'), /Only the Game Master/);
+  t.dm('carryOn');
+  assert.equal(viewFor(t.s, false).paused, null);
   assert.equal(steps()[0].learn, 'limit');
   t.dm(...steps()[0].do);
   assert.notEqual(steps()[0].learn, 'limit');

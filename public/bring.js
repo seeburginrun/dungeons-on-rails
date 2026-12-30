@@ -8,7 +8,7 @@ const FROM = [
   ['https://donjon.bin.sh/5e/dungeon/', 'donjon', 'Bigger dungeons with monsters, traps and treasure in every room. Pick a small or medium one, then download the JSON.'],
 ];
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const about = (s) => [`${s.map[0].length} by ${s.map.length} squares`, s.monsters?.length && count(s.monsters.length, 'monster'), s.props?.length && count(s.props.length, 'thing'), s.rolls?.length && count(s.rolls.length, 'roll')].filter(Boolean).join(', ');
+const about = (s) => [`${s.map[0].length} by ${s.map.length} squares`, s.monsters?.length && count(s.monsters.length, 'monster'), s.props?.length && count(s.props.length, 'thing'), s.spots?.some((p) => p.what === 'trap') && count(s.spots.filter((p) => p.what === 'trap').length, 'trap'), s.rolls?.length && count(s.rolls.length, 'roll')].filter(Boolean).join(', ');
 const blob = ({ data, type }) => new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type });
 
 export function Bring({ game, book, onClose, onMade }) {
@@ -40,7 +40,7 @@ export function Bring({ game, book, onClose, onMade }) {
   };
   if (found) return html`<${Dialog} key="found" title="Here is what is inside" wide onClose=${onClose}><div class="stack">
     <p>Untick anything you do not want. The maps are played in this order.</p>
-    <ul class="party">${all.map(({ s, picture }, i) => html`<li key=${i}><label class="check"><input type="checkbox" name=${`scene-${i}`} checked=${!skip.includes(i)} onChange=${(e) => setSkip(e.target.checked ? skip.filter((x) => x !== i) : [...skip, i])} /> <span><strong>${s.name}</strong><br /><span class="muted">${about(s)}${picture ? ', with its picture' : ''}</span></span></label></li>`)}</ul>
+    <ul class="party">${all.map(({ s, picture }, i) => html`<li key=${i}><label class="check"><input type="checkbox" name=${`scene-${i}`} checked=${!skip.includes(i)} onChange=${(e) => setSkip(e.target.checked ? skip.filter((x) => x !== i) : [...skip, i])} /> <span><strong>${s.name}</strong><br /><span class="muted">${about(s)}${picture ? `, with its picture${s.walls ? ' and walls' : ''}` : ''}</span></span></label></li>`)}</ul>
     ${left.length > 0 && html`<p class="note">Not brought in: ${left.join(', ')}.</p>`}
     <p class="lesson"><strong>Before you play it</strong> Read the notes for the first map, and nothing else. Then give it a goal with Change the story. Other people’s adventures are often written for grown-ups, so check the monsters and the words suit your table.</p>
     <div class="row row--end"><button type="button" class="btn" onClick=${() => setFound(null)}>Pick something else</button><button type="button" class="btn btn--primary" disabled=${busy || !chosen.length} onClick=${add}>${busy ? 'Adding' : `Add ${count(chosen.length, 'map')}`}</button></div></div></${Dialog}>`;

@@ -16,7 +16,7 @@ Nobody plays against the GM. You are making up a story together.
 ## Before the story (5 to 20 minutes)
 
 1. Press **Add heroes**, then **Show it to them** if the players cannot see the map yet.
-2. DoR offers a 15-minute talk about what you all want in the story and what to leave out. With children, have it. You can skip it.
+2. DoR offers a 15-minute talk about what you all want in the story and what to leave out. With children, have it, and show them the **Pause** button. You can skip the talk.
 3. Read the opening out loud, slowly. Press **I have read it out**.
 4. Ask: "What do you do?"
 

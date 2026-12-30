@@ -1,5 +1,6 @@
 // Short lessons for the Game Master. Each one shows beside the step it is about, until they press Got it.
 export const LESSONS = {
+  breath: ['Breath is a big moment', 'Warn them before the first one: smoke from its nose, a deep breath, a glow in its throat. Then the players can spread out. After a breath, a monster has to wait. The app rolls a d6 at the start of each of its turns, and a 5 or 6 brings the breath back. On paper, do the same.'],
   blast: ['Spells that hit a whole area', 'Everybody in the squares rolls for themselves, friends too. At a table with no screens, use a piece of string: 20 feet is 4 squares from the middle. Ask who is in it before anyone rolls.'],
   trap: ['When a trap goes off', 'Say what they see and hear first, then what it does. The roll comes after. One trap that everybody remembers is better than five that take HP.'],
   message: ['Something only they notice', 'Little finds make players look around. You do not need the app for this: whisper it, or pass a folded note.'],

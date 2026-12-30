@@ -5,14 +5,15 @@ import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, rea
 import { stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
-import { act, bothCoaches, newState, Refused, viewFor } from './game.js';
+import { act, bothCoaches, faceOf, newState, putRight, Refused, viewFor } from './game.js';
 import { maxHp } from './public/rules.js';
 import { DEFAULT_URL, draft, models, talk } from './ai.js';
 import { openAccounts } from './accounts.js';
 import { writeSafe } from './safe.js';
 import { BOOKS, fetchBook, heroParts } from './open5e.js';
 import { dress, dressMonsters, WORLDS, worldOf } from './public/worlds.js';
-import { look, monsters as bookMonsters } from './monsters.js';
+import { monsters as bookMonsters } from './monsters.js';
+import { finder } from './public/convert.js';
 import { CLASS_BLURB, MOODS, SPECIES_BLURB } from './public/rules.js';
 
 const HERE = import.meta.dirname, PUBLIC = join(HERE, 'public'), ART = join(HERE, 'art'), FOLDERS = ['monsters', 'heroes', 'items', 'spells', 'ground', 'props', 'decor', 'pieces'];
@@ -108,9 +109,12 @@ export function createApp(dataDir, pin = '') {
   try { state = existsSync(stateFile) ? readJson(stateFile) : newState(); } catch { throw new Error(`${stateFile} is damaged. Copy the newest file in ${join(dataDir, 'backups')} over it, then start DoR again. You will choose a new PIN.`); }
   if (existsSync(stateFile)) copyFileSync(stateFile, `${stateFile}.bak`);
   // Monsters already on a map get today's portraits.
-  const dressTokens = (s) => { for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, look(dressMonsters(monsters, s.world)[t.monster])); };
+  const dressTokens = (s) => { for (const map of Object.values(s.maps)) for (const t of Object.values(map.tokens)) if (Object.hasOwn(monsters, t.monster ?? '')) Object.assign(t, faceOf(t, dressMonsters(monsters, s.world)[t.monster])); };
   // Ready-made maps added before stories had goals get theirs. The words to read out show which one it is.
-  const catchUp = (s) => { for (const c of [s, s.practice?.saved, ...Object.values(s.shelf ?? {})]) if (c) c.world = worldOf(c.world); dressTokens(s); for (const map of [s, ...Object.values(s.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
+  const catchUp = (s) => {
+    const find = finder(monsters);
+    for (const c of [s, s.practice?.saved, ...Object.values(s.shelf ?? {})]) for (const map of Object.values(c?.maps ?? {})) putRight(map, monsters, find);
+    for (const c of [s, s.practice?.saved, ...Object.values(s.shelf ?? {})]) if (c) c.world = worldOf(c.world); dressTokens(s); for (const map of [s, ...Object.values(s.shelf ?? {})].flatMap((c) => Object.values(c.maps))) {
     const same = map.scene?.read && (map.scene.goal === undefined || !map.exit) && adventures.flatMap((a) => a.scenes).find((x) => x.read === map.scene.read);
     if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
   } };

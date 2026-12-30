@@ -311,6 +311,10 @@ dialog > .pills { margin-bottom: var(--space-md); }
 .is-helping :is(input, select, textarea, button:disabled) { pointer-events: none; }
 [data-help-button][aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
 .tabs .tabs-help { flex: 0 0 44px; font-size: var(--text-lg); font-weight: 800; }
+.pause-bars { display: inline-block; width: 14px; height: 16px; border-inline: 5px solid currentColor; vertical-align: -2px; }
+dialog.paused { text-align: center; }
+dialog.paused > * + * { margin-top: var(--space-md); }
+dialog.paused :is(p, h1) { margin-inline: auto; }
 .now { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-md); border-radius: var(--radius-stock); color: var(--on-leather); background: var(--hide); }
 .now h2 { color: var(--gilt); font-size: var(--text-lg); }
 .now .btn:not(.btn--primary):not(.btn--quiet) { color: var(--color-ink); }

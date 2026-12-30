@@ -1,10 +1,14 @@
 # DoR: Dungeons on Rails
 
-A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on iPads and iPhones in Safari, with nothing to install. The app has dice for everyone, and you can roll real ones when you have them.
+A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on tablets and phones, Android or Apple, in the web browser. They install nothing. The app has dice for everyone, and you can roll real ones when you have them.
 
-**The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
+**The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets and phones away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
+
+<img src="docs/pictures/dm.webp" alt="The Dungeon Master screen in a fight. The map shows two heroes and two giant rats, the turn order runs along the top, and a panel says it is Fern’s turn.">
 
 ## Guides
+
+[The roadmap](ROADMAP.md) lists what comes next.
 
 1. [Start DoR for the first time](docs/start.md): run it, get the players in and pick a story.
 2. [Play a game](docs/play.md): one evening, from the first words to the last.
@@ -18,9 +22,9 @@ You need Node.js 24.2 or later, and nothing else.
 
 1. Run `npm start` in this folder.
 2. Open <http://localhost:8770/dm> and choose a PIN.
-3. Point each tablet's camera at the QR code in the **Party** tab, and press the link. If it does not open, press **Try another** under the code. In Safari, select **Share** > **Add to Home Screen** for a full-screen app.
+3. Point each tablet or phone's camera at the QR code in the **Party** tab, and press the link. If it does not open, press **Try another** under the code. To put DoR on the home screen, see [the start guide](docs/start.md#3-get-the-players-in).
 
-If a tablet cannot connect, allow Node.js through Windows Firewall on private networks.
+If a tablet or phone cannot connect, allow Node.js through Windows Firewall on private networks.
 
 ## What each screen does
 
@@ -33,6 +37,12 @@ If a tablet cannot connect, allow Node.js through Windows Firewall on private ne
 
 The app rolls until somebody presses **I have real dice** on a roll. Then that device asks for the number on their die. Each device remembers, so one player can use real dice while another uses the app's. Bonuses are always added for you.
 
+<p>
+<img src="docs/pictures/pick-a-hero.webp" alt="A phone showing Pick a hero, with a picture and one line for each class." width="260">
+<img src="docs/pictures/roll.webp" alt="A phone after a roll: a gold twenty-sided die, and the total, 11, from 9 plus 2." width="260">
+<img src="docs/pictures/waiting.webp" alt="A phone while another player has their turn, asking what this player will do next." width="260">
+</p>
+
 ## Play levels
 
 Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains. The hero stays the same, so you can change the level at any time from the hero's sheet on the Dungeon Master screen. Monsters and items are the full versions at every level.
@@ -44,6 +54,8 @@ Before a fight, the **Table** tab shows how hard it is for the heroes on the map
 ## Adventures
 
 Select **Adventures** on the Dungeon Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
+
+<img src="docs/pictures/adventures.webp" alt="The list of ready-made adventures, each with its level, its number of maps and an Add button." width="720">
 
 **What next?** at the top of the **Table** tab suggests the next step, with words to say and a button that does it. Press **Give me a story idea** when things slow down.
 
@@ -86,9 +98,11 @@ When it is a player's turn in a fight, their screen asks **What do you want to d
 
 At 8+ and 11+, the screen shows up to three big buttons with pictures, and the best one is gold. The rest is under **More choices**. If they press **I am done** too soon, it asks them to press again.
 
+<img src="docs/pictures/turn.webp" alt="A tablet on a player’s turn. The choices are on the left, and the squares the hero can reach are bright on the map.">
+
 **While they wait,** players choose a plan for their next turn, such as **Help Kit**. It comes first when their turn starts. Then they get something to spot, such as how many monsters can still fight. **Ask if they are finished** on your screen gives a slow player a nudge before you move on.
 
-On an iPad, their turn fills the hero page with a big portrait and only these choices. **Show my whole page** brings the rest back. On a phone, the map follows the hero. **See it all** shows everything they have seen, and pressing it again goes back.
+On a tablet, their turn fills the hero page with a big portrait and only these choices. **Show my whole page** brings the rest back. On a phone, the map follows the hero. **See it all** shows everything they have seen, and pressing it again goes back.
 
 Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. A friend is never picked, and an attack on one asks first. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
@@ -176,6 +190,8 @@ Pick a map, open **Map tools** and press **Print this map**. You choose what com
 Print at actual size, or 100%. **Fit to page** makes the squares too small.
 
 ## Badges
+
+<img src="docs/pictures/badges.webp" alt="A new player’s trophy cabinet, with a shelf for each kind of badge." width="720">
 
 - Players earn badges for learning the big ideas of D&D, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. They stand in a trophy cabinet, which opens from the hero's page. A badge they do not have yet is dim, and pressing it says how to win it. A full shelf wins a cup. On the table map, **Trophies** shows everyone's cabinet. The badges stay with a hero you save as a file.
 - You earn badges too, for lessons you finish and for good Dungeon Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. Open your cabinet, and each player's, from the **Party** tab. A practice game earns one badge, **Dress rehearsal**.
@@ -272,7 +288,7 @@ To rehearse without the family, open **Settings** on the Dungeon Master screen a
 - The box **What do you say to them?** starts with words you can use: the scene first, then an answer to the last player. Change them, or press **Say it**. When a player needs a roll, **Say it** asks for it. Turn the lessons off to start with an empty box.
 - Say it in your own words when you can. One of them reacts, and you get a tip on what you said.
 - **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.
-- **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet.
+- **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet or phone.
 
 The Dungeon Master screen must stay open, because it runs the pretend players. They use weapons, cantrips, healing spells and potions, but no other spells.
 
@@ -312,13 +328,17 @@ In a fight, the turn order runs along the top of the map. Press a name to see th
 
 ## A map for the whole table
 
+<img src="docs/pictures/table.webp" alt="The table map. The turn order shows at the top and bottom, turned to face both sides of the table.">
+
 To lay a tablet on the table as a shared map, choose **The map on the table** in the **Party** tab and point its camera at the code. Or open `/table` on it, such as `http://192.168.1.20:8770/table`. It shows only what the players may see, follows the map you show them, and lets them move any hero. It moves in on the part you are playing in, and shows each roll the players may see in large numbers. In a fight, only the hero whose turn it is can move. **Turn the map round** spins the map half way, for a tablet or a screen that faces the other side of the table. The names turn too, so the people sitting there can read them. Each device remembers its own choice.
 
 The pieces act out what happens: they walk, lunge, throw, cast, dodge, fall over and cheer, with the damage in large numbers. This works even on a device set to show less motion. To turn it off, press **Stop the moving**. **Full screen** hides the browser's bars. An iPhone does not have it.
 
-In Safari, you can also use **Share** > **Add to Home Screen** to open it without the browser bars. To stop the screen going dark, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never** while you play, and plug the tablet in.
+To stop the screen going dark, plug the tablet in and change its screen timeout while you play. On Android, look for **Screen timeout** in the display settings, and pick the longest time. On an iPad, set **Settings** > **Display & Brightness** > **Auto-Lock** to **Never**. On an iPad you can also open the map without the browser bars, with **Share** > **Add to Home Screen** in Safari.
 
 ## Telling the story
+
+<img src="docs/pictures/story.webp" alt="The Dungeon Master screen at the start of a map. The panel shows the goal, what is left to do, and the words to read out.">
 
 - When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
 - Each map has a goal, such as "Get Granny's recipe back". The players see it above their map, and you see it at the top of the **Table** tab with what is left to do. A gold flag marks the place to go, and an arrow points to it when it is out of view.
@@ -335,9 +355,9 @@ Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow 
 
 It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Turn sound on** on that tablet, then clear **Play on this screen** in the **Music** box.
 
-Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Dungeon Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet at the bottom of its **Hero** page.
+Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Dungeon Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet or phone at the bottom of its **Hero** page.
 
-An iPad stays silent until somebody touches its screen once.
+A tablet or phone stays silent until somebody touches its screen once.
 
 To use your own track, save it in `data/uploads/music` with a mood as its name, such as `battle.mp3`, then restart. The names are `calm`, `tavern`, `forest`, `cave`, `spooky`, `storm`, `magic`, `battle` and `victory`. MP3, M4A, OGG and WAV work, but Safari may not play OGG.
 
@@ -413,7 +433,7 @@ DoR writes each save fully to the disk before it replaces the last one, so a pow
 ## Good to know
 
 - **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
-- With a picture map, kids see fog over it, but the tablet downloads the whole picture. Drawn maps do not have this gap.
+- With a picture map, kids see fog over it, but the tablet or phone downloads the whole picture. Drawn maps do not have this gap.
 - Heroes start at level 1. To put a level, a score or a condition right by hand, use the hero's sheet on the Dungeon Master screen.
 - When a hero casts with a bigger spell slot, roll the extra real dice and type the total.
 - Everything is saved in `data/`. Copy that folder to keep all of it, including adventures you made and pictures you swapped. If `state.json` is ever damaged, DoR stops and tells you which backup to use.

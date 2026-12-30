@@ -5,7 +5,7 @@ import { propNames } from './worlds.js';
 
 export const STYLES = {
   careful: ['Careful', 'Stays back, heals early and checks for traps.'], reckless: ['Reckless', 'Runs in and hits things.'],
-  helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You or a tablet plays this one.'],
+  helpful: ['Helpful', 'Looks after the others.'], distracted: ['Easily distracted', 'Wanders off, and asks odd questions.'], me: ['Played by a person', 'You play this one, or somebody on a tablet or phone.'],
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 export const seen = (map, t) => !t.hidden && !R.tooDark(map, t) && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1');

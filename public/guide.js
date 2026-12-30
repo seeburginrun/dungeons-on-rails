@@ -89,7 +89,7 @@ function lostSteps(map, title) {
  */
 export function nextSteps(game, map, book, srd) {
   const heroes = Object.values(game.heroes), e = game.encounter, name = (t) => game.heroes[t.heroId]?.name ?? t.name, steps = [];
-  if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Point each tablet’s camera at the code in the Party tab, and pick a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
+  if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Point each tablet or phone’s camera at the code in the Party tab, and pick a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
   if (!map) return [{ learn: 'adventure', title: 'Pick an adventure', text: 'The story, maps and monsters come ready to play.', button: 'Pick an adventure', go: { dialog: 'adventures' } }];
 
   const last = game.rolls.at(-1), waiting = game.requests.map((q) => [q, q.heroIds.filter((h) => !q.results[h])]);
@@ -264,7 +264,7 @@ export function playerNext(game, hero, mine, waiting) {
 export const dmTour = () => [
   { at: 'guide', tab: 'table', title: 'Welcome, Dungeon Master', text: 'You tell the story and play the monsters. This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
   { at: 'maps', title: 'Pick a story', text: 'Adventures has stories ready to play, with maps and monsters. New map lets you draw your own.' },
-  { at: 'join', tab: 'party', title: 'Get the players in', text: 'Point each tablet’s camera at this code, on the same Wi-Fi. Each player picks a hero there.' },
+  { at: 'join', tab: 'party', title: 'Get the players in', text: 'Point each tablet or phone’s camera at this code, on the same Wi-Fi. Each player picks a hero there.' },
   { at: 'help', tab: 'table', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. The rest is explained when you first need it. To see this again, open Settings.' },
 ];
 export const playerTour = (hero, { next }) => [

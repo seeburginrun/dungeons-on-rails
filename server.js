@@ -449,9 +449,9 @@ if (import.meta.main) {
   } else {
     createApp(dataDir, process.env.DOR_PIN).listen(port, () => {
       console.log(`Dungeon Master: http://localhost:${port}/dm`);
-      // In Docker these are the container's own addresses, and no tablet can reach them.
-      if (existsSync('/.dockerenv')) console.log('Tablets:        use the address of the computer that runs Docker');
-      else for (const a of lanAddresses()) console.log(`Tablets:        http://${a}:${port}/`);
+      // In Docker these are the container's own addresses, and no tablet or phone can reach them.
+      if (existsSync('/.dockerenv')) console.log('Players:        use the address of the computer that runs Docker');
+      else for (const a of lanAddresses()) console.log(`Players:        http://${a}:${port}/`);
     });
     for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
   }

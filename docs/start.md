@@ -31,7 +31,10 @@ Leave the terminal open while you play. If Windows asks, allow Node.js on privat
 2. Point each phone or tablet's camera at the code, and press the link. If the page does not load, press **Try another** under the code.
 3. Each player presses **Make a new hero**, picks a picture, types a name and picks their age: 8+, 11+, 14+ or Adult. The age sets how much help they get.
 
-On an iPhone or iPad, **Share** > **Add to Home Screen** in Safari makes DoR open full screen.
+To put DoR on the home screen:
+
+- **Android:** in Chrome, open the menu (three dots) and press **Add to Home screen**. DoR opens in the browser, with its bars.
+- **iPhone or iPad:** in Safari, press **Share** > **Add to Home Screen**. DoR opens full screen.
 
 ## 4. Pick a story
 
@@ -49,7 +52,7 @@ On an iPhone or iPad, **Share** > **Add to Home Screen** in Safari makes DoR ope
 
 | What you see | Try this |
 | --- | --- |
-| A tablet cannot open the page | Check it is on the same Wi-Fi, not a guest network. On Windows, allow Node.js through the firewall on private networks |
+| A tablet or phone cannot open the page | Check it is on the same Wi-Fi, not a guest network. On Windows, allow Node.js through the firewall on private networks |
 | The page says it cannot reach the game | Check the server is still running |
 | You forgot the PIN | Stop the server, run `node server.js --reset-pin`, and start it again. On Unraid, edit the container and type a new one in **Dungeon Master PIN** |
 

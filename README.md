@@ -229,7 +229,7 @@ To start from a ready-made adventure, add it, change it and save it under a new 
 Open **Map tools** > **Adventures** and press **Bring one in**. DoR shows you what is in the file first, and you untick anything you do not want.
 
 - [One Page Dungeon](https://watabou.github.io/dungeon.html) makes a small dungeon with a story. Export it as JSON.
-- [donjon](https://donjon.bin.sh/5e/dungeon/) makes bigger dungeons with monsters, traps and treasure. DoR shows up to 60 by 60 squares, so pick a small or medium one, and download the JSON.
+- [donjon](https://donjon.bin.sh/5e/dungeon/) makes bigger dungeons with monsters, traps and treasure. DoR shows up to 120 by 120 squares, which is enough for a large one. Download the JSON.
 - Dungeondraft and other map makers can save a map as Universal VTT (`.dd2vtt`, `.uvtt`). DoR uses the picture and its grid. The walls do not stop anyone yet.
 - For an adventure in words, paste it in or choose a `.md` or `.txt` file. Each chapter becomes a plain room. DoR finds the monsters, rolls and gold, and hides them on the map until you want them.
 - A file somebody saved from DoR.

@@ -32,6 +32,10 @@ export const SOUNDS = {
   zap(k, t) { k.slide(t, 'sawtooth', 2100, 180, 0.22, 0.26); k.slide(t, 'square', 1400, 120, 0.2, 0.08); },
   growl(k, t) { times(9, (i) => k.slide(t + i * 0.05, 'sawtooth', 105 - i * 4, 62, 0.06, 0.2)); k.gust(t, 700, 250, 0.45, 0.3); },
   cast(k, t) { [67, 71, 74, 78, 83].forEach((m, i) => k.bell(t + i * 0.05, m, 0.06)); k.gust(t, 900, 4500, 0.5, 0.14); },
+  // Somebody points at the map, a trap goes off, and a spell runs out.
+  point(k, t) { k.bell(t, 88, 0.12); k.bell(t + 0.12, 93, 0.1); },
+  trap(k, t) { k.tick(t, 0.5); k.drum(t + 0.05, 0.7, 120); k.gust(t + 0.05, 3000, 600, 0.2, 0.5); },
+  fade(k, t) { [78, 74, 69].forEach((m, i) => k.bell(t + i * 0.12, m, 0.05)); },
   miss(k, t) { k.gust(t, 2200, 500, 0.3, 0.7); k.slide(t + 0.2, 'sine', 330, 210, 0.2, 0.08); },
   crit(k, t) { [62, 69, 74].forEach((m, i) => k.brass(t + i * 0.1, i < 2 ? 0.12 : 0.6, m, 0.13)); k.drum(t, 0.6); },
   // Spells with no damage.
@@ -124,6 +128,9 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
   if (wonNow(after) && !wonNow(before)) add('levelup', hit + 0.5);
   if ((after.encounter?.cheers?.length ?? 0) > (before.encounter?.cheers?.length ?? 0)) add('cheer');
   if (after.encounter && !before.encounter) add('horn');
+  if (after.points?.at(-1) && after.points.at(-1).id !== before.points?.at(-1)?.id) add('point');
+  if (after.requests.some((q) => q.trap && !before.requests.some((p) => p.id === q.id))) add('trap');
+  if (after.faded && after.faded.id !== before.faded?.id && (!mine || after.faded.hero === mine)) add('fade');
   if (myPiece && after.encounter?.turn === myPiece && before.encounter?.turn !== myPiece) add('turn', hit && hit + 0.6);
   return out;
 }
@@ -192,7 +199,7 @@ export function playsFor(before, after) {
     const at = Math.max(hit, known.has(r.id) ? 0 : wait(r));
     type = r.type;
     hit = at;
-    if (!b.tokens[id].heroId) out.push({ kind: 'hurt', on: id, n: r.took ?? r.total, type: r.type, crit: !!r.crit, at });
+    if (!b.tokens[id].heroId) out.push({ kind: 'hurt', on: id, n: (r.caught ? r.took?.[id] : r.took) ?? r.total, type: r.type, crit: !!r.crit, at });
   }
   for (const t of all) {
     const was = a.tokens[t.id], h = after.heroes[t.heroId], old = before.heroes[t.heroId];

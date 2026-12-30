@@ -325,6 +325,8 @@ export function doorsBetween(map, heroes) {
 export const replyTo = (game, hero) => { const r = game?.reply; return !r ? null : r.hero === hero ? r : (r.also ?? []).filter((x) => x.hero === hero).map((x) => ({ ...x, how: r.how }))[0] ?? null; };
 /** Whether a hero who is down has finished rolling death saves: safe, or lost. */
 export const deathDone = (h) => h.hp <= 0 && (h.death?.good >= 3 || h.death?.bad >= 3);
+/** The most squares a map can have on one side. A big dungeon from donjon needs about 110. */
+export const MAX_SIDE = 120;
 export const feet = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 5;
 
 /** Conditions that stop a hero from moving. */
@@ -382,7 +384,7 @@ export function doorUpright(at, cols, rows, i) {
 /** What it costs to step onto a square, in feet. easy: slow ground that does not slow them. */
 const stepCost = (map, i, easy = '') => (SLOW.includes(map.terrain[i]) && !easy.includes(map.terrain[i]) ? 10 : 5);
 /** Feet to walk from one square to every other, round walls and shut doors. Slow ground costs double. Infinity where there is no way. Nobody cuts the corner of a wall. */
-export function walk(map, from, easy) {
+export function walk(map, from, easy, most = Infinity) {
   const { cols, rows } = map, out = Array(cols * rows).fill(Infinity), start = from.y * cols + from.x, solid = (x, y) => solidAt(map, y * cols + x);
   // Squares wait in a list for each distance, so the nearest always goes next.
   const lists = [[start]];
@@ -393,7 +395,7 @@ export function walk(map, from, easy) {
     lists[0] = [];
     for (const i of open) if (gap(i) === near) { out[i] = near * 5; (lists[near] ??= []).push(i); }
   }
-  for (let n = 0; n < lists.length; n++) for (const i of lists[n] ?? []) {
+  for (let n = 0; n < lists.length && n <= most; n++) for (const i of lists[n] ?? []) {
     if (out[i] < n * 5) continue;
     const x = i % cols, y = Math.floor(i / cols);
     for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
@@ -433,13 +435,14 @@ export function glow(map, eyes) {
 export const tooDark = (map, t) => !!map.dark && map.glow?.[t.y * map.cols + t.x] === '0';
 /** The squares walked through on the shortest way, last one first. */
 export function wayTo(map, from, to) {
-  const { cols } = map, far = walk(map, from), out = [];
+  const { cols, rows } = map, far = walk(map, from), out = [];
   for (let at = to; far[at.y * cols + at.x] < Infinity;) {
     const here = at.y * cols + at.x, left = far[here] - stepCost(map, here);
     if (left <= 0) break;
-    const back = walk(map, at, SLOW), off = (j) => Math.hypot((j % cols) - from.x, Math.floor(j / cols) - from.y);
+    const back = walk(map, at, SLOW, 0), off = (j) => Math.hypot((j % cols) - from.x, Math.floor(j / cols) - from.y);
     // Of the ways that are as short, the straightest.
-    const i = far.reduce((n, d, j) => (back[j] === 5 && d === left && (n < 0 || off(j) < off(n)) ? j : n), -1);
+    let i = -1;
+    for (let y = Math.max(0, at.y - 1); y <= Math.min(rows - 1, at.y + 1); y++) for (let x = Math.max(0, at.x - 1); x <= Math.min(cols - 1, at.x + 1); x++) { const j = y * cols + x; if (back[j] === 5 && far[j] === left && (i < 0 || off(j) < off(i))) i = j; }
     if (i < 0) break;
     out.push((at = { x: i % cols, y: Math.floor(i / cols) }));
   }

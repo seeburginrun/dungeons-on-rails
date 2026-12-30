@@ -89,12 +89,12 @@ export function SpellPicker({ cls, srd, level, chosen, onToggle, max, brief, ski
 }
 const SpellText = ({ s, brief }) => html`<p class="muted">${s.time}, range ${s.range.toLowerCase()}, lasts ${s.duration.toLowerCase()}${s.conc ? ', needs concentration' : ''}${s.from ? `. From ${s.from}` : ''}</p><${Rules} text=${s.text} brief=${brief} />`;
 
-export function HeroMagic({ h, srd, dm, startRoll }) {
+export function HeroMagic({ h, srd, dm, startRoll, aim }) {
   // Spells that hit or heal start their roll. The rest are cast at once.
   const blows = R.attacks(h, srd), cures = R.heals(h, srd), cast = (k) => {
     const attack = blows.find((a) => a.id === k), heal = cures.find((x) => x.id === k), slot = R.slotFor(h, srd, srd.spells[k].level, k);
     if ((attack || heal) && !startRoll) return null;
-    return html`<button type="button" class="btn btn--primary" disabled=${slot === null} onClick=${async () => { if (attack || heal) startRoll({ ...(attack ? { attack } : { heal }), hero: h }); else if (await act('castSpell', { hero: h.id, spell: k })) toast(`${h.name} casts ${srd.spells[k].name}! Tell the Game Master what you want it to do.`); }}>${slot === null ? 'No slots left' : 'Cast it'}</button>`;
+    return html`<button type="button" class="btn btn--primary" disabled=${slot === null} onClick=${async () => { if (attack || heal) startRoll({ ...(attack ? { attack } : { heal }), hero: h }); else if (aim?.({ spell: k, hero: h })) return; else if (await act('castSpell', { hero: h.id, spell: k })) toast(`${h.name} casts ${srd.spells[k].name}! Tell the Game Master what you want it to do.`); }}>${slot === null ? 'No slots left' : 'Cast it'}</button>`;
   };
   const [p, playButton] = usePlay(h, dm);
   const cls = srd.classes[h.class], now = cls.levels[h.level - 1], slots = R.slots(h, srd), top = slots.findLastIndex((n) => n > 0) + 1;

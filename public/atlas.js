@@ -4,6 +4,7 @@ import { art, Dialog, Icon, Pills, toast } from './ui.js';
 import { CELL, draw, sharp } from './map.js';
 import { printPage } from './paper.js';
 import { inside } from './things.js';
+import { SPOTS, spotWords } from './spots.js';
 import { ABILITIES, PROPS, signed } from './rules.js';
 import { numbered, pagesFor, shown } from './tiles.js';
 import { propNames } from './worlds.js';
@@ -37,6 +38,10 @@ async function paint(map, show, secrets) {
     if (secrets) badge(letter(i), (p.x + 0.75) * CELL, (p.y + 0.7) * CELL, false, p.hidden);
   }
   if (secrets) for (const { n, token: t } of numbered(map)) badge(n, (t.x + t.size / 2) * CELL, (t.y + t.size / 2) * CELL, true, t.hidden);
+  for (const [i, p] of Object.values(map.spots ?? {}).entries()) if (secrets) {
+    g.strokeStyle = '#000'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(p.x * CELL, p.y * CELL, p.size * CELL, p.size * CELL); g.setLineDash([]);
+    badge(`!${i + 1}`, (p.x + 0.35) * CELL, (p.y + 0.35) * CELL, true);
+  } else if (p.what === 'stairs' && p.seen) { g.strokeStyle = '#000'; g.lineWidth = 4; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo((p.x + 0.15) * CELL, (p.y + 0.2 + k * 0.2) * CELL); g.lineTo((p.x + 0.85 - k * 0.15) * CELL, (p.y + 0.2 + k * 0.2) * CELL); } g.stroke(); }
   if (map.exit) {
     const x = map.exit.x * CELL, y = map.exit.y * CELL;
     g.beginPath(); g.arc(x + 24, y + 24, 19, 0, 7); g.fillStyle = '#ffd75e'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#000'; g.stroke();
@@ -71,12 +76,14 @@ function whole(all, show, map, high, label) {
 
 const lines = (text) => text.split('\n').filter((x) => x.trim()).map((x, i) => html`<p key=${i}>${x}</p>`);
 /** Everything the Game Master needs to run this map with the screens off. */
-function Secrets({ map, srd, drawn }) {
+function Secrets({ map, maps, srd, drawn }) {
+  const spots = Object.values(map.spots ?? {});
   const { goal, read, notes, out, rolls = [] } = map.scene ?? {}, foes = numbered(map), things = Object.values(map.props ?? {}), names = propNames(PROPS, document.documentElement.dataset.world), what = (key) => { const [kind, k] = key.split(':'); return kind === 'skill' ? srd.skills[k].name : `${ABILITIES[k] ?? 'Dice'}${kind === 'save' ? ' save' : ''}`; };
   return html`<section class="paper-sheet"><header class="paper-title"><h1>${map.name}</h1><p>Only for the Game Master. A dashed edge means hidden.</p></header>${drawn}
     ${goal && html`<p><strong>Their goal:</strong> ${goal}</p>`}
     ${foes.length > 0 && html`<div><h2>Monsters and people</h2><table><thead><tr><th scope="col">No.</th><th scope="col">Who</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Attacks</th><th scope="col">HP left</th></tr></thead><tbody>${foes.map(({ n, name, token: t }) => html`<tr key=${n}><th scope="row">${n}</th><td>${name}${t.friend ? ' (friend)' : ''}${t.hidden ? ' (hidden)' : ''}</td><td>${t.ac}</td><td>${t.maxHp}</td><td>${(t.attacks ?? []).map((a) => `${a.name} ${signed(a.bonus)}, ${a.dice} ${(a.type ?? '').toLowerCase()}`.trim()).join('. ')}</td><td class="paper-blank"></td></tr>`)}</tbody></table></div>`}
     ${things.length > 0 && html`<div><h2>Things</h2><table><tbody>${things.map((p, i) => (p.gold || p.items.length || p.hidden) && html`<tr key=${p.id}><th scope="row">${letter(i)}</th><td>${names[p.kind]}${p.hidden ? ' (hidden)' : ''}</td><td>${p.gold || p.items.length ? `Inside: ${inside(p)}` : 'Empty'}</td></tr>`)}</tbody></table>${things.some((p) => !p.gold && !p.items.length && !p.hidden) && html`<p>${things.some((p) => p.gold || p.items.length || p.hidden) ? 'The other things are empty.' : 'All of them are empty.'} You can put something in any of them.</p>`}</div>`}
+    ${spots.length > 0 && html`<div><h2>Surprises and pins</h2><table><tbody>${spots.map((p, i) => html`<tr key=${p.id}><th scope="row">!${i + 1}</th><td>${SPOTS[p.what][0]}${p.title ? `: ${p.title}` : ''}</td><td>${p.what === 'pin' ? '' : `${spotWords(p, maps)}. `}${p.text}</td></tr>`)}</tbody></table></div>`}
     ${read && html`<div><h2>Read this out</h2>${lines(read)}</div>`}
     ${rolls.length > 0 && html`<div><h2>Rolls to ask for</h2>${rolls.map((q, i) => html`<p key=${i}><strong>${q.label}</strong> (${what(q.key)}${q.dc != null ? `, ${q.dc} or more` : ''}). ${q.success ? `If it works: ${q.success}` : ''} ${q.fail ? `If not: ${q.fail}` : ''}</p>`)}</div>`}
     ${notes && html`<div><h2>Your notes</h2>${lines(notes)}</div>`}
@@ -99,7 +106,7 @@ export function PrintMap({ map, game, srd, teach, onClose }) {
     try {
       const all = pages > 0 && await paint(map, show, false), every = shown(map, false), dm = secrets && every.some(Boolean) && await paint(map, every, true);
       await printPage(html`${size === 'inch' ? tiles.map((t, i) => html`<section class="paper-sheet" key=${i}><${Drawn} name=${`${map.name}, page ${i + 1}`} of=${page(all, show, map, t, sideways, `${map.name}. Page ${i + 1} of ${tiles.length}: row ${t.row}, place ${t.col} from the left. One square is one inch.`, DOTS)} size=${sideways ? [`${t.h + LABEL}in`, `${t.w}in`] : [`${t.w}in`, `${t.h + LABEL}in`]} /></section>`) : pages > 0 && html`<section class="paper-sheet">${whole(all, show, map, 268, map.name)}</section>`}
-        ${secrets && html`<${Secrets} map=${map} srd=${srd} drawn=${dm && whole(dm, every, map, 105, '')} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
+        ${secrets && html`<${Secrets} map=${map} maps=${game.maps} srd=${srd} drawn=${dm && whole(dm, every, map, 105, '')} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
     } catch (e) { toast(e.message); }
     setBusy(false);
   };

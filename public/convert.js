@@ -1,7 +1,7 @@
 // Turns files from free map makers, and the words of an adventure, into DoR scenes. No drawing and no network here, so it can be tested on its own.
-import { SKILL_HELP } from './rules.js';
+import { MAX_SIDE, SKILL_HELP } from './rules.js';
 
-const MOST = 60, clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s), tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const MOST = 60, SIDE = MAX_SIDE, clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s), tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const plain = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const singular = (w) => w.replace(/wolves$/, 'wolf').replace(/thieves$/, 'thief').replace(/men$/, 'man').replace(/ies$/, 'y').replace(/(sh|ch|x|ss)es$/, '$1').replace(/([^s])s$/, '$1');
 export class CannotRead extends Error {}
@@ -31,7 +31,7 @@ function draw(cells) {
   const at = [...cells.keys()].map((k) => k.split(',').map(Number));
   if (!at.length) cannot('There is no floor in that map.');
   const x0 = Math.min(...at.map((p) => p[0])) - 1, y0 = Math.min(...at.map((p) => p[1])) - 1, cols = Math.max(5, Math.max(...at.map((p) => p[0])) - x0 + 2), rows = Math.max(5, Math.max(...at.map((p) => p[1])) - y0 + 2);
-  if (cols > MOST || rows > MOST) cannot(`That map is ${cols} by ${rows} squares. DoR can show up to ${MOST} by ${MOST}. Make a smaller one, and try again.`);
+  if (cols > SIDE || rows > SIDE) cannot(`That map is ${cols} by ${rows} squares. DoR can show up to ${SIDE} by ${SIDE}. Make a smaller one, and try again.`);
   const near = (x, y) => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => cells.has(`${x + a},${y + b}`)));
   return { map: Array.from({ length: rows }, (_, y) => Array.from({ length: cols }, (_, x) => cells.get(`${x + x0},${y + y0}`) ?? (near(x + x0, y + y0) ? '#' : '0')).join('')), shift: (x, y) => ({ x: Math.round(x) - x0, y: Math.round(y) - y0 }) };
 }
@@ -123,7 +123,7 @@ export function fromOnePage(o, find) {
 export function fromVtt(v, fileName) {
   const size = v.resolution?.map_size, cols = Math.round(size?.x), rows = Math.round(size?.y);
   if (!(cols > 0 && rows > 0) || typeof v.image !== 'string') cannot('That map file has no picture in it.');
-  if (cols > MOST || rows > MOST) cannot(`That map is ${cols} by ${rows} squares. DoR can show up to ${MOST} by ${MOST}. Save it in smaller parts, and try again.`);
+  if (cols > SIDE || rows > SIDE) cannot(`That map is ${cols} by ${rows} squares. DoR can show up to ${SIDE} by ${SIDE}. Save it in smaller parts, and try again.`);
   const data = v.image.replace(/^data:[^,]*,/, ''), type = data.startsWith('iVBOR') ? 'image/png' : data.startsWith('/9j/') ? 'image/jpeg' : data.startsWith('UklGR') ? 'image/webp' : cannot('The picture in that map file is a kind DoR cannot show.');
   const w = Math.max(5, cols), h = Math.max(5, rows);
   return { scene: { name: clip(fileName, 40), mood: null, map: Array.from({ length: h }, () => '0'.repeat(w)), start: { x: Math.floor(w / 2), y: h - 1 }, goal: '', read: '', notes: 'The walls are part of the picture, so heroes can walk through them. Uncover the fog as they explore.', rolls: [], monsters: [], props: [] }, picture: { data, type }, left: [] };

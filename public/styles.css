@@ -786,3 +786,36 @@ a.btn { text-decoration: none; }
 /* On the last page the balloons stay at the sides, away from the words. */
 .ending .party-air { -webkit-mask-image: linear-gradient(to right, #000 8%, transparent 24%, transparent 76%, #000 92%); mask-image: linear-gradient(to right, #000 8%, transparent 24%, transparent 76%, #000 92%); }
 .more-below { position: sticky; z-index: var(--z-sticky); bottom: max(var(--space-md), env(safe-area-inset-bottom)); display: block; margin: 0 auto; }
+
+/* Pointing at the map, spell shapes, and surprises on the floor. */
+.shade { position: absolute; inset: 0; pointer-events: none; --shade: var(--hero-orange); }
+.shade path { fill: var(--shade); fill-opacity: 0.34; stroke: var(--shade); stroke-width: 2; }
+.shade text { fill: var(--color-paper); stroke: var(--map-ink); stroke-width: 4; paint-order: stroke; font: 800 14px var(--font-body); text-anchor: middle; }
+[data-theme="dark"] .shade text { fill: var(--color-ink); }
+.shade--far { --shade: var(--color-error); }
+.shade--lasting { --shade: var(--hero-plum); }
+.shade--lasting path { fill-opacity: 0.24; stroke-dasharray: 6 5; }
+.shade--blast path { animation: flare 0.9s ease-in-out infinite alternate; }
+@keyframes flare { to { fill-opacity: 0.62; } }
+.aim-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-md); color: var(--on-leather); background: var(--hide); border-bottom: 2px solid var(--trim); }
+.aim-bar p { margin: 0; }
+.aim-bar strong { color: var(--gilt); }
+.spot { opacity: 0.95; }
+.spot svg { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; overflow: visible; }
+.spot path { fill: var(--gilt); stroke: var(--map-ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.spot--stairs path { fill: none; stroke-width: 5; }
+.spot--stairs svg { background: var(--gilt); border: 3px solid var(--map-ink); border-radius: var(--radius-input); }
+.spot--trap path { fill: var(--color-accent-2); }
+.spot.is-secret::before { content: ""; position: absolute; inset: 2px; border: 2px dashed var(--gilt); border-radius: var(--radius-input); background: var(--map-reach); }
+.spot.is-done { opacity: 0.45; }
+.point { position: absolute; inset: 0 auto auto 0; width: 48px; height: 48px; pointer-events: none; }
+.point i { position: absolute; inset: 0; border: 5px solid var(--point); border-radius: 50%; animation: ping 1.2s ease-out infinite; }
+.point i + i { animation-delay: 0.6s; }
+.point svg { position: absolute; inset: -44px 0 auto; width: 48px; height: 48px; animation: bob 0.7s ease-in-out infinite alternate; }
+.point path { fill: var(--point); stroke: var(--map-ink); stroke-width: 3; stroke-linejoin: round; }
+@keyframes ping { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes bob { to { transform: translateY(8px); } }
+.lasting-line { margin: 0; padding: var(--space-xs) var(--space-md); color: var(--on-leather); background: var(--hide); }
+.lasting-line strong { color: var(--gilt); }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) :is(.point i, .point svg, .shade--blast path) { animation: none; } }
+:root[data-motion="off"] :is(.point i, .point svg, .shade--blast path) { animation: none; }

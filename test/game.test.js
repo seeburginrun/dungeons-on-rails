@@ -10,6 +10,7 @@ import { SONGS } from '../public/music.js';
 import { momentsFor, playsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
 import { monsters } from '../monsters.js';
 import { GUIDES } from '../public/guides.js';
+import { areaOf, covers, lasts } from '../public/spells.js';
 import { qr } from '../public/qr.js';
 import * as R from '../public/rules.js';
 import * as G from '../public/grow.js';
@@ -1856,7 +1857,7 @@ test('maps from free map makers and pasted stories become scenes DoR can play', 
   assert.deepEqual([vtt.name, vtt.picture.type, vtt.scenes[0].map.length], ['My Inn', 'image/png', 12]);
   const file = '00000000-0000-4000-8000-000000000000.jpg';
   assert.equal(add({ ...vtt, scenes: [{ ...vtt.scenes[0], image: file }] }).image, file);
-  for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":90,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
+  for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":130,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
 });
 
 test('badges: players and the Game Master earn them, practice does not count, and progress belongs to the table', () => {
@@ -2229,4 +2230,129 @@ test('heroes who are badly hurt are offered a rest before the next map', () => {
   assert.match(go().button, /hurt as they are/);
   t.dm(...steps().find((s) => s.title === 'Rest first').do);
   assert.doesNotMatch(go().button, /hurt/);
+});
+
+/* The five things on the map: pointing, spell shapes, surprises, what is still going, and pins. */
+const wizard = (t, spells) => { const h = t.kid('createHero', hero({ name: 'Fern', class: 'wizard', skills: ['arcana', 'history'], abilities: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 } })).hero; Object.assign(t.s.heroes[h], { level: 5, spells, hp: 30 }); return h; };
+const field = (cols = 20, rows = 20, walls = []) => ({ cols, rows, terrain: Array.from({ length: cols * rows }, (_, i) => (walls.some(([x, y]) => y * cols + x === i) ? '#' : 'f')).join(''), tokens: {} });
+
+test('a spell shape covers the squares the rules give it, and stops at walls', () => {
+  const from = { x: 5, y: 5 }, n = (id, at, map = field()) => covers(map, areaOf(id, srd.spells[id]), from, at).length;
+  assert.deepEqual(areaOf('fireball', srd.spells.fireball), { shape: 'Sphere', size: 20, wide: 0, own: false });
+  assert.equal(n('fireball', { x: 10, y: 10 }), 52, 'a circle of 4 squares');
+  assert.equal(n('thunderwave', { x: 9, y: 5.5 }), 9, 'a cube of 3 by 3');
+  assert.ok(!covers(field(), areaOf('thunderwave', srd.spells.thunderwave), from, { x: 9, y: 5.5 }).includes(5 * 20 + 5), 'the caster is not in it');
+  assert.equal(n('burning-hands', { x: 12, y: 5.5 }), 1 + 3 + 3, 'a cone as wide as it is long');
+  assert.equal(n('lightning-bolt', { x: 12, y: 5.5 }), 14, 'a line to the edge of the map');
+  assert.equal(n('lightning-bolt', { x: 12, y: 5.5 }, field(20, 20, [[10, 5]])), 4, 'and only up to a wall');
+  assert.equal(n('spirit-guardians', { x: 0, y: 0 }), 48, 'all round the caster');
+  assert.equal(areaOf('magic-missile', srd.spells['magic-missile']), null);
+  assert.deepEqual([lasts(srd.spells.bless).left, lasts(srd.spells.bless).conc, lasts(srd.spells.fireball), lasts(srd.spells['mage-armor']).left], [10, true, null, null]);
+});
+test('a fireball catches everybody in it, and each one rolls', () => {
+  const t = table(), h = wizard(t, ['fireball']), map = t.dm('addMap', { name: 'Hall', cols: 20, rows: 20 }).map;
+  t.dm('addHeroes', { map, x: 1, y: 1 });
+  t.dm('addMonster', { map, monster: 'goblin-warrior', x: 10, y: 10, count: 2 });
+  t.dm('addMonster', { map, monster: 'goblin-warrior', x: 11, y: 12, hidden: true });
+  t.kid('attack', { hero: h, attack: 'fireball', at: { x: 11, y: 11 } });
+  const roll = t.last();
+  assert.equal(roll.caught.length, 3);
+  assert.equal(viewFor(t.s, false).rolls.at(-1).caught.length, 2, 'nobody learns about the hidden one');
+  t.kid('damage', { hero: h, roll: roll.id });
+  const step = nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters, srd)[0];
+  assert.equal(step.learn, 'blast');
+  t.dm(...step.do);
+  assert.equal(t.s.rolls.find((r) => r.kind === 'damage').applied.length, 3);
+  assert.ok(Object.values(t.s.maps[map].tokens).filter((x) => !x.heroId).every((x) => x.hp < x.maxHp));
+  assert.throws(() => t.kid('attack', { hero: h, attack: 'fireball', at: { x: 'a', y: 1 } }), Refused);
+});
+test('spells that last are counted, and being hurt can end one', () => {
+  const { t, map, heroToken, goblin } = fight(), h = wizard(t, ['bless', 'web', 'shield']);
+  t.dm('addHeroes', { map });
+  const me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId === h).id;
+  t.dm('startEncounter', { map });
+  for (const [k, n] of [[me, 30], [heroToken, 20], [goblin, 10]]) t.dm('setInitiative', { token: k, init: n });
+  t.dm('endTurn');
+  assert.equal(t.s.encounter.turn, me);
+  t.kid('castSpell', { hero: h, spell: 'bless' });
+  assert.deepEqual([t.s.lasting.length, t.s.lasting[0].left], [1, 10]);
+  for (let i = 0; i < 3; i++) t.dm('endTurn');
+  assert.equal(t.s.lasting[0].left, 9, 'one round has gone by');
+  t.kid('castSpell', { hero: h, spell: 'web', at: { x: 5, y: 5 } });
+  assert.deepEqual(t.s.lasting.map((x) => x.spell), ['web'], 'only one can have their attention');
+  assert.ok(viewFor(t.s, false).lasting[0].cells.length);
+  t.dm('settings', { reveal: false });
+  t.dm('hp', { hero: h, delta: -4 });
+  const q = t.s.requests.at(-1);
+  assert.deepEqual([q.key, q.dc], ['save:con', 10]);
+  t.kid('answer', { hero: h, request: q.id, dice: [1] });
+  assert.deepEqual([t.s.lasting, t.s.faded.name], [[], 'Web']);
+  t.dm('timeCondition', { token: goblin, condition: 'poisoned', rounds: 1 });
+  t.dm('endTurn'); t.dm('endTurn');
+  assert.deepEqual(t.s.maps[map].tokens[goblin].conditions, ['poisoned'], 'it still has it on its own turn');
+  t.dm('endTurn');
+  assert.deepEqual([t.s.maps[map].tokens[goblin].conditions, t.s.lasting], [[], []]);
+  t.kid('castSpell', { hero: h, spell: 'bless' });
+  assert.throws(() => t.kid('endSpell', { hero: t.s.maps[map].tokens[heroToken].heroId, spell: t.s.lasting[0].id }), /not your spell/);
+  t.kid('hp', { hero: h, delta: -500 });
+  assert.equal(t.s.lasting.length, 0, 'nobody holds on to a spell while they are down');
+});
+test('a trap stops a hero, stays a secret until then, and hurts when the roll fails', () => {
+  const { t, h, map, heroToken } = fight(), at = t.s.maps[map].tokens[heroToken], view = () => viewFor(t.s, false);
+  const trap = t.dm('addSpot', { map, what: 'trap', x: at.x + 2, y: at.y, title: 'Loose board', dice: '1d4', half: false }).spot;
+  const pin = t.dm('addSpot', { map, what: 'pin', x: at.x, y: at.y, title: 'My secret', text: 'The baker did it' }).spot;
+  assert.ok(!/Loose board|The baker/.test(JSON.stringify(view())), 'players know nothing');
+  t.kid('moveToken', { hero: h, token: heroToken, x: at.x + 4, y: at.y });
+  assert.equal(t.s.maps[map].tokens[heroToken].x, at.x + 2, 'they stop on it');
+  assert.equal(t.s.maps[map].spots[trap].harm, 'Piercing');
+  assert.ok(view().map.spots[trap] && !view().map.spots[pin]);
+  assert.equal(nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters, srd)[0].learn, 'trap');
+  const hp = t.s.heroes[h].hp;
+  t.kid('answer', { hero: h, request: t.s.requests[0].id, dice: [1] });
+  assert.equal(t.s.heroes[h].hp, hp, 'the Game Master speaks first');
+  assert.ok(!('trap' in view().rolls.at(-1)));
+  t.dm('tell');
+  assert.ok(t.s.heroes[h].hp < hp);
+  t.kid('moveToken', { hero: h, token: heroToken, x: at.x + 3, y: at.y });
+  t.kid('moveToken', { hero: h, token: heroToken, x: at.x + 2, y: at.y });
+  assert.equal(t.s.requests.length, 0, 'it goes off once');
+  assert.throws(() => t.kid('updateSpot', { spot: trap, done: true }), /Only the Game Master/);
+});
+test('stairs take everybody, and come out by the stairs that lead back', () => {
+  const { t, h, map, heroToken } = fight(), at = t.s.maps[map].tokens[heroToken], up = t.dm('addMap', { name: 'Loft', cols: 10, rows: 10 }).map;
+  const a = t.dm('addSpot', { map, what: 'stairs', x: at.x + 1, y: at.y, to: up }).spot;
+  t.dm('addSpot', { map: up, what: 'stairs', x: 7, y: 7, to: map });
+  t.kid('moveToken', { hero: h, token: heroToken, x: at.x + 1, y: at.y });
+  assert.equal(t.s.activeMap, map, 'the Game Master decides');
+  assert.equal(nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters, srd).find((s) => s.learn === 'stairs').do[1].spot, a);
+  t.dm('takeStairs', { spot: a });
+  const me = Object.values(t.s.maps[up].tokens).find((x) => x.heroId === h);
+  assert.deepEqual([t.s.activeMap, me.x, me.y, t.s.sprung], [up, 7, 7, []]);
+  const file = toAdventure([t.s.maps[map], t.s.maps[up]], { name: 'x', world: 'fantasy' }), t2 = table(), first = t2.dm('importAdventure', { adventure: JSON.parse(JSON.stringify(file)) }).map;
+  assert.equal(Object.values(t2.s.maps[first].spots)[0].to, t2.s.maps[first].next, 'a saved adventure keeps them');
+});
+test('a message opens once, and only for the one who found it when it says so', () => {
+  const { t, h, map, heroToken } = fight(), at = t.s.maps[map].tokens[heroToken];
+  t.dm('addSpot', { map, what: 'message', x: at.x + 1, y: at.y, title: 'Cold', text: 'You feel a draught', only: true });
+  t.kid('moveToken', { hero: h, token: heroToken, x: at.x + 3, y: at.y });
+  assert.deepEqual([t.s.letters.length, t.s.letters[0].heroIds], [1, [h]]);
+  assert.equal(t.s.maps[map].tokens[heroToken].x, at.x + 3, 'a message does not stop them');
+});
+test('anybody can point at the map the players see', () => {
+  const { t, h, map } = fight(), other = t.dm('addMap', { name: 'Secret', cols: 10, rows: 10 }).map;
+  t.kid('point', { hero: h, x: 2, y: 3 });
+  t.kid('point', { hero: h, x: 4, y: 3 });
+  t.kid('point', { x: 1, y: 1 });
+  assert.deepEqual(viewFor(t.s, false).points.map((p) => [p.who.name, p.x]), [['Mia', 4], ['The table', 1]]);
+  assert.throws(() => t.dm('point', { map: other, x: 1, y: 1 }), /another map/);
+  assert.throws(() => t.kid('point', { hero: h, x: 99, y: 1 }), Refused);
+});
+test('a big dungeon fits, and walking across it is quick', () => {
+  const t = table(), rows = Array.from({ length: 65 }, (_, y) => Array.from({ length: 51 }, (_, x) => (y % 6 === 5 && x !== (y % 12 === 5 ? 49 : 1) ? '#' : 'f')).join(''));
+  const { map: made } = t.dm('importAdventure', { adventure: { format: 'dor-adventure', v: 1, world: 'fantasy', name: 'Deep', scenes: [{ name: 'Deep', start: { x: 0, y: 0 }, map: rows }] } }), map = t.s.maps[made];
+  assert.deepEqual([map.cols, map.rows], [51, 65]);
+  const at = performance.now();
+  assert.ok(R.wayTo(map, { x: 0, y: 0 }, { x: 0, y: 64 }).length > 300);
+  assert.ok(performance.now() - at < 500);
+  assert.throws(() => t.dm('addMap', { name: 'x', cols: 121, rows: 10 }), Refused);
 });

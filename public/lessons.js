@@ -1,5 +1,9 @@
 // Short lessons for the Game Master. Each one shows beside the step it is about, until they press Got it.
 export const LESSONS = {
+  blast: ['Spells that hit a whole area', 'Everybody in the squares rolls for themselves, friends too. At a table with no screens, use a piece of string: 20 feet is 4 squares from the middle. Ask who is in it before anyone rolls.'],
+  trap: ['When a trap goes off', 'Say what they see and hear first, then what it does. The roll comes after. One trap that everybody remembers is better than five that take HP.'],
+  message: ['Something only they notice', 'Little finds make players look around. You do not need the app for this: whisper it, or pass a folded note.'],
+  stairs: ['Changing maps', 'Ask what the group does before they go: who is in front, and who has the light? Then describe the new place as they arrive, one thing to see and one to hear.'],
   start: ['Your job', 'You are not playing against the heroes. You describe the world, the players say what they do, and you say what happens. If everyone is having fun, you are doing it right.'],
   adventure: ['How much to prepare', 'Read one scene ahead, not the whole story. Know three things: who is here, what they want, and what goes wrong if nobody helps.'],
   goal: ['How a story ends', 'You decide when the goal is reached, not the map. Look at the players: if they have done what they came for, let them win. An ending a little early beats one a little late.'],

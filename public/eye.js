@@ -90,8 +90,8 @@ function spot(x, y, at, dx, dy) {
   return { depth, x: W / 2 + ((ry * dx - rx * dy) / depth) * F };
 }
 
-/** piece: whose eyes these are. onWalk(x, y): one step forward, or null when they may not move. */
-export function Eye({ map, piece, heroes, onWalk }) {
+/** piece: whose eyes these are. onWalk(x, y): one step forward, or null when they may not move. onFlip: called when it opens or shuts. */
+export function Eye({ map, piece, heroes, onWalk, onFlip }) {
   const canvas = useRef(), was = useRef(piece), [way, setWay] = useState(0), [depth, setDepth] = useState(null), [open, setOpen] = useState(() => localStorage.getItem('dor.eye') !== 'off');
   const [name, dx, dy] = WAYS[way], painted = usePainted();
   // Look the way they walked.
@@ -101,7 +101,7 @@ export function Eye({ map, piece, heroes, onWalk }) {
     if (x || y) setWay(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0);
   }, [piece.x, piece.y]);
   useLayoutEffect(() => { if (open) setDepth(paint(canvas.current.getContext('2d'), map, piece, WAYS[way])); }, [open, way, piece.x, piece.y, map.id, map.terrain, map.fog, map.fogOn, map.glow, map.dark, painted]);
-  const flip = () => { localStorage.setItem('dor.eye', open ? 'off' : 'on'); setOpen(!open); };
+  const flip = () => { localStorage.setItem('dor.eye', open ? 'off' : 'on'); setOpen(!open); onFlip(); };
   if (!open) return html`<button type="button" class="btn eye-open" data-tip="See the map through your hero’s eyes." onClick=${flip}>My view</button>`;
 
   const others = !depth ? [] : Object.values(map.tokens).filter((t) => t.id !== piece.id).flatMap((t) => {

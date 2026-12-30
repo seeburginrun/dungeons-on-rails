@@ -164,7 +164,8 @@ export function perform(ctx, bus, mood) {
 let ctx, out, fx, now = null, effects = false;
 const wake = () => { if (ctx && ctx.state !== 'running' && (now || effects)) ctx.resume(); };
 function open() {
-  if (ctx) return;
+  // An iPhone or iPad in Lockdown Mode has no Web Audio. The game goes on without sound.
+  if (ctx || !globalThis.AudioContext) return;
   // Without this, an iPad in silent mode plays nothing.
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   ctx = new AudioContext();
@@ -192,6 +193,7 @@ export function playMood(mood, volume, track) {
   if (!ctx) {
     if (!mood) return;
     open();
+    if (!ctx) return;
   }
   out.gain.setTargetAtTime(volume, ctx.currentTime, 0.2);
   if (now?.mood === mood && now?.track === track) return;

@@ -190,12 +190,13 @@ function seen(map, flag) {
  * flip: turned half way round, names and all, for somebody across the table.
  * exit: the gold flag, as { x, y, name }. It marks the goal, or the way to the place called name. An arrow at the edge points to it when it is out of view.
  * focus: the part to keep in view, as { x, y, w, h } in squares. The map follows it when it moves.
+ * own: the piece of the hero on this screen. It stays clear of My view. peek: changes when My view opens or shuts.
  * points: where people point now. onPoint: gets the square somebody holds a finger on.
  * shades: squares to colour in, as [{ id, cells, tone, label }].
  * onAim: while somebody aims a spell, gets the spot they press or drag to, in squares.
  * centre: a ref that receives a function returning the cell in the middle of the view.
  */
-export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, exit, flip, points, onPoint, shades = [], onAim }) {
+export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPick, guide, walker, picked, turn, centre, focus, own, peek, exit, flip, points, onPoint, shades = [], onAim }) {
   const port = useRef(), world = useRef(), canvas = useRef(), mist = useRef(), arrow = useRef(), look = useRef(), hold = useRef(), pointed = usePoints(points), latest = pointed.at(-1), view = useRef({ x: 0, y: 0, s: 1, touched: false });
   const pointers = useRef(new Map()), gesture = useRef(null), wet = useRef(new Map()), poke = useRef();
   const [drag, setDrag] = useState(null), [goal, setGoal] = useState(null), paint = usePainted();
@@ -224,7 +225,12 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
   const over = (a, s, box) => {
     const rim = GAP + HEM * s;
     const w = map.cols * CELL * s, h = map.rows * CELL * s, x = box.width / 2 - (a.x + a.w / 2) * CELL * s, y = box.height / 2 - (a.y + a.h / 2) * CELL * s;
-    return focus ? { x: w > box.width - 2 * rim ? Math.min(rim, Math.max(box.width - w - rim, x)) : (box.width - w) / 2, y: Math.min(Math.max(rim, (box.height - h) / 2), y) } : { x, y };
+    if (!focus) return { x, y };
+    const to = { x: w > box.width - 2 * rim ? Math.min(rim, Math.max(box.width - w - rim, x)) : (box.width - w) / 2, y: Math.min(Math.max(rim, (box.height - h) / 2), y) };
+    // My view covers a corner. Slide the map up until their piece, and the squares round it, are clear.
+    const eye = own && a === focus && port.current.parentElement.querySelector('.eye')?.getBoundingClientRect();
+    if (eye && to.x + (own.x - 1) * CELL * s < eye.right - box.left) to.y -= Math.max(0, to.y + Math.min(map.rows, own.y + own.size + 1) * CELL * s - (eye.top - box.top));
+    return to;
   };
   const fit = (all) => {
     const box = port.current.getBoundingClientRect(), a = dm ? { x: 0, y: 0, w: map.cols, h: map.rows } : (all !== true && focus) || seen(map, exit), s = Math.min(focus ? 2.4 : 1.6, (box.width - 2 * GAP) / (a.w * CELL + 2 * HEM), (box.height - 2 * GAP) / (a.h * CELL + 2 * HEM));
@@ -252,7 +258,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (v.touched) { Object.assign(v, over(focus, v.s, box)); place(); } else fit();
     const el = world.current, timer = setTimeout(() => { el.style.transition = ''; }, 400);
     return () => { clearTimeout(timer); el.style.transition = ''; };
-  }, [focus && Object.values(focus).join()]);
+  }, [focus && Object.values(focus).join(), peek]);
   useLayoutEffect(() => { redraw(); }, [map.id, map.terrain, map.fog, map.fogOn, map.image, map.props, paint, art().pixels]);
   useEffect(() => {
     const el = port.current, ro = new ResizeObserver(() => { if (!view.current.touched) latestFit.current(); });

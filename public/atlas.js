@@ -69,7 +69,9 @@ function page(all, show, map, tile, sideways, label, dots) {
   g.fillStyle = '#000';
   g.font = `${dots * 0.15}px sans-serif`;
   g.textBaseline = 'middle';
-  g.fillText(label, 0, h + foot * 0.6, w);
+  // A narrow strip has no room for the whole label, only for where it goes.
+  const words = g.measureText(label).width > w ? label.match(/Page \w+ of \w+: row \w+, place \w+/)?.[0] ?? label : label;
+  g.fillText(words, 0, h + foot * 0.6, w);
   return out;
 }
 const Drawn = ({ of: c, size, name }) => html`<div class="paper-map" role="img" aria-label=${name} style=${{ width: size[0], height: size[1] }} ref=${(el) => el && c.parentNode !== el && el.replaceChildren(c)}></div>`;

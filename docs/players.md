@@ -20,6 +20,8 @@ You can move, and you can do one main thing, in any order. Then press **I am don
 
 The app rolls until you press **I have real dice** on a roll. From then on, your device asks for the number on your die and adds your bonus. Each device remembers its own choice.
 
+**Do your own sums.** Tick **I add up my own rolls** on the **Dice** tab. You type your total, and DoR checks it before it shows what happened. It is good practice for playing on paper.
+
 ## Aiming a spell that fills a space
 
 <img src="pictures/aim.webp" alt="A tablet while a player aims a fireball. The squares it fills are orange, and a line lists who is in it, with a warning that one of them is on the player’s side.">

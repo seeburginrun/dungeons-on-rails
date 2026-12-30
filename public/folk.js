@@ -54,14 +54,17 @@ export const PauseButton = ({ cls = 'btn btn--quiet', label = 'Pause' }) => html
 export function Paused({ game, teach }) {
   return game.paused && html`<${Hold} key=${game.paused} game=${game} teach=${teach} />`;
 }
-function Hold({ game, teach }) {
+/** A box that Escape cannot close. The game waits for the Game Master. */
+export function Locked({ title, children }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
-  // Escape cannot close it. The game waits for the Game Master.
-  return html`<dialog class="paused" ref=${ref} aria-labelledby="paused-title" onCancel=${(e) => e.preventDefault()} onKeyDown=${(e) => { if (e.key === 'Escape') e.preventDefault(); }}><h1 id="paused-title" tabindex="-1" autofocus>The game is paused</h1>
+  return html`<dialog class="paused" ref=${ref} aria-label=${title} onCancel=${(e) => e.preventDefault()} onKeyDown=${(e) => { if (e.key === 'Escape') e.preventDefault(); }}><h1 tabindex="-1" autofocus>${title}</h1>${children}</dialog>`;
+}
+function Hold({ game, teach }) {
+  return html`<${Locked} title="The game is paused">
     ${game.dm ? html`<p class="say">Let’s stop for a moment. Does anybody want a drink, or a change in the story?</p>${teach && html`<p class="lesson"><strong>Somebody needed that</strong> Thank everybody, and do not ask who it was or why. Then pick one: take five minutes, say “that scene is over, and the next morning…”, or take one thing out of the story. If a player wants to tell you more, let them do it alone with you.</p>`}
       ${game.limits?.length > 0 && html`<div><strong>Told to you quietly</strong><ul class="gains">${game.limits.map((l) => html`<li key=${l.id}>${l.text}</li>`)}</ul></div>`}
-      <div class="row row--end"><button type="button" class="btn btn--primary" onClick=${() => act('carryOn')}>Everybody is ready. Carry on</button></div>` : html`<p>Everything stays where it is. You do not have to say why. The Game Master starts the game again when everybody is ready.</p>`}</dialog>`;
+      <div class="row row--end"><button type="button" class="btn btn--primary" onClick=${() => act('carryOn')}>Everybody is ready. Carry on</button></div>` : html`<p>Everything stays where it is. You do not have to say why. The Game Master starts the game again when everybody is ready.</p>`}</${Locked}>`;
 }
 /** On the Notes tab: the way into both, and what players asked for quietly. */
 export const FolkBlock = ({ game, open }) => html`<section class="block"><h2>People and promises</h2><div class="row"><button type="button" class="btn" data-tip="A name, a habit, a want and a secret, for when the players talk to somebody you did not plan." onClick=${() => open('people')}>Somebody new</button><button type="button" class="btn" data-tip="15 minutes before a first game: what kind of story, what to leave out, and why the heroes are together." onClick=${() => open('talk')}>Talk before you start</button><${PauseButton} cls="btn" label="Pause the game" /></div>

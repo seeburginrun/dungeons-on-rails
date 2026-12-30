@@ -42,6 +42,33 @@ export const PARTS = [
     <p>End most of your talking with “What do you do?” Start with whoever has been quiet.</p>`],
 ];
 
+// One round as it sounds at a table: who says it, and the words, the dice and the pencil.
+const ROUND = [
+  ['Game Master', 'Fern, you rolled 17, so you go first. Two goblins block the path, four squares away. What do you do?'],
+  ['Fern', 'I shoot the one with the big hat!', 'She rolls 12 on the d20. Her bow adds 5. “17!”'],
+  ['Game Master', 'That hits. Roll your damage.', 'The goblin’s Armour Class is 15, and 17 beats it.'],
+  ['Fern', 'Seven!', 'She rolls 4 on a d6, and adds 3.'],
+  ['Game Master', 'Your arrow goes straight through the hat. The goblin squeals, and runs at Bo.', 'Crosses out 10 next to Goblin 1, and writes 3. Rolls 9 and adds 4: 13. Bo’s Armour Class is 16, so it misses.'],
+  ['Game Master', 'Its blade bounces off your shield. Bo, what do you do?'],
+  ['Bo', 'Can I push it into the stream?'],
+  ['Game Master', 'Good idea! Try it. Roll Athletics, and you need 12.', 'There is no page for this. It sounds tricky, so 12 is a fair guess.'],
+  ['Bo', 'Thirteen!', 'He rolls 8, and his Athletics adds 5.'],
+  ['Game Master', 'Splash! It is on its back in the water.', 'Writes “prone” next to Goblin 1. Then Goblin 2 shoots at Fern: 16 and 4 makes 20. Her Armour Class is 14, so it hits. 5 on a d6, and 2 more, is 7 damage.'],
+  ['Fern', 'Ow. I am on 2!', 'She had 9 HP. She crosses it out on her page, and writes 2.'],
+  ['Game Master', 'That was everybody. Fern, it is your turn again. You are hurt, and one goblin is in the stream. What do you do?', 'Crosses out round 1.'],
+];
+const Pen = ({ was, now }) => html`<span class="pen">${was && html`<s>${was}</s> `}${now}</span>`;
+const RoundWords = () => html`<dl class="round">${ROUND.map(([who, says, does], i) => html`<div key=${i}><dt>${who}</dt><dd>“${says}”${does && html` <em>${does}</em>`}</dd></div>`)}</dl>
+  <p>This is the Game Master’s fight sheet afterwards. The slanted words are pencil.</p>
+  <table><thead><tr><th scope="col">Rolled</th><th scope="col">Who</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Conditions</th></tr></thead><tbody>
+    <tr><td><${Pen} now="17" /></td><th scope="row">Fern</th><td>14</td><td><${Pen} was="9" now="2" /></td><td></td></tr>
+    <tr><td><${Pen} now="14" /></td><th scope="row">Goblin 1</th><td>15</td><td><${Pen} was="10" now="3" /></td><td><${Pen} now="prone, until its turn" /></td></tr>
+    <tr><td><${Pen} now="9" /></td><th scope="row">Bo</th><td>16</td><td>12</td><td></td></tr>
+    <tr><td><${Pen} now="5" /></td><th scope="row">Goblin 2</th><td>15</td><td>10</td><td></td></tr></tbody></table>`;
+PARTS.splice(-1, 0, ['One round on paper', html`<${RoundWords} />`]);
+/** The same round on a page of its own, for the booklet. */
+export const RoundOnPaper = () => html`<section class="paper-sheet"><header class="paper-title"><h1>One round on paper</h1><p>What everybody says, rolls and writes down.</p></header><${RoundWords} /></section>`;
+
 const Paper = () => html`<header class="paper-title"><h1>How to play</h1><p>From Dungeons on Rails</p></header>
   <div class="paper-columns">${PARTS.map(([name, body]) => html`<section key=${name}><h2>${name}</h2>${body}</section>`)}</div>
   <p class="paper-credit">Includes material from the System Reference Document 5.2.1 by Wizards of the Coast LLC (dndbeyond.com/srd), licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0/legalcode). DoR changed the wording.</p>`;

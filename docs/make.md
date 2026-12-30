@@ -84,7 +84,7 @@ Save a track in `data/uploads/music` with a mood as its name, such as `battle.mp
 
 The players' map never shows hidden monsters, traps or things. Tick **Only the part they have found** to leave out the rest.
 
-**The whole story in one go.** Press **Print the whole story** in **Map tools**. You get a first page with the places in order, your secrets for every map, and an empty page to write down what happened. Tick the boxes to add the maps in big squares, the paper figures and a page for each hero.
+**The whole story in one go.** Press **Print the whole story** in **Map tools**. You get a first page with the places in order, your secrets for every map, and an empty page to write down what happened. Tick the boxes to add the maps in big squares, a fight sheet for each map, an example of a round on paper, the paper figures and a page for each hero.
 
 ## The adventure file
 
@@ -114,3 +114,4 @@ Each scene can have:
 | `letters` | Letters to hand to the players |
 | `dark` | `true` for a dark map |
 | `teaser` | In the last scene, a hint of the next story |
+| `paper` | A short scene to play with the screens face down: `title`, `read`, `notes`, `rolls` and `end`. The Missing Moon Bell has one |

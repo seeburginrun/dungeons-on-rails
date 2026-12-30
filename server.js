@@ -418,6 +418,14 @@ export function createApp(dataDir, pin = '') {
     if (path === '/api/faces') return send(res, 200, inWorld(stock, state.world ?? 'fantasy'));
     if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Game Master can see monsters.' });
     if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Game Master can see adventures.' });
+    // A story that is only for paper: its maps and monsters, made to fit this party, without putting anything on the table.
+    if (path === '/api/paper') {
+      if (!dm) throw httpError(403, 'Only the Game Master can see adventures.');
+      const wanted = new URL(req.url, 'http://x').searchParams, adventure = adventures.find((a) => a.paper && a.name === wanted.get('name'));
+      if (!adventure) throw httpError(404, 'That adventure is not here.');
+      const own = { ...newState(), heroes: structuredClone(state.heroes) };
+      return send(res, 200, { name: adventure.name, maps: act(own, { type: 'importAdventure', adventure, players: Number(wanted.get('players')) }, { dm: true, srd, monsters }).state.maps });
+    }
     if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, existsSync(join(uploads, path.slice(9))) ? uploads : ART, path.slice(9), 'private, max-age=31536000, immutable');

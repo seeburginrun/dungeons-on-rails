@@ -883,6 +883,16 @@ const everyone = {
 
 const dmOnly = {
   carryOn(s) { delete s.paused; },
+  /** Every screen goes face down for one short scene on paper. */
+  screensDown(s, a) {
+    if (s.encounter) refuse('End the fight in DoR first.');
+    s.away = { id: id(), map: own(s.maps, a.map, 'map').id };
+  },
+  screensUp(s) {
+    const map = s.maps[s.away?.map];
+    delete s.away;
+    if (map) map.skipped = [...new Set([...(map.skipped ?? []), 'paper'])];
+  },
   /** Asks the player whose turn it is if they are finished, before the Game Master moves on. */
   hurry(s) {
     const h = s.encounter?.turn && s.heroes[findToken(s, s.encounter.turn).token.heroId];
@@ -1344,6 +1354,8 @@ const dmOnly = {
     // Finished lessons can be shown again. The badges for reading them stay.
     if ('done' in a) { c.done = ids(a.done, LESSONS, 100, 'lesson'); c.read = [...new Set([...(c.read ?? []), ...c.done])]; }
     if ('path' in a) c.path = ids(a.path, PATH, 3, 'step');
+    // first: they choose what a monster does, or how to answer an idea, before they see what DoR would do.
+    if ('first' in a) c.first = !!a.first;
   },
   /** Which local model speaks for the pretend players. No model means the built-in ones. */
   ai(s, a) {
@@ -1499,10 +1511,12 @@ function swapCampaign(s, next) {
 /** Checks the story of one scene, from a file or from the editor. */
 function story(scene, srd) {
   const list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : refuse(`That story has a problem with its ${what}.`));
-  const rolls = list(scene?.rolls ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, srd), key: (keyLabel(q.key, srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500), ...(q.when != null && { when: oneOf(q.when, Object.keys(R.WHEN), 'time for that roll') }) }));
+  const rollsOf = (from) => list(from ?? [], 20, 'rolls').map((q) => ({ label: str(q?.label, 80) || keyLabel(q.key, srd), key: (keyLabel(q.key, srd), q.key), dc: q.dc == null ? null : int(q.dc, 1, 40, 'target number'), success: str(q.success ?? '', 500), fail: str(q.fail ?? '', 500), ...(q.when != null && { when: oneOf(q.when, Object.keys(R.WHEN), 'time for that roll') }) }));
   const ideas = list(scene?.ideas ?? [], 20, 'ideas').map((x) => str(x, 300)).filter(Boolean);
   const letters = list(scene?.letters ?? [], 10, 'letters').map((x) => ({ title: str(x?.title ?? '', 80, 'title') || 'A letter', text: str(x?.text ?? '', 2000, 'letter') })).filter((x) => x.text);
-  return { letters, mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, goal: str(scene?.goal ?? '', 160, 'goal'), read: str(scene?.read ?? '', 2000), out: str(scene?.out ?? '', 1000), teaser: str(scene?.teaser ?? '', 300), notes: str(scene?.notes ?? '', 5000, 'note'), rolls };
+  // A short scene in the middle of this map, played with every screen face down.
+  const paper = scene?.paper && { title: str(scene.paper.title, 80, 'title') || refuse('A scene on paper needs a title.'), read: str(scene.paper.read ?? '', 2000), notes: str(scene.paper.notes ?? '', 2000, 'note'), rolls: rollsOf(scene.paper.rolls), end: str(scene.paper.end ?? '', 1000) };
+  return { ...(paper && { paper }), letters, mood: scene?.mood == null ? null : oneOf(scene.mood, Object.keys(R.MOODS), 'mood'), ideas, goal: str(scene?.goal ?? '', 160, 'goal'), read: str(scene?.read ?? '', 2000), out: str(scene?.out ?? '', 1000), teaser: str(scene?.teaser ?? '', 300), notes: str(scene?.notes ?? '', 5000, 'note'), rolls: rollsOf(scene?.rolls) };
 }
 
 /** The nearest spot to x, y where a piece `size` squares wide fits, clear of walls, doors and other pieces. */
@@ -1577,7 +1591,7 @@ export function viewFor(s, dm) {
   const shownIds = new Set(shown.map((t) => t.id));
   const e = s.encounter;
   return {
-    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, paused: s.paused ?? null, shop: s.shop?.open ? s.shop : null, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
+    dm: false, world, spot: s.spot ?? null, practice: !!s.practice, paused: s.paused ?? null, away: s.away?.id ?? null, shop: s.shop?.open ? s.shop : null, name: s.name, kidsMove: s.kidsMove, pixels: s.pixels, clock: !!s.clock, house: s.house ?? [], tips: s.tips, heroes: s.heroes, resting: !!s.resting, ending: s.ending ?? null, tales: s.tales ?? [], road: s.road ?? null, story: map ? R.storyFor(s, map) : null, letters: s.letters ?? [], journal: s.journal ?? [], recap: s.recap ?? null, talk: s.talk ?? null, tries: (s.tries ?? []).map(({ key, ...t }) => t), reply: s.reply ?? null, find: s.find ?? null, points: (s.points ?? []).filter((p) => p.map === s.activeMap), lasting: (s.lasting ?? []).filter((x) => !x.token || shownIds.has(x.token)).map((x) => (x.cells && x.map !== s.activeMap ? { ...x, cells: undefined } : x)), faded: s.faded && (!s.faded.token || shownIds.has(s.faded.token)) ? s.faded : null, victory: s.victory ?? null, music: { mood: R.moodNow(s), volume: s.music?.volume ?? 0.6, effects: s.music?.effects ?? 0.7 },
     map: map && {
       id: map.id, cols: map.cols, rows: map.rows, image: map.image, ...(map.walls && { walls: R.knownWalls(map) }), fogOn: map.fogOn, fog: map.fog, ...(map.dark && { dark: true, glow: map.glow }), unseen: map.fogOn, sparks: s.finds === false ? [] : (map.sparks ?? []).filter((c) => !map.fogOn || map.fog[c] === '1'),
       terrain: map.fogOn ? [...map.terrain].map((c, i) => (map.fog[i] === '1' ? c : '0')).join('') : map.terrain,

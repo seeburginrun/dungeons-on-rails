@@ -49,6 +49,10 @@ A Universal VTT file from Dungeondraft and other map makers brings its walls and
 
 **Gentle start to fights** is on from the beginning: in round one, a hit that would drop a hero leaves them on 1 HP. Turn it off in **Settings**.
 
+**Decide first.** Tick **I decide first, then DoR shows its idea** in **Settings**. On a monster's turn you choose what it does, and then DoR tells you what it would do and why.
+
+**A fight on paper.** Press **Print a fight sheet** under **Fight** on the **Table** tab. In the middle of a fight it starts from where you are, with the turn order and the HP everybody has left.
+
 **When a hero falls,** they roll a death save on each turn and DoR counts. After three bad ones, you decide what happens. If every hero falls, choose: they try again against a weaker enemy, somebody rescues them, or they wake up as prisoners.
 
 **Friends count.** A monster who becomes a friend counts as beaten.
@@ -103,6 +107,8 @@ Press **I am stuck** on the **Table** tab. Roll a die for yes or no, for what go
 **Music.** Press **Music** and choose **Follow the story**. DoR makes it up as it plays. To hear it from the table's tablet, press **Turn sound on** there, then clear **Play on this screen** in the **Music** box.
 
 **A shop.** Open the **Things** tab and press **Set up a shop**. Fill the shelf yourself, or press **Fill it with everyday things** for the prices in the 5E rules. Then press **Open the shop**. The players buy things on their own screens, and DoR takes the gold and fills the bag. DoR does not buy things back: agree on a price, then change the gold in the hero's bag.
+
+**Ten minutes without screens.** Press it on the **Table** tab, or when **What next?** offers it. Print the pages, then press **Put the screens down**. Every player's screen says to put it face down. A player with no paper or dice can still open their screen. **Screens up again** asks what changed, so DoR has the right HP and gold.
 
 **After an evening on paper.** On the **Party** tab, press **We played on paper**. Type in each hero's HP and gold, what they found and what happened. The heroes and the journal are then up to date. The same box prints an empty page to fill in while you play.
 

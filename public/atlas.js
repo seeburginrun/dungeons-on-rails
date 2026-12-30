@@ -4,6 +4,9 @@ import { art, Dialog, Icon, Pills, toast } from './ui.js';
 import { CELL, draw, sharp } from './map.js';
 import { Paper, printPage } from './paper.js';
 import { EveningPage } from './evening.js';
+import { FightSheet } from './fightsheet.js';
+import { ScenePage } from './down.js';
+import { RoundOnPaper } from './primer.js';
 import { inside } from './things.js';
 import { SPOTS, spotWords } from './spots.js';
 import { ABILITIES, armorClass, chain, maxHp, PROPS, signed, skillBonus } from './rules.js';
@@ -80,7 +83,7 @@ const lines = (text) => text.split('\n').filter((x) => x.trim()).map((x, i) => h
 /** Everything the Game Master needs to run this map with the screens off. */
 function Secrets({ map, maps, srd, book, drawn }) {
   const spots = Object.values(map.spots ?? {});
-  const { goal, read, notes, out, rolls = [] } = map.scene ?? {}, foes = numbered(map), things = Object.values(map.props ?? {}), names = propNames(PROPS, document.documentElement.dataset.world), what = (key) => { const [kind, k] = key.split(':'); return kind === 'skill' ? srd.skills[k].name : `${ABILITIES[k] ?? 'Dice'}${kind === 'save' ? ' save' : ''}`; };
+  const { goal, read, notes, out, teaser, rolls = [], ideas = [] } = map.scene ?? {}, foes = numbered(map), things = Object.values(map.props ?? {}), names = propNames(PROPS, document.documentElement.dataset.world), what = (key) => { const [kind, k] = key.split(':'); return kind === 'skill' ? srd.skills[k].name : `${ABILITIES[k] ?? 'Dice'}${kind === 'save' ? ' save' : ''}`; };
   const blows = (t) => [...(t.attacks ?? []).map((a) => `${a.name} ${signed(a.bonus)}, ${a.dice} ${(a.type ?? '').toLowerCase()}`.trim()), ...breathsOf(book?.[t.monster]).map((b) => `${b.name}: ${b.size}-foot ${b.shape.toLowerCase()}, ${ABILITIES[b.save]} save ${b.dc}, ${b.dice} ${b.type.toLowerCase()}`)].join('. ');
   return html`<section class="paper-sheet"><header class="paper-title"><h1>${map.name}</h1><p>Only for the Game Master. A dashed edge means hidden.</p></header>${drawn}
     ${goal && html`<p><strong>Their goal:</strong> ${goal}</p>`}
@@ -90,8 +93,12 @@ function Secrets({ map, maps, srd, book, drawn }) {
     ${read && html`<div><h2>Read this out</h2>${lines(read)}</div>`}
     ${rolls.length > 0 && html`<div><h2>Rolls to ask for</h2>${rolls.map((q, i) => html`<p key=${i}><strong>${q.label}</strong> (${what(q.key)}${q.dc != null ? `, ${q.dc} or more` : ''}). ${q.success ? `If it works: ${q.success}` : ''} ${q.fail ? `If not: ${q.fail}` : ''}</p>`)}</div>`}
     ${notes && html`<div><h2>Your notes</h2>${lines(notes)}</div>`}
-    ${out && html`<div><h2>When they leave</h2>${lines(out)}</div>`}</section>`;
+    ${ideas.length > 0 && html`<div><h2>When it goes quiet</h2><ul class="paper-rules">${ideas.map((x) => html`<li key=${x}>${x}</li>`)}</ul></div>`}
+    ${out && html`<div><h2>When they leave</h2>${lines(out)}</div>`}
+    ${teaser && html`<div><h2>A hint of the next story</h2>${lines(teaser)}</div>`}</section>`;
 }
+/** Letters for the players to hold in their hands. */
+const Handouts = ({ map }) => map.scene?.letters?.length > 0 && html`<section class="paper-sheet"><header class="paper-title"><h1>Letters to hand out</h1><p>From ${map.name}. Cut them out, fold them, and pass them over when the story gets there.</p></header>${map.scene.letters.map((l) => html`<div class="paper-letter" key=${l.title}><h2>${l.title}</h2>${lines(l.text)}</div>`)}</section>`;
 /** Folded in the middle, each one stands up and shows its picture on both sides. */
 function Pieces({ map, heroes }) {
   const all = [...Object.values(heroes).map((h) => ({ key: h.id, who: h, name: h.name, size: 1 })), ...numbered(map).map(({ n, token, name }) => ({ key: token.id, who: token, name: `${n} ${name}`, size: token.size ?? 1 }))];
@@ -111,9 +118,9 @@ const Cover = ({ maps, game, srd }) => html`<section class="paper-sheet"><header
   <div><h2>How to run it</h2><p>Read the words on each page out loud. Ask what they do. If it could go wrong, ask for a roll: a d20 and their number, against 10 for easy, 15 for tricky or 20 for hard. When they reach the goal, turn to the next place.</p></div>
   ${game.house?.length > 0 && html`<div><h2>Our house rules</h2><ol class="paper-rules">${game.house.map((r) => html`<li key=${r.id}>${r.text}</li>`)}</ol></div>`}</section>`;
 
-/** The box for the booklet: every map of this story in one go. */
-export function PrintStory({ map, game, srd, book, teach, onClose }) {
-  const maps = chain(game.maps, map), heroes = Object.values(game.heroes), [big, setBig] = useState(true), [pieces, setPieces] = useState(true), [sheets, setSheets] = useState(true), [at, setAt] = useState(0);
+/** The box for the booklet: every map of this story in one go. only: this story never goes on a screen. */
+export function PrintStory({ map, game, srd, book, teach, only, onClose }) {
+  const maps = chain(game.maps, map), heroes = Object.values(game.heroes), [big, setBig] = useState(true), [pieces, setPieces] = useState(true), [sheets, setSheets] = useState(true), [fights, setFights] = useState(true), [example, setExample] = useState(!!only), [at, setAt] = useState(0);
   const pages = maps.reduce((n, m) => n + pagesFor(m.cols, shown(m, false)).tiles.length, 0);
   const go = async () => {
     try {
@@ -124,32 +131,37 @@ export function PrintStory({ map, game, srd, book, teach, onClose }) {
         const show = shown(m, false), some = show.some(Boolean), dm = some && await paint(m, show, true);
         parts.push(html`<${Secrets} key=${m.id} map=${m} maps=${game.maps} srd=${srd} book=${book} drawn=${dm && whole(dm, show, m, 105, '')} />`);
         if (dm) dm.width = 0;
+        if (m.scene?.letters?.length) parts.push(html`<${Handouts} key=${`${m.id}-letters`} map=${m} />`);
+        if (m.scene?.paper) parts.push(html`<${ScenePage} key=${`${m.id}-scene`} map=${m} game=${game} srd=${srd} />`);
+        if (fights && numbered(m).length) parts.push(html`<${FightSheet} key=${`${m.id}-fight`} map=${m} game=${game} srd=${srd} />`);
         if (big && some) { const all = await paint(m, show, false); parts.push(inches(all, show, m, 100)); all.width = 0; }
         if (pieces && (i ? numbered(m).length : heroes.length + numbered(m).length)) parts.push(html`<${Pieces} key=${`${m.id}-pieces`} map=${m} heroes=${i ? {} : game.heroes} />`);
       }
-      await printPage(html`<${Cover} maps=${maps} game=${game} srd=${srd} />${parts}${sheets && heroes.map((h) => html`<section class="paper-sheet paper-hero" key=${h.id}><${Paper} h=${h} srd=${srd} /></section>`)}<section class="paper-sheet"><${EveningPage} game=${game} srd=${srd} /></section>`, 'paper--atlas');
+      await printPage(html`<${Cover} maps=${maps} game=${game} srd=${srd} />${example && html`<${RoundOnPaper} />`}${parts}${sheets && heroes.map((h) => html`<section class="paper-sheet paper-hero" key=${h.id}><${Paper} h=${h} srd=${srd} /></section>`)}<section class="paper-sheet"><${EveningPage} game=${game} srd=${srd} /></section>`, 'paper--atlas');
     } catch (e) { toast(e.message); }
     setAt(0);
   };
-  return html`<${Dialog} title="Print the whole story" onClose=${onClose}><div class="stack"><p>${maps.length === 1 ? html`<strong>${map.name}</strong> is the whole story.` : html`<strong>${maps.length} places,</strong> from ${maps[0].name} to ${maps.at(-1).name}.`} You get your secrets for ${maps.length === 1 ? 'it' : 'each one'}, and a page to write down what happened.</p>
+  return html`<${Dialog} title=${only ? `Print ${game.name}` : 'Print the whole story'} onClose=${onClose}><div class="stack">${only && html`<p>This story is only for paper. It never goes on a screen, so everybody looks at each other.</p>${!heroes.length && html`<p class="muted">There are no heroes yet. Make them first, or print this now and the heroes later.</p>`}`}<p>${maps.length === 1 ? html`<strong>${map.name}</strong> is the whole story.` : html`<strong>${maps.length} places,</strong> from ${maps[0].name} to ${maps.at(-1).name}.`} You get your secrets for ${maps.length === 1 ? 'it' : 'each one'}, and a page to write down what happened.</p>
     ${teach && html`<p class="lesson"><strong>Read it once, the evening before</strong> Put a mark next to the words you will read out. You will not need the rest by heart: when you are stuck, look at the goal at the top of the page.</p>`}
     <${Tick} on=${big} set=${setBig} name="big" tip="One square is one inch, as in most 5E games.">The maps in big squares (${pages} ${pages === 1 ? 'page' : 'pages'})</${Tick}>
     <${Tick} on=${pieces} set=${setPieces} name="story-pieces" tip="Fold them, and they stand up.">Paper heroes and monsters to cut out</${Tick}>
+    <${Tick} on=${fights} set=${setFights} name="fights" tip="Turn order, HP, rounds, conditions and spells. One sheet for each map with monsters.">A fight sheet for each map</${Tick}>
+    <${Tick} on=${example} set=${setExample} name="example" tip="What everybody says, rolls and writes down in one round.">An example of a round on paper</${Tick}>
     ${heroes.length > 0 && html`<${Tick} on=${sheets} set=${setSheets} name="sheets" tip="Every number a player needs.">A page for each hero</${Tick}>`}
-    <p class="muted">Print on A4 at actual size, or 100%. Keep the pages for the players apart from yours.</p>
+    <p class="muted">Print on A4 at actual size, or 100%. Keep the pages for the players apart from yours.${only && ' Afterwards, open the Party tab and press We played on paper.'}</p>
     <div class="row"><button type="button" class="btn btn--primary" disabled=${at > 0} onClick=${go}>${at ? `Drawing map ${at} of ${maps.length}` : 'Print'}</button></div></div></${Dialog}>`;
 }
 
 /** The box where the Game Master picks what to print. */
 export function PrintMap({ map, game, srd, book, teach, onClose }) {
-  const [size, setSize] = useState('inch'), [found, setFound] = useState(false), [secrets, setSecrets] = useState(true), [pieces, setPieces] = useState(true), [busy, setBusy] = useState(false);
+  const [size, setSize] = useState('inch'), [found, setFound] = useState(false), [secrets, setSecrets] = useState(true), [pieces, setPieces] = useState(true), [fight, setFight] = useState(false), [busy, setBusy] = useState(false);
   const show = shown(map, found), { sideways, tiles } = pagesFor(map.cols, show), pages = size === 'inch' ? tiles.length : size === 'one' && tiles.length ? 1 : 0, box = (on, set, name, text, tip) => html`<label class="check" data-tip=${tip}><input type="checkbox" name=${name} checked=${on} onChange=${(e) => set(e.target.checked)} /> ${text}</label>`;
   const go = async () => {
     setBusy(true);
     try {
       const all = pages > 0 && await paint(map, show, false), every = shown(map, false), dm = secrets && every.some(Boolean) && await paint(map, every, true);
       await printPage(html`${size === 'inch' ? inches(all, show, map, DOTS) : pages > 0 && html`<section class="paper-sheet">${whole(all, show, map, 268, map.name)}</section>`}
-        ${secrets && html`<${Secrets} map=${map} maps=${game.maps} srd=${srd} book=${book} drawn=${dm && whole(dm, every, map, 105, '')} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
+        ${secrets && html`<${Secrets} map=${map} maps=${game.maps} srd=${srd} book=${book} drawn=${dm && whole(dm, every, map, 105, '')} /><${Handouts} map=${map} />`}${fight && html`<${FightSheet} map=${map} game=${game} srd=${srd} />`}${pieces && html`<${Pieces} map=${map} heroes=${game.heroes} />`}`, 'paper--atlas');
     } catch (e) { toast(e.message); }
     setBusy(false);
   };
@@ -158,7 +170,8 @@ export function PrintMap({ map, game, srd, book, teach, onClose }) {
     <${Pills} label="The map for the players" options=${[['inch', 'Big squares, for pieces', 'One square is one inch, as in most 5E games.'], ['one', 'Small, on one page', 'To look at. The squares are too small for pieces.'], ['none', 'No map']]} value=${size} onPick=${setSize} />
     ${size !== 'none' && html`<p class="muted" role="status">${!tiles.length ? 'The players have not found any of this map yet.' : size === 'inch' ? `${pages} ${pages === 1 ? 'page' : 'pages'}, to lay side by side.` : 'One page.'} It never shows hidden monsters or things.</p>${map.fogOn && box(found, setFound, 'found', 'Only the part they have found', 'Leaves out every square the players have not seen yet.')}`}
     ${box(secrets, setSecrets, 'secrets', 'A page for me, with every monster, thing and roll', 'The whole map with numbers, and what each number means.')}
+    ${box(fight, setFight, 'fight', 'A fight sheet for me', 'Turn order, HP, rounds, conditions and spells, to run a fight with a pencil.')}
     ${box(pieces, setPieces, 'pieces', 'Paper heroes and monsters to cut out', 'Fold them, and they stand up.')}
     <p class="muted">Print on A4 at actual size, or 100%. “Fit to page” makes the squares too small.</p>
-    <div class="row"><button type="button" class="btn btn--primary" disabled=${busy || !(pages || secrets || pieces)} onClick=${go}>${busy ? 'Drawing the pages' : 'Print'}</button></div></div></${Dialog}>`;
+    <div class="row"><button type="button" class="btn btn--primary" disabled=${busy || !(pages || secrets || fight || pieces)} onClick=${go}>${busy ? 'Drawing the pages' : 'Print'}</button></div></div></${Dialog}>`;
 }

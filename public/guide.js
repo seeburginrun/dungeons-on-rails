@@ -51,6 +51,19 @@ function monsterTurn(game, map, me, facts) {
   return [{ learn: 'cannot', title: `${me.name} cannot reach anyone`, text: 'It could hide, shout for help or guard its spot.', ...next }];
 }
 
+const MONSTER_DOES = { attack: 'Somebody is close enough to hit, and an attack is the clearest thing a monster can do.', breath: 'It can catch somebody from here, and it may not get a better chance.', move: 'Nobody is in reach yet, so it uses its steps first.', cannot: 'It cannot reach anybody, so it does something else.' };
+/**
+ * A choice for the Game Master to make before they see what DoR would do: { key, title, ask, picks: [[id, words]], best, why }.
+ * Null when there is nothing to judge. key stays the same for as long as it is the same choice.
+ */
+export function decideFirst(game, map, main) {
+  const e = game.encounter, me = e && game.maps[e.mapId]?.tokens[e.turn];
+  if (me && !me.heroId && !e.did && MONSTER_DOES[main.learn]) return { key: `turn:${me.id}:${e.round}`, title: `It is ${me.name}'s turn`, ask: `Look at the map. What does ${me.name} do?`, picks: [['attack', 'Attack somebody'], ['move', 'Get closer to somebody'], ['breath', 'Use a special power'], ['cannot', 'Hide, shout, run or guard']], best: main.learn, why: MONSTER_DOES[main.learn] };
+  if (main.learn === 'try') return { key: `try:${main.do[1].try}`, title: main.title, ask: 'What do you say?', picks: [['roll', 'Roll for it'], ['yes', 'Yes, it works'], ['but', 'Yes, but something else happens too'], ['no', 'That cannot work here']], best: 'roll', why: main.text };
+  if (main.learn === 'trouble') return { key: `met:${map.id}`, title: 'They have met', ask: `${main.text.split('. ')[0]}. What happens first?`, picks: [['wait', 'Say what they are doing, and wait'], ['fight', 'They attack at once'], ['run', 'They run off']], best: 'wait', why: 'Then the players choose: talk, sneak past or fight.' };
+  return null;
+}
+
 // Which skill fits an idea in the player's own words. The first match wins.
 const FITS = [[/sneak|hide|creep|quiet/i, 'stealth'], [/trick|lie|pretend|fool|disguise/i, 'deception'], [/scare|shout|roar|growl|frighten/i, 'intimidation'], [/sing|dance|joke|funny|play|music/i, 'performance'], [/pet|feed|calm|cheese|animal/i, 'animal-handling'], [/friend|talk|ask|say|tell|give|offer|please|sorry/i, 'persuasion'], [/climb|jump|push|pull|lift|break|swim|kick|throw|smash/i, 'athletics'], [/balance|swing|flip|tumble|slide|dodge/i, 'acrobatics'], [/steal|pocket|lock|untie|trap/i, 'sleight-of-hand'], [/magic|spell|rune/i, 'arcana'], [/heal|bandage|medicine/i, 'medicine'], [/track|follow|forage/i, 'survival'], [/listen|hear|smell|watch|spot/i, 'perception'], [/look|search|find|check|open/i, 'investigation']];
 const KIND = ['animal-handling', 'persuasion', 'performance'];
@@ -96,6 +109,7 @@ function lostSteps(map, title) {
  */
 export function nextSteps(game, map, book, srd) {
   const heroes = Object.values(game.heroes), e = game.encounter, name = (t) => game.heroes[t.heroId]?.name ?? t.name, steps = [];
+  if (game.away) return [{ title: 'The screens are down', text: 'You are playing on paper. Turn the screens over again when the scene is done.', button: 'Screens up again', do: ['screensUp', {}] }];
   if (!heroes.length) return [{ learn: 'start', title: 'Get your heroes', text: 'Point each tablet or phone’s camera at the code in the Party tab, and pick a hero there.', button: 'Show me the address', go: { tab: 'party' } }, ...(game.practice ? [] : [{ title: 'Try it alone first', button: 'Practise with pretend players', go: { dialog: 'practice' } }])];
   if (!map) return [{ learn: 'adventure', title: 'Pick an adventure', text: 'The story, maps and monsters come ready to play.', button: 'Pick an adventure', go: { dialog: 'adventures' } }];
 
@@ -189,6 +203,8 @@ export function nextSteps(game, map, book, srd) {
   // The start of the story goes before doors, too many monsters and the dark, or nobody knows why they are here.
   const early = steps.findIndex((x) => ['door', 'fit', 'dark'].includes(x.learn));
   if (map.scene?.read && !map.told) steps.splice(early < 0 ? steps.length : early, 0, { learn: 'read', title: 'Tell the story', ...(many && { text: `${many === 1 ? 'One player has an idea' : `${many} players have ideas`}. Read this first, and then it is their turn.` }), say: map.scene.read, button: 'I have read it out', do: ['updateMap', { map: map.id, told: true }] });
+  // A short scene on paper, before they meet anybody.
+  if (map.scene?.paper && map.told && !met && !map.finished && !game.practice && !skipped.has('paper')) steps.push({ learn: 'paper', title: `Ten minutes without screens: ${map.scene.paper.title}`, text: 'This scene is on paper. Print your page and the heroes first, then everybody puts their screen face down.', button: 'Put the screens down', do: ['screensDown', { map: map.id }], skip: 'paper', more: 1 }, { title: 'Get ready', button: 'Print the pages first', go: { dialog: 'down' } });
   // shortcut: a roll counts as used while it is in the last 100 rolls; store it on the scene if long sessions repeat suggestions.
   const used = new Set([...game.rolls.map((r) => r.label), ...game.requests.map((q) => q.label)]), fits = { before: open.length > 0 && !met, meet: met, after: !alive.length }, roll = map.scene?.rolls.find((q) => !used.has(q.label) && !skipped.has(`roll:${q.label}`) && (fits[q.when] ?? true));
   const asked = game.heroes[goNow(game, map)?.heroId], pal = asked && tokens.find((t) => t.heroId && t.heroId !== asked.id && game.heroes[t.heroId].hp > 0);

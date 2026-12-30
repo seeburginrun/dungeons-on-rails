@@ -164,6 +164,35 @@
         "#########dddmmd###ddddd#",
         "########################"
       ],
+      "paper": {
+        "title": "The goblin on the doormat",
+        "read": "In a small bed by the door lies the smallest goblin you have ever seen. It is hugging a tin whistle. One eye opens. \"Halt!\" it squeaks. \"Nobody gets in without the password. Not even me. I have forgotten it.\"",
+        "notes": "This is Crumb. Crumb wants somebody to take the job of doorkeeper seriously, and something to eat. Talk in a tiny, important voice.\nThe password is \"burnt toast\". If somebody guesses it without a roll, it works.\nIf they are stuck, Crumb says: \"It is something we have for breakfast. By accident.\"",
+        "rolls": [
+          {
+            "label": "Salute Crumb, or praise the whistle",
+            "key": "skill:persuasion",
+            "dc": 10,
+            "success": "Crumb stands up very straight. \"At last, somebody polite! It starts with B.\"",
+            "fail": "Crumb folds both arms. \"Tell me a joke first.\" Somebody at the table has to tell one."
+          },
+          {
+            "label": "Work out the password from the smell",
+            "key": "skill:investigation",
+            "dc": 12,
+            "success": "Old socks, candle wax and burnt toast. Burnt toast! Crumb claps.",
+            "fail": "\"Old socks? No,\" says Crumb. \"We did have that one last week.\""
+          },
+          {
+            "label": "Take the whistle without Crumb seeing",
+            "key": "skill:sleight-of-hand",
+            "dc": 13,
+            "success": "It is in your pocket. Crumb hugs the pillow instead.",
+            "fail": "PEEP! You jump, and bump your head on the ceiling. Lose 1 HP, and write it on your page."
+          }
+        ],
+        "end": "Stop when they know the password, or have found their own way past Crumb. If they were kind, Crumb pays them 2 gold from under the pillow. Somebody writes it on their page. The next goblins they meet have already heard the password, so the first hero to talk to them rolls two dice and keeps the higher one."
+      },
       "goal": "Get through the goblins’ home, and find where they keep the bell.",
       "read": "The burrow smells of old socks and burnt toast. Wobbly drawings of the bell cover the walls. Somewhere ahead, a goblin is singing, badly.",
       "out": "Behind the last door, steps go down and down. The singing has stopped. From below comes one deep, silver sound: bong. You have found the Moon Bell.",

@@ -21,7 +21,7 @@ export function Brain({ game, title = 'AI players', off = 'Off uses the built-in
 const BLANK = { label: '', key: 'skill:perception', dc: 13, success: '', fail: '' };
 /** The story of one map. Nothing is saved until Save is pressed. */
 export function SceneEditor({ game, map, srd, centre, teach, onSaved, onClose }) {
-  const old = map.scene ?? {}, [s, setS] = useState({ mood: old.mood ?? null, goal: old.goal ?? '', read: old.read ?? '', out: old.out ?? '', teaser: old.teaser ?? '', notes: old.notes ?? '', ideas: (old.ideas ?? []).join('\n'), rolls: old.rolls ?? [], letters: old.letters ?? [] });
+  const old = map.scene ?? {}, [s, setS] = useState({ mood: old.mood ?? null, goal: old.goal ?? '', read: old.read ?? '', out: old.out ?? '', teaser: old.teaser ?? '', notes: old.notes ?? '', ideas: (old.ideas ?? []).join('\n'), rolls: old.rolls ?? [], letters: old.letters ?? [], ...(old.paper && { paper: old.paper }) });
   const [next, setNext] = useState(map.next && game.maps[map.next] ? map.next : ''), [start, setStart] = useState(map.start ?? null), [exit, setExit] = useState(map.exit ?? null), [idea, setIdea] = useState(''), [busy, setBusy] = useState(false);
   const set = (patch) => setS((now) => ({ ...now, ...patch })), roll = (i, patch) => set({ rolls: s.rolls.map((q, n) => (n === i ? { ...q, ...patch } : q)) });
   const letter = (i, patch) => set({ letters: s.letters.map((l, n) => (n === i ? { ...l, ...patch } : l)) });
@@ -125,13 +125,14 @@ export function SaveAdventure({ game, map, onClose }) {
 }
 
 /** Ready-made, imported and home-made adventures. */
-export function Adventures({ game, map, path, onClose, onMade, go }) {
+export function Adventures({ game, map, path, onClose, onMade, onPaper, go }) {
   const [list, setList] = useState(null), [busy, setBusy] = useState(false), [world, setWorld] = useState(game.world), [gone, setGone] = useState(null);
   const [broken, setBroken] = useState(''), load = () => { setBroken(''); api('/api/adventures').then(setList, (e) => setBroken(e.message)); };
   useEffect(() => { load(); }, []);
   const [players, setPlayers] = useState(Math.min(6, Object.keys(game.heroes).length) || 4);
   const add = async (adventure, dialog) => { setBusy(true); const out = await act('importAdventure', { adventure, players }); setBusy(false); if (out) { onMade(out.map); dialog.close(); } };
-  const to = (kind) => (e) => { e.target.closest('dialog').close(); setTimeout(() => go(kind)); }, shown = (list ?? []).filter((a) => a.world === world);
+  const print = async (a, dialog) => { setBusy(true); try { const story = await api(`/api/paper?${new URLSearchParams({ name: a.name, players })}`); dialog.close(); setTimeout(() => onPaper(story)); } catch (e) { toast(e.message); } setBusy(false); };
+  const to = (kind) => (e) => { e.target.closest('dialog').close(); setTimeout(() => go(kind)); }, all = (list ?? []).filter((a) => a.world === world), shown = all.filter((a) => !a.paper), onPaperOnly = all.filter((a) => a.paper);
   // An adventure is on the table when one of its maps is. The one after it is a good one to play next.
   const have = (a) => a.scenes.some((x) => x.read && Object.values(game.maps).some((m) => m.scene?.read === x.read)), after = shown[shown.findLastIndex(have) + 1], upNext = shown.some(have) && after && !after.own ? after : null;
   return html`<${Dialog} title="Adventures" onClose=${onClose}><div class="stack"><p>The maps are added to yours, with monsters, story and rolls ready.</p><${Pills} label="How many players? The fights are made to fit." options=${[1, 2, 3, 4, 5, 6].map((n) => [n, n === 6 ? '6 or more' : String(n)])} value=${players} onPick=${setPlayers} />${path && html`<${Ladder} done=${path} map=${map} go=${(kind) => { if (kind === 'adventures') return document.querySelector('dialog[open] .party')?.scrollIntoView({ block: 'center' }); document.querySelector('dialog[open]').close(); setTimeout(() => go(kind)); }} />`}
@@ -139,6 +140,7 @@ export function Adventures({ game, map, path, onClose, onMade, go }) {
     ${world !== game.world && html`<p role="status" class="muted">Adding one of these changes your world to ${WORLDS[world].name}. Heroes stay the same, with new names for what they are and carry.</p>`}
     ${broken ? html`<div role="alert"><p><strong>The list of adventures did not load.</strong> ${broken}</p><button type="button" class="btn btn--primary" onClick=${load}>Try again</button></div>` : !list && html`<p role="status" class="muted">Getting the adventures...</p>`}
     <ul class="party">${shown.map((a) => html`<li key=${a.own ?? a.name}><div><strong>${a.name}</strong>${a === upNext ? html`<p><strong>A good one to play next</strong></p>` : have(a) && html`<p>On your table</p>`}<p class="muted">${a.own ? 'Yours. ' : ''}${a.levels}, ${a.scenes.length === 1 ? '1 map' : `${a.scenes.length} maps`}. ${a.about}</p></div><div class="row">${a.own && html`<button type="button" class="btn btn--quiet" aria-label=${`Delete ${a.name}`} onClick=${() => setGone(a)}>Delete</button>`}<button type="button" class="btn" aria-label=${`Add ${a.name}`} disabled=${busy} onClick=${(e) => add(a, e.target.closest('dialog'))}>Add</button></div></li>`)}</ul>
+    ${onPaperOnly.length > 0 && html`<h2>Only on paper</h2><p>For when everybody knows the game. Print it, and leave every screen in another room.</p><ul class="party">${onPaperOnly.map((a) => html`<li key=${a.name}><div><strong>${a.name}</strong><p class="muted">${a.levels}, ${a.scenes.length} maps. ${a.about}</p></div><div class="row"><button type="button" class="btn" aria-label=${`Print ${a.name}`} disabled=${busy} onClick=${(e) => print(a, e.target.closest('dialog'))}>Print</button></div></li>`)}</ul>`}
     <h2>Make your own</h2><ol class="how"><li>Press New map and draw it with Paint.</li><li>Add monsters from the Monsters tab, and drag them into place.</li><li>Add chests and furniture from the Things tab.</li><li>Press Write the story on the Table tab.</li><li>Come back here and press Save as an adventure.</li></ol><p class="muted">You can also add a ready-made one, change it, and save it under a new name.</p>
     <div class="row"><button type="button" class="btn" onClick=${to('map')}>New map</button>${Object.keys(game.maps).length > 0 && html`<button type="button" class="btn" onClick=${to('save')}>Save as an adventure</button>`}
       <button type="button" class="btn" data-tip="A file somebody shared, a map from a free map maker, or a story you paste in." onClick=${to('bring')}>Bring one in</button></div>

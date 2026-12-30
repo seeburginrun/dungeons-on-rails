@@ -185,6 +185,13 @@ test('server: home-made adventures are kept as files', { timeout: 20000 }, async
   assert.equal((await post('/api/adventures', { remove: '../state.json' }, cookie)).status, 404);
   assert.equal((await post('/api/adventures', { remove: mine.own }, cookie)).status, 200);
   assert.equal((await list()).length, 0);
+  // The story that is only for paper: its maps come back ready to print, and nothing lands on the table.
+  const paper = (name) => fetch(`${base}/api/paper?${new URLSearchParams({ name, players: 3 })}`, { headers: { cookie } });
+  assert.equal((await fetch(`${base}/api/paper?name=The+Midnight+Baker&players=3`)).status, 403);
+  assert.equal((await paper('The Rats of Barrel Inn')).status, 404);
+  const maps = Object.values((await (await paper('The Midnight Baker')).json()).maps);
+  assert.deepEqual(maps.map((m) => m.name), ['The Old Windmill', 'The Buried Bakery']);
+  assert.ok(maps.every((m) => Object.keys(m.tokens).length && m.scene.read));
 });
 
 test('map and item pictures reach the players, and fantasy items stay out of a world that looks different', { timeout: 20000 }, async (t) => {

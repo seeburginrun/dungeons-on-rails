@@ -9,8 +9,8 @@
 **DoR teaches the Game Master and the players to play without it.** The screens are there while you learn. You finish with paper, pencils, dice and each other.
 
 1. **Learn on the screens.** The Game Master gets words to read out and short lessons. The players get tips on their turn, and DoR does the maths.
-2. **Turn the help off.** When you know a part of the game, switch off its tips and roll real dice.
-3. **Play on paper.** Print the story, the maps and the heroes, and leave every device in another room, the Game Master's too.
+2. **Do more of it yourselves.** Roll real dice and add up your own rolls. The Game Master decides first, and then sees what DoR would do. Play ten minutes with every screen face down.
+3. **Play on paper.** Print a story and leave every device in another room, the Game Master's too. One story, The Midnight Baker, is only for paper.
 
 The **Party** tab shows how close your table is. [How to get there](docs/progress.md).
 
@@ -44,9 +44,9 @@ Do you use Docker or Unraid? [Install it there](docs/server.md).
 
 - **Help for the Game Master.** Words to read out, one button for the next step, and a short lesson when something new comes up.
 - **Help for each player.** Pick 8+, 11+, 14+ or Adult. It changes how much the screen explains, and never the hero.
-- **Six stories to play**, with maps, monsters, treasure, traps and music.
+- **Six stories to play**, with maps, monsters, treasure, traps and music, and a seventh that is only for paper.
 - **Your dice or ours.** Roll real dice and type the number, or let the app roll.
-- **Everything on paper.** DoR prints the whole story, the maps, the heroes, spell cards and the rules.
+- **Everything on paper.** DoR prints the whole story, the maps, the heroes, spell cards, fight sheets and the rules.
 
 <p>
 <img src="docs/pictures/pick-a-hero.webp" alt="A phone showing Pick a hero, with a picture and one line for each class." width="260">

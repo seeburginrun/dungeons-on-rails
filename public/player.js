@@ -1,7 +1,7 @@
 import { html, render, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { BringHero } from './keep.js';
 import { KeepHero, MyHeroes, useAccount } from './account.js';
-import { act, connect, DiceTray, Face, Hp, Ideas, knockOn, TurnFace, LevelUp, loadSrd, Logo, Motion, Pills, Plate, RollFlow, RollLine, StoryLine, Theme, toast, useGame, useSounds, useSrd } from './ui.js';
+import { act, AddUp, connect, DiceTray, Face, Hp, Ideas, knockOn, TurnFace, LevelUp, loadSrd, Logo, Motion, Pills, Plate, RollFlow, RollLine, StoryLine, Theme, toast, useGame, useSounds, useSrd } from './ui.js';
 import { HelpButton, Once, Tour, useTour } from './help.js';
 import { playerNext, playerTour } from './guide.js';
 import * as R from './rules.js';
@@ -25,6 +25,7 @@ import { Aloud, showAloud } from './aloud.js';
 import { Waiting } from './wait.js';
 import { HowToPlay } from './primer.js';
 import { Paused, PauseButton, Quiet } from './folk.js';
+import { FaceDown } from './down.js';
 import { Eye } from './eye.js';
 import { forHero, Letters, NewLetter, OpenThing } from './things.js';
 import { dress } from './worlds.js';
@@ -173,7 +174,7 @@ function App({ srd: plain }) {
       ${at === 'hero' && !calm && html`${wide && coach && html`<button type="button" class="btn btn--quiet" onClick=${() => setWhole(false)}>Back to my turn</button>`}${tips && !myTurn && html`<section class="now" data-tour="next" data-read><div class="row row--between"><h2>${todo.title}</h2><${Aloud} /></div>${waits ? html`<${Waiting} game=${game} me=${mine} plan=${plan} setPlan=${setPlan} />` : html`<p>${todo.text}</p>`}${!game.encounter && mine && !game.story?.done && !waiting.length && html`<${Ideas} list=${options(game, map, mine, srd)} onPick=${(o) => tryIdea(o, h, startRoll, null, setThing)} />`}${shout}${!e && tryBtn}${!wide && cheer}</section>`}${fresh_ && html`<${NewIdea} key=${fresh_[0]} idea=${fresh_} onDone=${learn} />`}${seasoned(h) && html`<${Once} id="paper" on=${allowed}><strong>You know how to play now.</strong> Want to try it the old way? Print this hero at the bottom of the page, get real dice, and leave the screens in another room.</${Once}>`}<${Lasting} game=${game} hero=${h} teach=${allowed} /><${HeroMain} h=${h} srd=${srd} startRoll=${startRoll} />${allowed && html`<${Learned} known=${known} />`}<${HeroBadges} h=${h} />${!game.practice && html`<${KeepHero} account=${account} h=${h} srd=${srd} onPick=${pick} />`}<div class="row">${allowed && html`<button type="button" class="btn btn--quiet" data-tip="Help with what to do now, and with each step of your turn." onClick=${() => switchTips(!tips)}>${tips ? 'Turn tips off' : 'Turn tips on'}</button>`}<button type="button" class="btn btn--quiet" onClick=${startTour}>Show me around</button><${HowToPlay} quiet /><${HouseRules} game=${game} quiet /><${Quiet} /><${PauseButton} /><button type="button" class="btn btn--quiet" data-tip="Go back and pick a different hero." onClick=${() => pick(null)}>I am someone else</button></div><details class="fold"><summary>Change how this screen looks and sounds</summary><${Pills} label="Speaker buttons that read things out" options=${[[true, 'On'], [false, 'Off']]} value=${reads} onPick=${(on) => { localStorage.setItem('dor.aloud', on ? 'on' : 'off'); setAloud(on ? 'on' : 'off'); }} /><${Theme} /><${Motion} /><${Pills} label="Sounds on this screen" options=${[[true, 'On'], [false, 'Off']]} value=${sound} onPick=${(on) => { localStorage.setItem('dor.effects', on ? 'on' : 'off'); setSound(on); }} /></details>`}
       ${at === 'magic' && html`<${Once} id="magic" on=${tips}><strong>Your spells live here.</strong> Press a name to read it, then Cast it. Cantrips are free. The others use up a slot, and sleeping brings slots back.</${Once}><${Lasting} game=${game} hero=${h} /><${HeroMagic} h=${h} srd=${srd} startRoll=${startRoll} aim=${toMapFirst} />`}
       ${at === 'bag' && html`<${Once} id="bag" on=${tips}><strong>Your gold and your things.</strong> What you find goes in here by itself. You can add a picture of your hero too.</${Once}><${HeroBag} h=${h} srd=${srd} /><${JournalBlock} game=${game} hero=${h} /><${Shelf} game=${game} /><${Letters} letters=${letters} />`}
-      ${at === 'dice' && html`<${Once} id="dice" on=${tips}><strong>Dice for anything.</strong> For most rolls, press the thing you want to do on your Hero page instead. It adds your bonus for you.</${Once}><${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
+      ${at === 'dice' && html`<${Once} id="dice" on=${tips}><strong>Dice for anything.</strong> For most rolls, press the thing you want to do on your Hero page instead. It adds your bonus for you.</${Once}><${AddUp} /><${DiceTray} hero=${h} /><section class="block"><h2>What happened</h2>${game.rolls.length ? html`<ul class="rolls">${game.rolls.slice(-20).reverse().map((r) => html`<${RollLine} key=${r.id} r=${r} />`)}</ul>` : html`<p class="muted">Every roll shows up here.</p>`}</section>`}</main>`}
     ${(wide || at === 'map') && mapPart}
     ${flow && html`<${RollFlow} key=${flow.request?.id ?? flow.check ?? flow.attack?.id} flow=${flow} onClose=${() => { if (flow.request) setLater([...later, flow.request.id]); setFlow(null); }} />`}
     ${foe && !flow && html`<${Target} key=${foe.id} h=${h} srd=${srd} t=${foe} mine=${mine} used=${tray && !tray.hits} onPick=${(attack) => { setAim(null); startRoll({ attack, hero: h, aim: foe.id }); }} onClose=${() => setAim(null)} />`}
@@ -181,7 +182,7 @@ function App({ srd: plain }) {
     ${seen && !flow && html`<${OpenThing} key=${seen.id} prop=${seen} game=${game} hero=${h} me=${mine} onClose=${() => setThing(null)} />`}
     <${NewLetter} letters=${letters} busy=${!!flow || !!seen || touring || !!rising} />${rising && html`<${LevelChoice} key=${`${h.id}-${h.level}`} h=${h} srd=${srd} onClose=${() => setLaterLevel(h.level)} />`}
     <${LevelUp} game=${game} mine=${h.id} /><${Moments} game=${game} story mine=${h.id} hold=${!!flow || !!seen || touring} />${!flow && !touring && html`<${Recap} game=${game} /><${Ending} game=${game} mine=${h.id} onClose=${() => look((n) => n + 1)} />`}
-    <${Paused} game=${game} />${touring && !flow && html`<${Tour} steps=${playerTour(h, { next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
+    <${FaceDown} game=${game} /><${Paused} game=${game} />${touring && !flow && html`<${Tour} steps=${playerTour(h, { next: tips && !myTurn })} onStep=${(s) => { if (s.tab && !(s.tab === 'map' && wide)) setTab(s.tab); }} onClose=${() => { endTour(); setTab('hero'); scrollTo(0, 0); }} />`}</div>`;
 }
 
 const root = document.getElementById('app');

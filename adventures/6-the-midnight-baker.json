@@ -1,0 +1,311 @@
+{
+  "format": "dor-adventure",
+  "v": 1,
+  "paper": true,
+  "world": "fantasy",
+  "name": "The Midnight Baker",
+  "about": "Somebody bakes bread under the old windmill at midnight, and nobody in the village knows who. Two maps, one evening.",
+  "levels": "Level 1",
+  "scenes": [
+    {
+      "name": "The Old Windmill",
+      "mood": "spooky",
+      "start": {
+        "x": 1,
+        "y": 8
+      },
+      "map": [
+        "gggtgggggggggggtgggggg",
+        "ggggggggg#######ggggtg",
+        "gtggggggg#fffff#gggggg",
+        "ggggggggg#fffff#gggggg",
+        "gggggtggg#fffff#ggtggg",
+        "ggggggggg#fffff#gggggg",
+        "ggggggggg###D###gggggg",
+        "tgggggggggggddgggggggg",
+        "dddddddddddddggggggtgg",
+        "ddddddddddddgggggggggg",
+        "ggggtggggggggggggggggg",
+        "gggggggggggggtgggggggg",
+        "gtggggggtggggggggggtgg",
+        "gggggggggggggggggggggg"
+      ],
+      "goal": "Get into the mill, and find out where the smell of fresh bread comes from.",
+      "read": "The windmill on Crow Hill has been empty for a hundred years. Its sails are broken, and its flour is gone. But at midnight the whole hill smells of fresh bread. Tonight you stand on the path with a lantern. Behind the mill door, something is scratching.",
+      "out": "Under the flour sacks there is a trapdoor. Warm air rises out of it, and yellow light. Down below, somebody is humming, and a little bell rings. A tired voice calls: \"Two more for table four!\"",
+      "exit": {
+        "x": 13,
+        "y": 2
+      },
+      "notes": "The rats are fat, white with flour and not very brave. They want food, and turnips will do. They run when one of them is badly hurt.\nThe third rat hides in the grass behind the mill. Bring it out if the first two were easy.\nWhite footprints go in and out of the door. They are long and thin, with no skin on them. Say that slowly.\nThe trapdoor is at the gold flag. It is not locked.",
+      "rolls": [
+        {
+          "label": "Listen at the door",
+          "when": "before",
+          "key": "skill:perception",
+          "dc": 10,
+          "success": "Two or three rats, and much deeper down, somebody humming.",
+          "fail": "Scratch, scratch. Then a sneeze. The rats have noticed you."
+        },
+        {
+          "label": "Look at the white footprints",
+          "key": "skill:investigation",
+          "dc": 12,
+          "success": "These are the feet of a skeleton. It walks to the village, stops at one door, and comes back.",
+          "fail": "Somebody with very thin shoes, you think."
+        },
+        {
+          "label": "Calm the rats, or feed them",
+          "when": "meet",
+          "key": "skill:animal-handling",
+          "dc": 10,
+          "success": "They sniff, sit down and start to wash their whiskers.",
+          "fail": "One of them bites the bag, and now they want all of it."
+        }
+      ],
+      "ideas": [
+        "A sack falls over by itself. A small rat climbs out, and sneezes a cloud of flour.",
+        "The broken sails creak round once, although there is no wind.",
+        "Ask everybody what bread smells like at home."
+      ],
+      "letters": [
+        {
+          "title": "A card, tucked under the millstone",
+          "text": "You are invited!\n\nTo a midnight supper, for everybody in the village.\nPlease be hungry.\n\nOswin the baker\n\nP.S. I have not had an answer yet. The bread is in the oven. I will wait."
+        }
+      ],
+      "monsters": [
+        {
+          "monster": "giant-rat",
+          "x": 11,
+          "y": 3
+        },
+        {
+          "monster": "giant-rat",
+          "x": 13,
+          "y": 4
+        },
+        {
+          "monster": "giant-rat",
+          "x": 18,
+          "y": 9,
+          "hidden": true
+        }
+      ],
+      "props": [
+        {
+          "kind": "barrel",
+          "x": 10,
+          "y": 2,
+          "gold": 0,
+          "items": [
+            {
+              "name": "A silver spoon with an O on it",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "table",
+          "x": 14,
+          "y": 5,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "cart",
+          "x": 7,
+          "y": 6,
+          "gold": 4,
+          "items": [
+            {
+              "name": "A sack of turnips",
+              "qty": 1
+            },
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "chest",
+          "x": 14,
+          "y": 2,
+          "gold": 6,
+          "items": [
+            {
+              "name": "A white apron",
+              "qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The Buried Bakery",
+      "mood": "tavern",
+      "start": {
+        "x": 10,
+        "y": 12
+      },
+      "map": [
+        "####################",
+        "####ffffffffffff####",
+        "####ffffffffffff####",
+        "####ffffffffffff####",
+        "#########DD#########",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "##ffffffffffffffff##",
+        "#########ff#########",
+        "########ffff########",
+        "########ffff########"
+      ],
+      "goal": "Find out why Oswin still bakes, and help him to rest.",
+      "read": "The steps end in a dining room, deep under the hill. Candles burn on every table. There are plates, folded napkins and hot bread, and not one guest. A skeleton in a white apron turns round. Slowly, it pulls out a chair for you.",
+      "out": "Oswin watches you eat the last crumb. \"You came,\" he says. He folds his apron and puts it on the hook. One by one the candles go out, and there is only the smell of warm bread. In the morning, there is a loaf on every doorstep in the village.",
+      "teaser": "In the last loaf there is a key, baked into the crust. The label on it says: the cellar under the king's kitchen. DO NOT OPEN.",
+      "exit": {
+        "x": 7,
+        "y": 2
+      },
+      "notes": "Oswin is a skeleton, and he does not know it. He died before his party, a hundred years ago. He has baked for it every night since. He wants one thing: guests who sit down, eat and say thank you.\nThe waiters fight only if somebody draws a weapon, breaks a plate or is rude about the bread. The second one is in the kitchen, behind the door.\nIf the heroes sit and eat, they win without a fight. The bread is very good.\nIf there is a fight, Oswin throws rolls and cries: \"Not at the table!\" He stops as soon as somebody says sorry.\nTalk like a kind, tired cook. If a player finds skeletons too scary, make them people made of dough.",
+      "rolls": [
+        {
+          "label": "Sit down, and mind your manners",
+          "when": "meet",
+          "key": "skill:persuasion",
+          "dc": 10,
+          "success": "The waiter bows. It has waited a hundred years to do that.",
+          "fail": "You put your elbow in the butter. The waiter sighs, but it brings you a clean napkin."
+        },
+        {
+          "label": "Work out what happened here",
+          "when": "before",
+          "key": "skill:history",
+          "dc": 12,
+          "success": "The date on the menu is a hundred years ago tonight. That was the night of the great storm.",
+          "fail": "It is a menu. You are hungry now."
+        },
+        {
+          "label": "Tell Oswin the truth, kindly",
+          "key": "skill:insight",
+          "dc": 13,
+          "success": "\"Oh,\" says Oswin. He looks at his hands for a long time. \"Then I must have been very late with the bread.\"",
+          "fail": "\"Nonsense,\" says Oswin. \"I am only a little thin. Have some more.\""
+        },
+        {
+          "label": "Help in the kitchen",
+          "key": "ability:dex",
+          "dc": 11,
+          "success": "Twelve perfect rolls. Oswin claps, and his hands make a sound like dice.",
+          "fail": "There is flour in your hair, your ears and your boots. Oswin laughs for the first time in a hundred years."
+        }
+      ],
+      "ideas": [
+        "A waiter brings the bill. It says: one kind word.",
+        "Oswin asks each hero what they like to eat, and writes it down.",
+        "A candle goes out every time somebody is unkind."
+      ],
+      "letters": [],
+      "monsters": [
+        {
+          "monster": "skeleton",
+          "x": 9,
+          "y": 7,
+          "name": "A waiter"
+        },
+        {
+          "monster": "skeleton",
+          "x": 12,
+          "y": 3,
+          "name": "Another waiter",
+          "hidden": true
+        },
+        {
+          "monster": "skeleton",
+          "x": 7,
+          "y": 1,
+          "name": "Oswin the baker",
+          "hidden": true
+        }
+      ],
+      "props": [
+        {
+          "kind": "campfire",
+          "x": 9,
+          "y": 1,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 5,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 13,
+          "y": 6,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 5,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "table",
+          "x": 13,
+          "y": 9,
+          "gold": 0,
+          "items": []
+        },
+        {
+          "kind": "bookshelf",
+          "x": 4,
+          "y": 3,
+          "gold": 0,
+          "items": [
+            {
+              "name": "Oswin’s book of recipes",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "chest",
+          "x": 14,
+          "y": 1,
+          "gold": 30,
+          "items": [
+            {
+              "name": "Healing Potion",
+              "qty": 1
+            },
+            {
+              "name": "A rolling pin that is always warm",
+              "qty": 1
+            }
+          ]
+        },
+        {
+          "kind": "barrel",
+          "x": 15,
+          "y": 3,
+          "gold": 0,
+          "items": []
+        }
+      ]
+    }
+  ]
+}

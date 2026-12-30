@@ -8,6 +8,7 @@ import { playMood, setEffects } from './music.js';
 import { playSounds, soundsFor } from './sfx.js';
 import { Rolled } from './dice.js';
 import { dress } from './worlds.js';
+import { sumHelp, sumOf, sumText } from './maths.js';
 
 let game = null, online = true, wasDm = false;
 const listeners = new Set();
@@ -197,6 +198,25 @@ function useRealDice() {
   const [real, setReal] = useState(() => localStorage.getItem('dor.dice') === 'real');
   return [real, (on) => { localStorage.setItem('dor.dice', on ? 'real' : 'app'); setReal(on); }];
 }
+/** Whether the person at this device adds up their own rolls. DoR checks the sum before it shows what happened. */
+const addsUp = () => localStorage.getItem('dor.maths') === 'on';
+export function AddUp({ quiet }) {
+  const [on, setOn] = useState(addsUp), flip = (next) => { localStorage.setItem('dor.maths', next ? 'on' : 'off'); setOn(next); };
+  return html`<label class=${`check ${quiet ? 'check--quiet' : ''}`} data-tip="You say what your roll comes to, and DoR checks it. Good practice for playing on paper."><input type="checkbox" name="maths" checked=${on} onChange=${(e) => flip(e.target.checked)} /> I add up my own rolls</label>`;
+}
+/** Asks for the total. `where` says which number to add, and where to find it. */
+function SumCheck({ roll, where, onRight }) {
+  const s = sumOf(roll), [said, setSaid] = useState(''), [help, setHelp] = useState(''), dice = roll.kept != null && roll.dice.length > 1 ? `${roll.dice.join(' and ')}. ${roll.adv === 'disadvantage' ? 'The lower one counts' : 'The higher one counts'}` : s.dice.join(' and ');
+  const check = (e) => { e.preventDefault(); const n = Number(said); if (said === '' || !Number.isInteger(n)) return setHelp('Type your total as a number.'); const wrong = sumHelp(roll, n); if (wrong) setHelp(wrong); else onRight(true); };
+  return html`<p class="ask">You rolled <strong>${dice}</strong>. ${s.bonus ? where : 'Add them up.'}</p>
+    <form class="row row--center" onSubmit=${check}><label class="field field--big"><span>My total</span><input type="number" inputmode="numeric" name="my-total" autocomplete="off" value=${said} onInput=${(e) => setSaid(e.target.value)} /></label><button type="submit" class="btn btn--primary">Check my sum</button></form>
+    <p role="status">${help}</p><button type="button" class="btn btn--quiet" onClick=${() => onRight(false)}>Show me the answer</button>`;
+}
+/** A roll and what it did. With I add up my own rolls, the sum comes first. */
+function Result({ roll, box, after, where = 'Now add your number.', children }) {
+  const [done, setDone] = useState(() => !addsUp() || !sumOf(roll)), [right, setRight] = useState(null);
+  return html`<${Rolled} roll=${roll} box=${done ? box : ''} after=${done && after}>${done ? html`${right != null && html`<p>${right ? 'Your sum is right!' : 'Here is the sum:'} ${sumText(sumOf(roll))}</p>`}${children}` : html`<${SumCheck} roll=${roll} where=${where} onRight=${(ok) => { setRight(ok); setDone(true); }} />`}</${Rolled}>`;
+}
 /** The app rolls. Somebody with dice can change to them, and this device remembers. */
 const AppDice = ({ ask, button, busy, onRoll, toReal }) => html`<p class="ask">${ask}</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${onRoll}>${button}</button></div>
   <div class="row row--center"><button type="button" class="btn btn--quiet" data-tip="Roll on the table, and tell the app your number." onClick=${toReal}>I have real dice</button></div>`;
@@ -215,13 +235,13 @@ function D20Board({ adv, onRoll, busy }) {
   return html`<p class="ask">${need === 1 ? 'Roll your d20, then tap its number.' : picked.length ? `First die: ${picked[0]}. Now tap the second.` : 'Roll two d20s, then tap both numbers.'}</p>
     <div class="board" role="group" data-help="Tap the number showing on your real d20. Your bonus is added for you." aria-label="Number on your die">${Array.from({ length: 20 }, (_, i) => i + 1).map((n) => html`
       <button type="button" key=${n} class="die-num" disabled=${busy} aria-pressed=${picked.includes(n)} onClick=${() => tap(n)}>${n}</button>`)}</div>
-    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" data-tip="The app rolls for you and adds your bonus." disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div><${ToApp} onClick=${() => setReal(false)} />`;
+    <div class="row row--center"><span class="muted">No dice?</span><button type="button" class="btn btn--primary" data-tip="The app rolls for you and adds your bonus." disabled=${busy} onClick=${() => onRoll(null)}>Roll it for me</button></div><${AddUp} quiet /><${ToApp} onClick=${() => setReal(false)} />`;
 }
 
 /**
  * Add up real dice, or let the app roll. onRoll(total) gets undefined when the app should roll. */
 function SumDice({ dice, crit, busy, onRoll }) {
-  const [real, setReal] = useRealDice(), [sum, setSum] = useState(''), d = R.parseDice(dice), bonus = d.bonus ? ` The ${R.signed(d.bonus)} is added for you.` : '';
+  const [real, setReal] = useRealDice(), [sum, setSum] = useState(''), d = R.parseDice(dice), bonus = d.bonus && !addsUp() ? ` The ${R.signed(d.bonus)} is added for you.` : '';
   if (!d.dice.length) return html`<p class="ask">No dice this time. It always does ${d.bonus} damage.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => onRoll()}>Do ${d.bonus} damage</button></div>`;
   if (!real) return html`<${AppDice} ask=${`Roll ${R.diceText(d, crit)}. The app adds them up.`} button="Roll the dice" busy=${busy} onRoll=${() => onRoll()} toReal=${() => setReal(true)} />`;
   return html`<p class="ask">Roll ${R.diceText(d, crit)} and add them up.${bonus}</p>
@@ -236,7 +256,7 @@ function HealFlow({ flow, onClose }) {
   const { heal, hero } = flow, [who, setWho] = useState([flow.who ?? hero.id]), [slot, setSlot] = useState(heal.slots?.[0]), [roll, setRoll] = useState(null), [busy, setBusy] = useState(false), [much, setMuch] = useState(1);
   const go = async (total) => { setBusy(true); const out = await act('heal', { hero: hero.id, heal: heal.id, heroIds: who, slot, total }); setBusy(false); if (out) setRoll(out.roll); };
   const pick = (id) => setWho(heal.many === 1 ? [id] : who.includes(id) ? who.filter((x) => x !== id) : [...who, id]);
-  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<${Rolled} key=${roll.id} roll=${roll} box="result--success" after=${html`<div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`}><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></${Rolled}>`
+  return html`<${Dialog} title=${heal.name} onClose=${onClose}>${roll ? html`<${Result} key=${roll.id} roll=${roll} where=${`Now add the number after the dice: ${R.healDice(hero, dress(book, game.world), heal, slot)}.`} box="result--success" after=${html`<div class="row row--center"><button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button></div>`}><strong class="total">${roll.total}</strong>${!heal.pool && html`<p>${sums(roll)}</p>`}<p class="outcome">HP back for ${roll.target.name}</p></${Result}>`
     : heal.slots?.length === 0 ? html`<p class="ask">You have no spell slot left for this. A long rest brings them back.</p>`
     : heal.left <= 0 ? html`<p class="ask">This is used up. A long rest brings it back.</p>`
     : html`${!heal.self && html`<fieldset class="pills"><legend>${heal.many > 1 ? `Who gets healed? Up to ${heal.many}.` : 'Who gets healed?'}</legend>${Object.values(game.heroes).map((x) => html`<button type="button" class="pill" key=${x.id} aria-pressed=${who.includes(x.id)} disabled=${heal.many > 1 && who.length >= heal.many && !who.includes(x.id)} onClick=${() => pick(x.id)}>${x.name}, ${R.heroStatus(x.hp, R.maxHp(x, dress(book, game.world))).toLowerCase()}</button>`)}</fieldset>`}
@@ -284,11 +304,13 @@ function RollSteps({ flow, onClose }) {
     // The Game Master may tell them the result while this is open.
     const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', piece = (game.map ?? game.maps?.[game.activeMap])?.tokens[roll.target?.tokenId], beaten = piece && !piece.heroId && R.out(piece), more = roll.kind === 'attack' && roll.outcome !== 'miss';
     const star = hero && game.heroes[hero.id]?.star && ['check', 'attack'].includes(roll.kind) && roll.dice.length > 0 && !roll.again && !['Initiative', 'Death save'].includes(roll.label) && (live.held || !['success', 'hit'].includes(live.outcome)) && game.rolls.findLast((r) => r.who.heroId === hero.id)?.id === roll.id;
-    body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
+    const key = flow.request?.key ?? flow.check ?? '', [kind, k] = key.split(':'), what = kind === 'skill' ? book.skills[k]?.name : `${R.ABILITIES[k] ?? ''}${kind === 'save' ? ' save' : ''}`;
+    const where = roll.kind === 'damage' ? 'Now add the number that comes after the dice.' : roll.kind === 'attack' ? `Now add the “to hit” number of your ${roll.label}.` : key === 'initiative' ? 'Now add your Initiative. It is on your hero’s page.' : what.trim() ? `Now add your ${what}. The number is on your hero’s page.` : 'Now add your number.';
+    body = html`<${Result} key=${roll.id} roll=${roll} where=${where} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>${star && html`<div class="star-box"><p><${Star} /> <strong>You have a star.</strong> Roll again? You must keep the new roll.</p><div class="row row--center"><button type="button" class="btn" disabled=${busy} onClick=${() => again()}>Use my star</button><label class="field field--inline"><span>Real die</span><input type="number" inputmode="numeric" name="star-die" autocomplete="off" min="1" max="20" value=${real} onInput=${(e) => setReal(e.target.value)} /></label>${real && html`<button type="button" class="btn" disabled=${busy} onClick=${() => again(Number(real))}>I rolled ${real}</button>`}</div></div>`}`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
-        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.caught ? blastWords(live) : live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Game Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Rolled}>`;
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.caught ? blastWords(live) : live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Game Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Result}>`;
   } else {
     body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}${flow.at && html`<p class="ask">${flow.caught.length ? `In it: ${flow.caught.join(', ')}.` : 'Nobody is in it.'}</p>`}${hero && atk && !flow.at && !flow.targets.length && html`<p class="ask">Nobody is here to hit, so this one is only for practice.</p>`}
       ${atk && !flow.at && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}

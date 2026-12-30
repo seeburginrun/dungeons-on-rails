@@ -4,7 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { act, bothCoaches, newState, putRight, Refused, viewFor } from '../game.js';
 import { DM_BADGES, DM_SHELVES, dmBadges, HERO_BADGES, HERO_SHELVES, heroBadges, TEACH, teachNext } from '../public/badges.js';
-import { dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
+import { decideFirst, dmTour, ideasFor, nextSteps, playerNext, playerTour } from '../public/guide.js';
+import { linesFor } from '../public/fightsheet.js';
+import { sumHelp, sumOf, sumText } from '../public/maths.js';
 import { diceOf, facesOf } from '../public/dice.js';
 import { SONGS } from '../public/music.js';
 import { momentsFor, playsFor, SOUNDS, soundsFor, spellSound } from '../public/sfx.js';
@@ -2491,4 +2493,83 @@ test('heroes who arrive together stay on the same side of a wall', () => {
   for (let i = 0; i < 8; i++) t.kid('createHero', hero({ name: `Hero ${i}` }));
   t.dm('addHeroes', { map, x: 4, y: 0 });
   assert.ok(Object.values(t.s.maps[map].tokens).every((x) => x.x < 5));
+});
+
+test('screens go face down for one scene, and come back up', () => {
+  const t = table();
+  t.kid('createHero', hero());
+  const map = t.dm('importAdventure', { adventure: load('../adventures/2-missing-moon-bell.json') }).map, burrow = t.s.maps[map].next;
+  const steps = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[burrow], monsters, srd); }, asks = () => steps().some((s) => s.learn === 'paper');
+  t.dm('talk', { talk: {} });
+  t.dm('travel', { map: burrow });
+  assert.ok(!asks(), 'the story comes first');
+  t.dm('updateMap', { map: burrow, told: true });
+  assert.ok(asks());
+  assert.throws(() => t.kid('screensDown', { map: burrow }), Refused);
+  t.dm('screensDown', { map: burrow });
+  assert.ok(viewFor(t.s, false).away);
+  assert.ok(!JSON.stringify(viewFor(t.s, false)).includes('burnt toast'), 'the password stays a secret');
+  assert.equal(steps()[0].do[0], 'screensUp');
+  t.dm('screensUp');
+  assert.equal(viewFor(t.s, false).away, null);
+  assert.ok(!asks(), 'once is enough');
+  t.dm('startEncounter', { map: burrow });
+  assert.throws(() => t.dm('screensDown', { map: burrow }), /End the fight/);
+  const paper = t.s.maps[burrow].scene.paper, again = table(), copy = again.dm('importAdventure', { adventure: toAdventure([t.s.maps[burrow]], { name: 'Copy', about: 'x', levels: 'Level 1', world: 'fantasy' }) }).map;
+  assert.deepEqual(again.s.maps[copy].scene.paper, paper, 'a saved adventure keeps its scene on paper');
+});
+
+test('a sum that is wrong gets the right explanation', () => {
+  const check = { kind: 'check', dice: [14], kept: 14, mod: 5, total: 19 }, two = { ...check, dice: [14, 6], adv: 'advantage' }, low = { ...check, dice: [3, 14], kept: 3, total: 8, adv: 'disadvantage' }, harm = { kind: 'damage', dice: [4, 2], bonus: 3, total: 9 }, minus = { ...check, mod: -1, total: 13 };
+  assert.equal(sumHelp(check, 19), null);
+  assert.match(sumHelp(check, 14), /comes on top: \+ 5/);
+  assert.match(sumHelp(check, 9), /took 5 away/);
+  assert.match(sumHelp(check, 18), /So close/);
+  assert.match(sumHelp(check, 40), /Start with 14, then add 5/);
+  assert.match(sumHelp(two, 11), /higher die counts, and that is the 14/);
+  assert.match(sumHelp(two, 25), /added both/);
+  assert.match(sumHelp(low, 19), /lower die counts, and that is the 3/);
+  assert.match(sumHelp(minus, 15), /minus means/);
+  assert.equal(sumText(sumOf(harm)), '4 + 2 + 3 = 9');
+  assert.equal(sumOf({ kind: 'check', dice: [14], kept: 14, mod: 0, total: 14 }), null, 'nothing to add');
+  assert.equal(sumOf({ kind: 'damage', dice: [1], bonus: -3, total: 0 }), null, 'damage never goes below 0, so there is no plain sum');
+  const { t, h, goblin } = fight();
+  t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [19] });
+  assert.equal(sumOf(t.last()).total, t.last().total);
+  t.kid('damage', { hero: h, roll: t.last().id });
+  assert.equal(sumOf(t.last()).total, t.last().total);
+});
+
+test('the Game Master can decide before DoR says what it would do', () => {
+  const { t, h, map, goblin } = fight(), judge = () => { const g = viewFor(t.s, true); return decideFirst(g, g.maps[map], nextSteps(g, g.maps[map], monsters, srd)[0]); };
+  t.dm('coach', { first: true });
+  assert.equal(viewFor(t.s, true).coach.first, true);
+  t.dm('coach', { done: [] });
+  assert.equal(t.s.coach.first, true, 'other settings leave it alone');
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [1] });
+  t.dm('setInitiative', { token: goblin, init: 30 });
+  t.dm('endTurn');
+  const one = judge();
+  assert.ok(one.picks.some(([k]) => k === one.best) && one.why);
+  assert.ok(!JSON.stringify([one.title, one.ask, one.picks]).includes('Mia'), 'it does not give the answer away');
+  t.dm('endTurn');
+  assert.equal(judge(), null, 'a player decides for their own hero');
+  t.dm('endEncounter');
+  t.dm('updateMap', { map, told: true, fogAll: true });
+  assert.equal(judge().best, 'wait');
+  t.kid('tryIt', { hero: h, text: 'I sing to the goblin' });
+  assert.equal(judge().best, 'roll');
+});
+
+test('the fight sheet starts from where the fight is', () => {
+  const { t, h, map, goblin } = fight(), lines = () => linesFor({ map: t.s.maps[map], game: viewFor(t.s, true), srd });
+  assert.deepEqual(lines().map((x) => x.name), ['Mia', '1. Goblin Warrior']);
+  t.dm('startEncounter', { map });
+  t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [1] });
+  t.dm('setInitiative', { token: goblin, init: 30 });
+  t.dm('updateToken', { token: goblin, delta: -2 });
+  const [first, second] = lines();
+  assert.deepEqual([first.init, first.hp, first.most, second.name], [30, t.s.maps[map].tokens[goblin].hp, t.s.maps[map].tokens[goblin].maxHp, 'Mia']);
+  assert.ok(first.hp < first.most);
 });

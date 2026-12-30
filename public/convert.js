@@ -8,7 +8,8 @@ export class CannotRead extends Error {}
 const cannot = (why) => { throw new CannotRead(why); };
 
 // Older adventures use names the 2024 rules changed.
-const OLD = { orc: 'gnoll-warrior', thug: 'tough', acolyte: 'priest-acolyte', cultist: 'cultist' };
+const OLD = { orc: 'gnoll-warrior', thug: 'tough', acolyte: 'priest-acolyte', cultist: 'cultist', veteran: 'warrior-veteran', 'cult fanatic': 'cultist-fanatic', 'tribal warrior': 'warrior-infantry', 'flying sword': 'animated-flying-sword', 'rug of smothering': 'animated-rug-of-smothering', shrieker: 'shrieker-fungus', minotaur: 'minotaur-of-baphomet', merfolk: 'merfolk-skirmisher', centaur: 'centaur-trooper', azer: 'azer-sentinel', androsphinx: 'sphinx-of-valor', gynosphinx: 'sphinx-of-lore', quipper: 'piranha', 'swarm of quippers': 'swarm-of-piranhas' };
+const SMALL = new Set(['of', 'the', 'a', 'and', 'giant', 'form', 'warrior', 'young', 'adult', 'ancient']);
 /** A finder for monsters by name. With a level, something like it stands in for a monster DoR does not have: { id, stand } or null. */
 export function finder(book) {
   const ids = new Map();
@@ -16,11 +17,16 @@ export function finder(book) {
   for (const [n, id] of [...ids]) if (n.endsWith(' warrior') && !ids.has(n.slice(0, -8))) ids.set(n.slice(0, -8), id);
   for (const [n, id] of Object.entries(OLD)) if (book[id] && !ids.has(n)) ids.set(n, id);
   const names = [...ids.keys()].sort((a, b) => b.length - a.length);
+  // The same kind of creature, so that a snake never turns up with a mace: one that shares a word, or any beast for a giant animal, or a swarm for a swarm.
+  const kin = (one, cr) => {
+    const words = one.split(' ').filter((x) => !SMALL.has(x)), of = (n) => book[ids.get(n)], near = (list) => list.map((n) => [Math.abs(of(n).cr - cr) + (of(n).book ? 0.2 : 0), n]).filter((x) => x[0] <= 2.2).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1];
+    return near(names.filter((n) => n.split(' ').some((x) => words.includes(singular(x))))) ?? (/^swarm /.test(one) ? near(names.filter((n) => /^swarm/.test(of(n).type))) : /^giant ./.test(one) ? near(names.filter((n) => of(n).type === 'beast')) : undefined);
+  };
   const find = (said, cr) => {
-    const name = plain(said), one = singular(name), exact = ids.get(name) ?? ids.get(one);
+    const name = plain(said).replace(/\bpoisonous\b/, 'venomous'), one = singular(name), exact = ids.get(name) ?? ids.get(one);
     if (exact) return { id: exact };
     if (cr == null) return null;
-    const like = names.find((n) => ` ${one} `.includes(` ${n} `) && Math.abs(book[ids.get(n)].cr - cr) <= 1) ?? names.map((n) => [Math.abs(book[ids.get(n)].cr - cr) + (book[ids.get(n)].type === 'humanoid' ? 0 : 0.1) + (book[ids.get(n)].book ? 0.2 : 0), n]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1];
+    const like = names.find((n) => ` ${one} `.includes(` ${n} `) && Math.abs(book[ids.get(n)].cr - cr) <= 1) ?? kin(one, cr) ?? names.map((n) => [Math.abs(book[ids.get(n)].cr - cr) + (book[ids.get(n)].type === 'humanoid' ? 0 : 0.1) + (book[ids.get(n)].book ? 0.2 : 0), n]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0]?.[1];
     return like ? { id: ids.get(like), stand: book[ids.get(like)].name } : null;
   };
   return Object.assign(find, { names, ids });

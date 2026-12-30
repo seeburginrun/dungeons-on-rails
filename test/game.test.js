@@ -1826,6 +1826,13 @@ test('Open5e: creatures and items arrive in the shape DoR uses', () => {
   assert.deepEqual([texts, items], [['x'], [['A', '', 0, 1, 0], ['B', '', 2, 0, 0]]]);
 });
 
+test('a monster from an older book becomes the same creature, or one of its kind', () => {
+  const find = finder(monsters);
+  assert.deepEqual(find('Giant Poisonous Snake', 0.25), { id: 'giant-venomous-snake' }, 'it had turned up as a priest with a mace');
+  assert.deepEqual(find('Veteran', 3), { id: 'warrior-veteran' });
+  assert.match(monsters[find('Swarm of Beetles', 0.5).id].type, /^swarm/);
+  assert.equal(monsters[find('Giant Lynx', 1).id].type, 'beast');
+});
 test('maps from free map makers and pasted stories become scenes DoR can play', () => {
   const find = finder(monsters), add = (c) => { const t = table(); const { map } = t.dm('importAdventure', { adventure: { format: 'dor-adventure', v: 1, world: 'fantasy', name: c.name, scenes: c.scenes } }); return t.s.maps[map]; };
   // Two rooms joined by a door, with one square of border round it all.

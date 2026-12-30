@@ -13,6 +13,7 @@
   <Project>https://github.com/seeburginrun/dungeons-on-rails</Project>
   <Overview>A family table for fantasy roleplaying games. 5E compatible. The Game Master runs maps, fog, monsters and rolls from a computer. Kids get hero sheets, the map and dice on their tablets and phones, and can use real dice. Keep it on your LAN.</Overview>
   <Category>GameServers: Other:</Category>
+  <Beta>true</Beta>
   <WebUI>http://[IP]:[PORT:8770]/gm</WebUI>
   <Icon>https://raw.githubusercontent.com/seeburginrun/dungeons-on-rails/main/public/icon.png</Icon>
   <ExtraParams>--restart unless-stopped</ExtraParams>

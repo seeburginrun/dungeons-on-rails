@@ -15,7 +15,11 @@
   <Category>GameServers: Other:</Category>
   <Beta>true</Beta>
   <WebUI>http://[IP]:[PORT:8770]/gm</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/seeburginrun/unraid-templates/main/dungeons-on-rails.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/seeburginrun/dungeons-on-rails/main/public/icon.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/seeburginrun/dungeons-on-rails/main/docs/pictures/dm.webp</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/seeburginrun/dungeons-on-rails/main/docs/pictures/table.webp</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/seeburginrun/dungeons-on-rails/main/docs/pictures/turn.webp</Screenshot>
   <ExtraParams>--restart unless-stopped</ExtraParams>
   <Config Name="Web port" Target="8770" Default="8770" Mode="tcp" Description="Both screens (LAN only; never forward it to the internet)" Type="Port" Display="always" Required="true" Mask="false">8770</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dungeons-on-rails" Mode="rw" Description="Heroes, maps and pictures" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dungeons-on-rails</Config>

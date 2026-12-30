@@ -4,6 +4,16 @@
 
 **Play your first fantasy roleplaying game tonight, with nobody at the table who has played before.** One person runs the story on a computer. Everybody else plays a hero on a tablet or phone, Android or Apple. DoR tells each of you what to do next.
 
+## The goal: put the screens away
+
+**DoR teaches the Game Master and the players to play without it.** The screens are there while you learn. You finish with paper, pencils, dice and each other.
+
+1. **Learn on the screens.** The Game Master gets words to read out and short lessons. The players get tips on their turn, and DoR does the maths.
+2. **Turn the help off.** When you know a part of the game, switch off its tips and roll real dice.
+3. **Play on paper.** Print the story, the maps and the heroes, and leave every device in another room, the Game Master's too.
+
+The **Party** tab shows how close your table is. [How to get there](docs/progress.md).
+
 <img src="docs/pictures/dm.webp" alt="The Game Master screen in a fight. The map shows two heroes and four giant rats, the turn order runs along the top, and a panel says it is Fern’s turn.">
 
 ## Start in three steps
@@ -36,15 +46,13 @@ Do you use Docker or Unraid? [Install it there](docs/server.md).
 - **Help for each player.** Pick 8+, 11+, 14+ or Adult. It changes how much the screen explains, and never the hero.
 - **Six stories to play**, with maps, monsters, treasure, traps and music.
 - **Your dice or ours.** Roll real dice and type the number, or let the app roll.
-- **A way off the screens.** DoR prints the heroes, the maps and the rules.
+- **Everything on paper.** DoR prints the whole story, the maps, the heroes, spell cards and the rules.
 
 <p>
 <img src="docs/pictures/pick-a-hero.webp" alt="A phone showing Pick a hero, with a picture and one line for each class." width="260">
 <img src="docs/pictures/roll.webp" alt="A phone after a roll: a gold twenty-sided die, and the total, 11, from 9 plus 2." width="260">
 <img src="docs/pictures/waiting.webp" alt="A phone while another player has their turn, asking what this player will do next." width="260">
 </p>
-
-**You win when you stop using it.** DoR teaches you to play with paper, pencils and dice. The **Party** tab shows how close your table is.
 
 ## Good to know first
 

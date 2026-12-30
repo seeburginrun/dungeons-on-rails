@@ -1,4 +1,4 @@
-// Extra books from Open5e, a free library of open-licence D&D rules. A book is fetched when the Dungeon Master asks for it, and stays in the data folder.
+// Extra books from Open5e, a free library of open-licence 5E rules. A book is fetched when the Game Master asks for it, and stays in the data folder.
 const API = 'https://api.open5e.com/v2';
 const OGL = 'Open Game License 1.0a';
 // Left out: Tome of Beasts 3 has no attacks on Open5e, and Black Flag's ability scores are wrong there.
@@ -111,7 +111,7 @@ const PASTS = {
   'trophy-hunter': [['str', 'con', 'wis'], 'savage-attacker', [], ['Mule', 'Warm clothes'], 'You tracked big beasts in wild places.'],
 };
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const forTable = (v) => tidy(str(v, 8000).split(/\n+#/)[0]).replace(/\bGM\b/g, 'Dungeon Master');
+const forTable = (v) => tidy(str(v, 8000).split(/\n+#/)[0]).replace(/\bGM\b/g, 'Game Master');
 /** Species, in the shape of srd.json. Their ability scores are left behind, because in the 2024 rules those come from the background. */
 export function speciesFrom(list, book) {
   const traits = {}, species = {}, at = (key) => list.find((s) => s.key === `${book}_${key}`);

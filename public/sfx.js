@@ -90,7 +90,7 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
     if (r.kind === 'cast') add(r.power ? 'cheer' : spellSound(r.spell, spells[r.spell]));
     if (r.kind === 'check') { if (r.kept === 20) add('crit', at); else if (r.outcome && !r.held) add(r.outcome === 'success' ? 'good' : 'bad', at); }
   }
-  // The Dungeon Master has just told them how it went.
+  // The Game Master has just told them how it went.
   const waiting = new Set(before.rolls.filter((r) => r.held).map((r) => r.id)), told = after.rolls.find((r) => waiting.has(r.id) && !r.held && r.outcome && (!mine || r.who.heroId === mine));
   if (told) add(told.outcome === 'success' ? 'good' : 'bad');
   let rested = false;
@@ -106,7 +106,7 @@ export function soundsFor(before, after, { mine, spells = {} } = {}) {
   if (after.ending && !before.ending) add('levelup');
   else if (rested) add('heal');
   if (here) {
-    // The Dungeon Master's screen knows about hidden pieces. The room must not hear them.
+    // The Game Master's screen knows about hidden pieces. The room must not hear them.
     const heard = (t) => t.heroId || (!t.hidden && isClear(b, t.x, t.y));
     if (Object.values(b.tokens).some((t) => !t.heroId && !isDown(t) && !t.person && heard(t) && !(a.tokens[t.id] && !a.tokens[t.id].hidden && isClear(a, a.tokens[t.id].x, a.tokens[t.id].y)))) add('growl');
     for (const t of Object.values(b.tokens)) {

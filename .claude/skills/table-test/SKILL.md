@@ -1,6 +1,6 @@
 ---
 name: table-test
-description: Playtest Dungeons on Rails as a whole table of new people (a Dungeon Master, one to five players and the shared map), using only pictures of the screens. Use it after a change to what people see or do, before a release, or when asked to playtest, blind test, or check whether a new family could play. For rules and saved data, run the tests in test/ instead.
+description: Playtest Dungeons on Rails as a whole table of new people (a Game Master, one to five players and the shared map), using only pictures of the screens. Use it after a change to what people see or do, before a release, or when asked to playtest, blind test, or check whether a new family could play. For rules and saved data, run the tests in test/ instead.
 ---
 
 # Table test
@@ -33,13 +33,13 @@ It starts a fresh game in a temporary folder, so the family's own game is safe. 
 | `p1`, `p3`, `p5` | iPads, held sideways, upright, and a newer one |
 | `p2`, `p4` | Phones, one of them small |
 
-Three players show most problems. Use five to test waiting. To test a Dungeon Master on a tablet, change the size of `dm` in `SCREENS`.
+Three players show most problems. Use five to test waiting. To test a Game Master on a tablet, change the size of `dm` in `SCREENS`.
 
 Before you hand over, take one `look` at every screen, open **Adventures** on `dm` to see that the stories are listed, and run `errors`. Then start the table again, so the tester gets a fresh one. Run `errors` once more after the first few minutes of play. The first blind test lost its whole story part to a fault nobody looked for.
 
 ## 2. Pick the people
 
-Choose one Dungeon Master and one person for each player. They are all new to D&D. Give each an age, a mood and one habit that causes trouble. Pick new people every time. Good habits to choose from:
+Choose one Game Master and one person for each player. They are all new to roleplaying games. Give each an age, a mood and one habit that causes trouble. Pick new people every time. Good habits to choose from:
 
 - reads every word, or reads nothing longer than a sentence
 - presses everything, or is afraid to press the wrong thing
@@ -54,7 +54,7 @@ Include somebody aged about 8 and somebody over 65. They find different problems
 Start one new agent, not a fork: a fork remembers the code. Give it the people, the full path to `screens.mjs`, the commands at the top of that file, the journey below and these rules:
 
 - Judge only from the pictures. No source code, notes, git history or web pages, and no calls to the app's address.
-- Do what that person would do. Knowing D&D from somewhere else does not count.
+- Do what that person would do. Knowing the game from somewhere else does not count.
 - Write notes during play, in each person's own voice, with the picture's file name.
 - Keep what you saw apart from what you guess they felt.
 - Look twice before you call something broken. The computer may be busy.
@@ -67,10 +67,10 @@ Tell it nothing about what changed or what you are worried about.
 Score each step: **0** smooth, **1** a short pause, **2** puzzled but worked it out, **3** stuck and guessing, **4** would put it down.
 
 1. **Five seconds.** On the first screen of each kind: what is this, who am I, what do I press?
-2. **Setting up.** The Dungeon Master picks a story. Every player makes a hero, each in a different way. Everybody gets onto a map.
+2. **Setting up.** The Game Master picks a story. Every player makes a hero, each in a different way. Everybody gets onto a map.
 3. **The first scene.** At each new screen, take three seconds: can this person tell what to do next?
 4. **A whole fight.** Whose turn is it? What does somebody do while they wait? What happens to a hero who falls?
-5. **Leaving and coming back.** Refresh the Dungeon Master and one player halfway. Then look at every tab of one player.
+5. **Leaving and coming back.** Refresh the Game Master and one player halfway. Then look at every tab of one player.
 6. **The story goes on,** as far as they get.
 7. **The numbers.** Run `errors`, then `speed table` and `speed p1`. Headless speeds are slower than a real tablet, so compare them with the last report.
 
@@ -80,7 +80,7 @@ Score each step: **0** smooth, **1** a short pause, **2** puzzled but worked it 
 - Text cut off, on top of other text, too small or too pale. Anything that covers a button, a face or the map.
 - Words that an 8-year-old or a grandparent would not know, and walls of text.
 - A button that seems to do nothing, and a message that goes before anyone can read it.
-- **The Dungeon Master learns too.** Did the screen say why, as well as what?
+- **The Game Master learns too.** Did the screen say why, as well as what?
 - **Could they do it on paper afterwards?** If a hero sheet, a turn or a roll makes no sense without the app, write that down.
 
 ### The levels

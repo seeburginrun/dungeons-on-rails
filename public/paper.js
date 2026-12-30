@@ -20,7 +20,7 @@ function Paper({ h, srd }) {
       ${spells.length > 0 && html`<section><h2>Magic</h2>${slots.map((n, i) => n > 0 && html`<p key=${i}>Level ${i + 1} slots ${boxes(n)}</p>`)}<p>${[...spells].sort((a, b) => srd.spells[a].level - srd.spells[b].level).map((k) => `${srd.spells[k].name}${srd.spells[k].level ? ` (${srd.spells[k].level})` : ''}`).join(', ')}</p></section>`}
       <section><h2>Powers</h2><p>${[...cls.features.filter((f) => f.level <= h.level && !/Subclass$|^Ability Score Improvement$|Fighting Style$/.test(f.name)).map((f) => f.name.replace(/ Whenever .*/, '')), ...(h.styles ?? []).map((k) => `${G.STYLES[k][0]} (fighting style)`), ...R.traitsOf(h, srd).map((t) => t.name), ...G.featsOf(h, srd).map((f) => f.name)].join(', ')}</p></section>
       <section><h2>Bag</h2><p>${[...(h.armor ? [srd.armors[h.armor]?.name] : []), ...(h.shield ? ['Shield'] : []), ...h.gear.map((g) => (g.qty > 1 ? `${g.qty} ${g.name}` : g.name)), `${h.gold} gold`].filter(Boolean).join(', ')}</p></section></div></div>
-    <section class="paper-how"><h2>How to play without a screen</h2><p>Say what you do. The Dungeon Master picks the skill. Roll a d20, add the number next to it, and say the total. To attack, add the “to hit” number: you hit if you reach their Armour Class. Then roll the damage. On your turn you can move and do one main thing.</p></section>
+    <section class="paper-how"><h2>How to play without a screen</h2><p>Say what you do. The Game Master picks the skill. Roll a d20, add the number next to it, and say the total. To attack, add the “to hit” number: you hit if you reach their Armour Class. Then roll the damage. On your turn you can move and do one main thing.</p></section>
     <section class="paper-notes"><h2>Notes</h2></section>`;
 }
 

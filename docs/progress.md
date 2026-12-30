@@ -1,6 +1,6 @@
 # Get better, and need DoR less
 
-DoR teaches you D&D so that you can play it without screens. This page shows what changes as you play more. You have not played yet? [Start here](start.md).
+DoR teaches you a fantasy roleplaying game so that you can play it without screens. This page shows what changes as you play more. You have not played yet? [Start here](start.md).
 
 ## Play the stories in this order
 
@@ -17,9 +17,9 @@ The times are estimates. To see The Last Ember, pick **Epic Quest** under **Worl
 
 ## For players
 
-**Go up a level.** The DM does this at the end of a story, or with **Everyone can go up a level** on the **Party** tab. You get more HP, and pick new spells, skills or feats. **Pick good ones for me** picks for you.
+**Go up a level.** The GM does this at the end of a story, or with **Everyone can go up a level** on the **Party** tab. You get more HP, and pick new spells, skills or feats. **Pick good ones for me** picks for you.
 
-**Learn the big ideas.** A card explains each part of D&D the first time it happens to you: Armour Class, advantage, saving throws and ten more. Your hero's page lists the ones you know.
+**Learn the big ideas.** A card explains each part of the game the first time it happens to you: Armour Class, advantage, saving throws and ten more. Your hero's page lists the ones you know.
 
 **Win badges.** There are 17, in the trophy cabinet on your hero's page. Press a dim one to see how to win it.
 
@@ -28,13 +28,13 @@ The times are estimates. To see The Last Ember, pick **Epic Quest** under **Worl
 - New levels, badges and things in your bag save by themselves.
 - On the first screen, sign in and press **Bring to the table** to play that hero in another campaign on the same server.
 - **What I have done** shows the badges and ideas from all the heroes you have kept.
-- If you share a tablet, sign out when you finish. If you forget your code, the DM can set a new one in **Settings** > **Players' accounts**.
+- If you share a tablet, sign out when you finish. If you forget your code, the GM can set a new one in **Settings** > **Players' accounts**.
 
 To take a hero to a friend's server, press **Save this hero**. That gives you a file, and they press **Bring a saved hero**.
 
-**Ask for less help.** Tips get shorter as you use them. When you no longer read them, press **Turn tips off** at the bottom of your page, or ask the DM to change your hero's age setting.
+**Ask for less help.** Tips get shorter as you use them. When you no longer read them, press **Turn tips off** at the bottom of your page, or ask the GM to change your hero's age setting.
 
-## For the DM
+## For the GM
 
 1. **Run a ready-made story.** Read aloud, ask what they do, and answer.
 2. **Change one thing in it.** Give a monster a reason to talk, or swap a roll for your own idea.

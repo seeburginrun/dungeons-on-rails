@@ -7,7 +7,7 @@ import { printPage } from './paper.js';
 const IDEAS = ['goes home, and sleeps for three days', 'opens a small inn with a very large kitchen', 'sets off alone, to find the edge of the map', 'teaches the village children everything', 'buys a boat, and only then learns to sail', 'writes it all down, and makes it sound braver', 'goes back for the friends they made on the way', 'hangs up their boots, and takes them down again a week later', 'keeps one small thing from the adventure in a pocket', 'cannot sleep, because one question was never answered', 'visits everyone who helped, with a cake', 'follows a rumour about something far worse'];
 const some = (n) => IDEAS.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, x]) => x);
 
-/** One hero's last page. The player writes it, or the Dungeon Master does it for them. */
+/** One hero's last page. The player writes it, or the Game Master does it for them. */
 export function LastPage({ hero, was = '', dm }) {
   const [text, setText] = useState(was), [ideas, setIdeas] = useState(() => some(3)), same = text.trim() === was;
   const send = (e) => { e.preventDefault(); if (text.trim() && !same) act('epilogue', { hero: hero.id, text }); };
@@ -27,7 +27,7 @@ function Paper({ tale: t }) {
 }
 export const printTale = (tale) => printPage(html`<${Paper} tale=${tale} />`);
 
-/** For the Dungeon Master: go round the table once more. */
+/** For the Game Master: go round the table once more. */
 export function Farewell({ game, teach }) {
   const e = game.ending, tale = (game.tales ?? []).find((t) => t.id === e?.id);
   if (!e?.done || !tale) return null;

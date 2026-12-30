@@ -23,7 +23,7 @@ export function Things({ game, map, centre, teach, onPick }) {
     ${here.length > 0 && html`<h2>On this map</h2><ul class="waiting">${here.map((p) => html`<li key=${p.id}><button type="button" class="linky" onClick=${() => onPick(p.id)}>${names[p.kind]}</button><span class="muted">${p.hidden ? 'Hidden. ' : ''}${inside(p) || (p.open ? 'Empty now' : 'Nothing inside')}</span></li>`)}</ul>`}</div>`;
 }
 
-/** The box about one thing, for the Dungeon Master. */
+/** The box about one thing, for the Game Master. */
 export function PickedThing({ prop: p, map, game, teach, onClose }) {
   const magic = useMagic(), [item, setItem] = useState(''), name = nameOfProp(p, game.world), set = (patch) => act('updateProp', { prop: p.id, ...patch });
   const party = Object.values(map.tokens).filter((t) => t.heroId).map((t) => game.heroes[t.heroId]), heroes = party.length ? party : Object.values(game.heroes);
@@ -64,7 +64,7 @@ export function NewLetter({ letters, busy }) {
 }
 export const Letters = ({ letters }) => letters.length > 0 && html`<section class="block"><h2>Letters and pictures</h2><div class="more">${letters.slice().reverse().map((l) => html`<details key=${l.id} data-read><summary>${l.title}</summary><${Aloud} /><${Page} letter=${l} /></details>`)}</div></section>`;
 
-/** Writing one, for the Dungeon Master. */
+/** Writing one, for the Game Master. */
 export function LetterMaker({ game, teach, onClose }) {
   const heroes = Object.values(game.heroes), [who, setWho] = useState(null), [title, setTitle] = useState(''), [text, setText] = useState(''), [photo, setPhoto] = useState(null), [busy, setBusy] = useState(false);
   const send = async (e) => {

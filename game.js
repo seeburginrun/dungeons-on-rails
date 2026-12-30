@@ -73,7 +73,7 @@ function rollDice(expr, total, crit) {
 const table = (list) => Object.fromEntries(list.map(([k]) => [k, true])), IDEAS = table(CONCEPTS), PATH = table([['run'], ['change'], ['write']]);
 /** Badges for things a hero did. Those for learning are worked out from what they learned. */
 const earn = (h, badge) => { if (h && !(h.badges ??= []).includes(badge)) h.badges.push(badge); };
-/** The same for the Dungeon Master. A practice does not count. */
+/** The same for the Game Master. A practice does not count. */
 const did = (s, badge) => { if (!s.practice && !((s.coach ??= {}).deeds ??= []).includes(badge)) s.coach.deeds.push(badge); };
 function log(s, entry) {
   const full = { id: id(), t: Date.now(), ...entry };
@@ -179,7 +179,7 @@ function deathSave(h, kept) {
   if (kept === 20) { hurt(h, 1, 1); earn(h, 'back'); return 'A 20! You wake up with 1 HP.'; }
   const d = (h.death = { good: 0, bad: 0, ...h.death });
   if (kept >= 10) d.good++; else d.bad = Math.min(3, d.bad + (kept === 1 ? 2 : 1));
-  if (d.bad >= 3) return 'That is three bad rolls. Look at the Dungeon Master: this is a big moment.';
+  if (d.bad >= 3) return 'That is three bad rolls. Look at the Game Master: this is a big moment.';
   if (d.good >= 3) return 'Three good rolls. You are safe now, and fast asleep.';
   return kept >= 10 ? `You hold on. Good rolls: ${d.good} of 3.` : `${kept === 1 ? 'A 1 counts twice. ' : 'You slip a little. '}Bad rolls: ${d.bad} of 3.`;
 }
@@ -269,7 +269,7 @@ function changeHero(h, next, srd) {
   h.hp = Math.max(0, Math.min(after, h.hp + Math.max(0, after - before)));
   h.slotsUsed = h.slotsUsed.map((n, i) => Math.min(n, R.slots(h, srd)[i]));
 }
-/** How each part of a hero sheet is checked: what anyone can change, then what only the Dungeon Master can. */
+/** How each part of a hero sheet is checked: what anyone can change, then what only the Game Master can. */
 function heroFields(h, srd) {
   const fields = {
     name, player: (v) => str(v, 40), colour: (v) => oneOf(v, R.COLOURS, 'colour'), portrait: file, notes: (v) => str(v, 5000, 'note'), ...Object.fromEntries(Object.keys(R.HEART).map((k) => [k, (v) => str(v, 80)])),
@@ -338,16 +338,16 @@ const everyone = {
     for (const [k, v] of Object.entries(p)) {
       if (Object.hasOwn(fields, k)) next[k] = fields[k](v);
       else if (dm && Object.hasOwn(dmFields, k)) next[k] = dmFields[k](v);
-      else refuse('Only the Dungeon Master can change that.');
+      else refuse('Only the Game Master can change that.');
     }
     changeHero(h, next, srd);
     // A level set by hand is instead of the one they were about to choose.
     if ('level' in next) delete h.rise;
   },
-  /** Goes up a level, once the Dungeon Master has said so. picks are the player's own choices. ready takes good ones for them. */
+  /** Goes up a level, once the Game Master has said so. picks are the player's own choices. ready takes good ones for them. */
   levelUp(s, a, { srd }) {
     const h = actingHero(s, a);
-    if (!h.rise) refuse('The Dungeon Master says when it is time to go up a level.');
+    if (!h.rise) refuse('The Game Master says when it is time to go up a level.');
     if (s.encounter) refuse('Finish the fight first.');
     const picks = a.ready ? G.readyPicks(h, srd) : a.picks ?? {}, problem = G.levelProblem(h, srd, picks);
     if (problem) refuse(problem);
@@ -356,18 +356,18 @@ const everyone = {
     earn(h, 'level');
     jot(s, 'level', `${h.name} reached level ${h.level}.`);
   },
-  /** A line in the journal: from a player as their hero, or from the Dungeon Master. */
+  /** A line in the journal: from a player as their hero, or from the Game Master. */
   write(s, a, { dm }) {
     const h = a.hero ? actingHero(s, a) : dm ? null : refuse('Pick a hero first.');
     jot(s, oneOf(a.kind, WRITTEN, 'kind of note'), str(a.text, 200, 'note') || refuse('Write something first.'), h && { hero: h.id, by: h.name });
   },
-  /** Players rub out what their own hero wrote. The Dungeon Master can rub out anything. */
+  /** Players rub out what their own hero wrote. The Game Master can rub out anything. */
   rubOut(s, a, { dm }) {
     const e = (s.journal ?? []).find((x) => x.id === a.entry) ?? refuse('That is gone already.');
-    if (!dm && (!e.hero || e.hero !== a.hero)) refuse('Only the Dungeon Master can rub that out.');
+    if (!dm && (!e.hero || e.hero !== a.hero)) refuse('Only the Game Master can rub that out.');
     s.journal = s.journal.filter((x) => x !== e);
   },
-  /** Something a player does not want in the story. Only the Dungeon Master sees it, and nothing here says who asked. */
+  /** Something a player does not want in the story. Only the Game Master sees it, and nothing here says who asked. */
   /** A hero's day on the road: the job they do, and what they notice. */
   trek(s, a) {
     const h = actingHero(s, a), r = s.road ?? refuse('You are not on the road any more.');
@@ -382,7 +382,7 @@ const everyone = {
   },
   limit(s, a) {
     const text = str(a.text, 200) || refuse('Write something first.');
-    if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Dungeon Master.');
+    if ((s.limits ??= []).length >= 50) refuse('That list is full. Tell the Game Master.');
     if (!s.limits.some((l) => l.text === text)) s.limits.push({ id: id(), text });
   },
   /** Lights a torch, or puts it out. */
@@ -392,7 +392,7 @@ const everyone = {
     h.lit = !!a.on;
     if (t) { t.lit = h.lit; lookAround(map, heroSpots(map)); }
   },
-  /** Big ideas of D&D this player has met, and pressed Got it on. */
+  /** Big ideas of the game this player has met, and pressed Got it on. */
   learn(s, a) {
     const h = actingHero(s, a);
     h.learned = [...new Set([...(h.learned ?? []), ...ids(a.keys, IDEAS, 100, 'idea')])];
@@ -437,7 +437,7 @@ const everyone = {
   /** A roll the hero chose to make: a skill, save or ability. */
   check(s, a, { srd }) {
     const h = actingHero(s, a), { label, mod } = checkBonus(h, srd, a.key), adv = oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll');
-    if (a.key === 'death') refuse('The Dungeon Master asks for this one.');
+    if (a.key === 'death') refuse('The Game Master asks for this one.');
     const r = d20(adv, a.dice);
     G.count(h, 'check');
     return { roll: log(s, { kind: 'check', who: heroWho(h), label, adv, ...r, mod, total: r.kept + mod, outcome: null }).id };
@@ -445,14 +445,14 @@ const everyone = {
   dice(s, a, { dm }) {
     const h = a.hero ? actingHero(s, a) : dm ? null : refuse('Pick a hero first.');
     const expr = str(a.dice, 40, 'roll'), r = rollDice(expr, a.total);
-    return { roll: log(s, { kind: 'dice', who: h ? heroWho(h) : { name: 'Dungeon Master' }, label: expr, ...r, secret: !h && !!a.secret, outcome: null }).id };
+    return { roll: log(s, { kind: 'dice', who: h ? heroWho(h) : { name: 'Game Master' }, label: expr, ...r, secret: !h && !!a.secret, outcome: null }).id };
   },
   attack(s, a, ctx) {
     const { srd, dm } = ctx, adv = oneOf(a.adv ?? 'normal', ['normal', 'advantage', 'disadvantage'], 'way to roll');
     let who, atk, secret = false;
     if (s.encounter) s.encounter.blow = s.encounter.round;
     if (a.token) {
-      if (!dm) refuse('Only the Dungeon Master can attack with monsters.');
+      if (!dm) refuse('Only the Game Master can attack with monsters.');
       const { map, token } = findToken(s, a.token);
       who = { name: token.name, tokenId: token.id, ...look(token) };
       atk = token.attacks?.[a.attack];
@@ -595,19 +595,19 @@ const everyone = {
     const r = rollDice(from.damage, a.total, from.crit);
     from.damageDone = true;
     const { id: roll } = log(s, { kind: 'damage', who: from.who, label: from.label, target: from.target, secret: from.secret, type: from.damageType, save: from.save, saveDc: from.saveDc, half: from.half, crit: from.crit, ...r, outcome: null, applied: [] });
-    // A hit counts at once. Damage that can be dodged waits for the Dungeon Master.
+    // A hit counts at once. Damage that can be dodged waits for the Game Master.
     const target = from.outcome === 'hit' && from.target?.tokenId, piece = target && Object.values(s.maps).map((m) => m.tokens[target]).find(Boolean);
     if (piece) dmOnly.applyDamage(s, { roll, target }, ctx);
     return { roll };
   },
   answer(s, a, { srd }) {
-    const h = actingHero(s, a), q = s.requests.find((r) => r.id === a.request) ?? refuse('The Dungeon Master closed that roll.');
+    const h = actingHero(s, a), q = s.requests.find((r) => r.id === a.request) ?? refuse('The Game Master closed that roll.');
     if (!q.heroIds.includes(h.id)) refuse('That roll is not for this hero.');
     if (q.results[h.id]) refuse('You already rolled this one.');
     const { label, mod } = checkBonus(h, srd, q.key), r = d20(q.adv, a.dice), total = r.kept + mod;
     const outcome = q.dc == null ? null : total >= q.dc ? 'success' : 'fail';
     const entry = log(s, { kind: 'check', who: heroWho(h), label: q.label || label, adv: q.adv, ...r, mod, total, outcome, dc: q.dc, showDc: q.showDc, text: outcome ? q[outcome] : '', ...(outcome && { words: { success: q.success, fail: q.fail } }), ...(q.slow && { slow: q.slow }) });
-    // The Dungeon Master tells the story first. Then the screens say it too.
+    // The Game Master tells the story first. Then the screens say it too.
     if (outcome && q.key !== 'death' && s.reveal !== false) Object.assign(entry, { held: true, ...(q.key.startsWith('save:') && { each: true }), ...(q.door && { door: q.door }), ...(q.friend && { friend: q.friend }) });
     if (outcome === 'success' && q.key !== 'death') deed(s, h.id, r.kept === 20 ? 38 : q.dc + 5, `Rolled ${total} for ${entry.label}`);
     q.results[h.id] = entry.id;
@@ -623,11 +623,11 @@ const everyone = {
     return { roll: entry.id };
   },
   moveToken(s, a, { dm, srd }) {
-    // The players' screens name the hero. Their rules hold there even in a browser where the Dungeon Master is signed in.
+    // The players' screens name the hero. Their rules hold there even in a browser where the Game Master is signed in.
     const { map, token } = findToken(s, a.token), walking = !dm || !!a.hero;
     if (walking) {
       if (s.heroes[a.hero]?.hp <= 0) refuse('You are down. A friend has to help you.');
-      if (!s.kidsMove) refuse('The Dungeon Master is moving the pieces right now.');
+      if (!s.kidsMove) refuse('The Game Master is moving the pieces right now.');
       if (!token.heroId || token.heroId !== a.hero || s.activeMap !== map.id) refuse('You can only move your own hero.');
       if (s.encounter?.turn && s.encounter.turn !== token.id && !R.fightWon(s)) refuse('Wait for your turn to move.');
     }
@@ -648,11 +648,11 @@ const everyone = {
       const h = s.heroes[token.heroId];
       if (h.conditions.includes('prone')) { h.conditions = h.conditions.filter((c) => c !== 'prone'); if (s.encounter?.turn === token.id) s.encounter.stood = true; }
     }
-    // When the Dungeon Master moves the pieces for the players, the ground still counts.
+    // When the Game Master moves the pieces for the players, the ground still counts.
     if (token.heroId && to !== was && (walking || !s.kidsMove)) footing(s, map, token, map.terrain[was], [...[...steps].reverse(), { x, y }]);
     if (token.heroId) { lookAround(map, [...steps.map((c) => ({ ...token, ...c })), token]); pickUp(s, map, token); }
   },
-  /** A player presses a shut door. The Dungeon Master decides what happens. */
+  /** A player presses a shut door. The Game Master decides what happens. */
   knock(s, a) {
     const h = actingHero(s, a), map = own(s.maps, s.activeMap, 'map'), me = heroSpots(map).find((t) => t.heroId === h.id) ?? refuse('Your hero is not on this map.');
     const cell = int(a.cell, 0, map.terrain.length - 1), at = { x: cell % map.cols, y: Math.floor(cell / map.cols) };
@@ -697,7 +697,7 @@ const everyone = {
 };
 
 const dmOnly = {
-  /** Asks the player whose turn it is if they are finished, before the Dungeon Master moves on. */
+  /** Asks the player whose turn it is if they are finished, before the Game Master moves on. */
   hurry(s) {
     const h = s.encounter?.turn && s.heroes[findToken(s, s.encounter.turn).token.heroId];
     if (!h) refuse('It is not a player\'s turn.');
@@ -748,7 +748,7 @@ const dmOnly = {
     if ('tips' in a) s.tips = oneOf(a.tips, ['off', ...Object.keys(R.PLAY)], 'choice of tips');
     if ('notes' in a) s.notes = str(a.notes, 50000, 'note');
   },
-  /** Shows the players how their rolls went, after the Dungeon Master has said it out loud. */
+  /** Shows the players how their rolls went, after the Game Master has said it out loud. */
   tell(s) {
     for (const r of s.rolls) if (r.held) {
       delete r.held;
@@ -854,7 +854,7 @@ const dmOnly = {
     if (!list.some((r) => r.text === text)) s.house = [...list, { id: id(), text }];
   },
   dropLimit(s, a) { s.limits = (s.limits ?? []).filter((l) => l.id !== a.limit); },
-  /** Keeps somebody the Dungeon Master made up. meet: the players learn the name and the habit. map: also puts them there, as a friend. */
+  /** Keeps somebody the Game Master made up. meet: the players learn the name and the habit. map: also puts them there, as a friend. */
   savePerson(s, a, ctx) {
     const p = a.person ?? {}, all = (s.people ??= []), old = p.id && (all.find((x) => x.id === p.id) ?? refuse('That person is gone already.'));
     const next = { id: old?.id ?? id(), name: name(p.name), job: str(p.job ?? '', 60), habit: str(p.habit ?? '', 120), want: str(p.want ?? '', 160), secret: str(p.secret ?? '', 160), face: oneOf(p.face, FACES, 'face'), met: !!(old?.met || a.meet) };
@@ -958,7 +958,7 @@ const dmOnly = {
     if ('told' in a) map.told = !!a.told;
     // For when the heroes reach their goal without beating every monster.
     if ('finished' in a) map.finished = !!a.finished;
-    // Steps the Dungeon Master did not want. The guide leaves them out from now on.
+    // Steps the Game Master did not want. The guide leaves them out from now on.
     if ('skip' in a) map.skipped = [...new Set([...(map.skipped ?? []), str(a.skip, 120)])].slice(-100);
     if ('fogOn' in a) { map.fogOn = !!a.fogOn; lookAround(map, heroSpots(map)); }
     if ('dark' in a) { map.dark = !!a.dark; delete map.glow; }
@@ -1079,7 +1079,7 @@ const dmOnly = {
     if (!s.practice) refuse('There is no practice running.');
     s.practice.styles[own(s.heroes, a.hero, 'hero').id] = oneOf(a.style, Object.keys(STYLES), 'style');
   },
-  /** How much help the Dungeon Master wants, the lessons they finished, and how far they are from running a story to writing one. */
+  /** How much help the Game Master wants, the lessons they finished, and how far they are from running a story to writing one. */
   coach(s, a) {
     const c = (s.coach ??= {});
     if ('off' in a) c.off = !!a.off;
@@ -1200,7 +1200,7 @@ const dmOnly = {
       s.requests = s.requests.filter((q) => q.heroIds.some((x) => !q.results[x]));
     }
   },
-  /** A monster's whole attack in one press: the roll to hit, the damage and any dodge. The Dungeon Master can still roll each part by hand. */
+  /** A monster's whole attack in one press: the roll to hit, the damage and any dodge. The Game Master can still roll each part by hand. */
   strike(s, a, ctx) {
     const { roll } = everyone.attack(s, { token: a.token, attack: a.attack, target: a.target }, ctx), hit = s.rolls.find((r) => r.id === roll);
     if (hit.outcome === 'miss') return { roll };
@@ -1225,7 +1225,7 @@ const dmOnly = {
 
 // These belong to the table, not to one campaign.
 const KEEP = ['auth', 'sessions', 'shelf', 'coach', 'limits', 'house'];
-/** What the Dungeon Master learned here, and in a saved game, together. Unknown words in the file are left out. */
+/** What the Game Master learned here, and in a saved game, together. Unknown words in the file are left out. */
 export function bothCoaches(now = {}, saved = {}) {
   const known = { done: LESSONS, read: LESSONS, path: PATH, deeds: table(DM_BADGES) }, off = now.off ?? saved?.off;
   return { ...(typeof off === 'boolean' && { off }), ...Object.fromEntries(Object.entries(known).map(([k, all]) => [k, [...new Set([now[k], saved?.[k]].flatMap((v) => (Array.isArray(v) ? v : [])))].filter((x) => typeof x === 'string' && Object.hasOwn(all, x))])) };
@@ -1290,7 +1290,7 @@ const READY_PARTY = [['Bram', 'fighter', 'human', 'soldier', 'red'], ['Wren', 'c
 /** Runs one action on a copy, so a refused action never leaves the game half changed. */
 export function act(state, action, ctx) {
   const type = action?.type, next = structuredClone(state);
-  const fn = typeof type === 'string' && (Object.hasOwn(everyone, type) ? everyone[type] : Object.hasOwn(dmOnly, type) ? (ctx.dm ? dmOnly[type] : refuse('Only the Dungeon Master can do that.')) : null);
+  const fn = typeof type === 'string' && (Object.hasOwn(everyone, type) ? everyone[type] : Object.hasOwn(dmOnly, type) ? (ctx.dm ? dmOnly[type] : refuse('Only the Game Master can do that.')) : null);
   if (!fn) refuse('Unknown action.');
   ctx = { ...ctx, book: ctx.monsters, srd: dress(ctx.srd, next.world), monsters: dressMonsters(ctx.monsters, next.world) };
   eyes(next, ctx.srd);
@@ -1304,7 +1304,7 @@ export function act(state, action, ctx) {
   return { state: next, result };
 }
 
-/** What one screen may know. Kids never receive hidden pieces, monster numbers, secret targets or DM notes. */
+/** What one screen may know. Kids never receive hidden pieces, monster numbers, secret targets or GM notes. */
 export function viewFor(s, dm) {
   const { auth, sessions, shelf = {}, ...open } = s, world = s.world ?? 'fantasy';
   if (dm) return { dm: true, ...open, world, shelf: Object.entries(shelf).map(([k, c]) => ({ id: k, name: c.name, world: c.world ?? 'fantasy', heroes: Object.values(c.heroes).map((h) => h.name), maps: Object.keys(c.maps).length })), practice: s.practice && { styles: s.practice.styles } };

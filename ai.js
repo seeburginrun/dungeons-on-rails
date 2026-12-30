@@ -1,4 +1,4 @@
-// Optional: pretend players that talk through a local Ollama model. Nothing here runs until the Dungeon Master picks a model.
+// Optional: pretend players that talk through a local Ollama model. Nothing here runs until the Game Master picks a model.
 import * as R from './public/rules.js';
 import { coach } from './public/lessons.js';
 import { WORLDS } from './public/worlds.js';
@@ -36,7 +36,7 @@ export function question(state, srd, { map: mapId, said, chat }) {
   const seen = Object.values(map.tokens).filter((t) => !t.heroId && !t.hidden && t.hp > 0 && (!map.fogOn || map.fog[t.y * map.cols + t.x] === '1')).map((t) => t.name);
   const piece = Object.values(map.tokens).find((t) => t.heroId === players[0].id), spots = new Map(places(state, map, piece, chat).reverse().map((p) => [p.name, p.went]));
   const calm = rested(chat), rolls = calm ? [] : [...rollsFor(srd).keys()], names = players.map((h) => h.name);
-  const system = `You play the players in a family tabletop game, so that a beginner Dungeon Master can rehearse. The person writing to you is the Dungeon Master.
+  const system = `You play the players in a family tabletop game, so that a beginner Game Master can rehearse. The person writing to you is the Game Master.
 The world: ${WORLDS[state.world]?.story ?? WORLDS.fantasy.story}.
 The heroes you play:
 ${players.map((h) => { const [n, about] = STYLES[state.practice.styles[h.id] ?? 'helpful']; return `- ${h.name}: ${srd.species[h.species].name} ${srd.classes[h.class].name}. ${n}: ${about}`; }).join('\n')}
@@ -44,15 +44,15 @@ Place: ${map.name}. ${map.told ? text(map.scene?.read, 1500) : ''}
 Creatures they can see: ${seen.join(', ') || 'none'}.
 ${map.scene?.goal ? `What they came to do: ${text(map.scene.goal, 300)}\n` : ''}Rules for you:
 - Pick the one hero who would react first. Do not always pick the same one.
-- "says" is what that player says, in one or two short sentences. React to what the Dungeon Master just said. Say what the hero tries, or ask a question.
-- Always do something new. Never repeat or reword a line from earlier, and never say the Dungeon Master's words back. If something has been tried or answered, move on: get closer to what they came to do.
-- Never decide what happens, never add things to the place, never describe results, and never speak as the Dungeon Master or a monster.
+- "says" is what that player says, in one or two short sentences. React to what the Game Master just said. Say what the hero tries, or ask a question.
+- Always do something new. Never repeat or reword a line from earlier, and never say the Game Master's words back. If something has been tried or answered, move on: get closer to what they came to do.
+- Never decide what happens, never add things to the place, never describe results, and never speak as the Game Master or a monster.
 - Keep it friendly and funny, fit for an 8-year-old. Use plain British English.
 - "tries" is what the hero does, in a few words, such as "listens at the door", or "only talks".
 - "goes" is where the hero walks, from the places on offer. Pick one whenever they go, run, follow, cross, climb or have a closer look, and make "says" fit it. Use "stays" for talk.
 - "roll" is the check for what the hero tries. Looking, listening, sneaking, climbing, forcing, picking a lock, calming, persuading and working something out all need one: for example, listening is Perception, looking for traps is Investigation, sneaking is Stealth, a lock is Sleight of Hand and calming an animal is Animal Handling. Use "none" only for plain talk, a question or something that cannot fail. "target" is 10 for easy, 15 for tricky or 20 for hard.
-${calm ? '- This time nobody rolls. The hero talks, plans or asks something, and "roll" is "none".\n' : ''}- "tip" is one short, kind sentence that teaches the Dungeon Master: how to answer this player.
-- "answer" is what the Dungeon Master says back, in two short sentences. When there is a roll, "answer" is for a good roll, and "fail" is for a bad roll: the story still moves on, but with a new problem. With no roll, leave "fail" empty. Both must be about the thing the player tried. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
+${calm ? '- This time nobody rolls. The hero talks, plans or asks something, and "roll" is "none".\n' : ''}- "tip" is one short, kind sentence that teaches the Game Master: how to answer this player.
+- "answer" is what the Game Master says back, in two short sentences. When there is a roll, "answer" is for a good roll, and "fail" is for a bad roll: the story still moves on, but with a new problem. With no roll, leave "fail" empty. Both must be about the thing the player tried. Call the players "you". Say what the place, a creature or a person does, with one thing to see, hear or smell. Never say what a hero does or feels. Finish with "What do you do?" For example: "The rat drops the cheese and squeaks. You hear more squeaks behind the wall. What do you do?"`;
   const past = (Array.isArray(chat) ? chat : []).slice(-10).map((c) => ({ role: c?.who === 'dm' ? 'user' : 'assistant', content: text(c?.text, 400) })).filter((c) => c.content);
   return {
     players, spots, messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: text(said, 1500) || 'What do you do?' }],
@@ -79,11 +79,11 @@ export async function talk(state, srd, body) {
   // Small models get stuck on a line. They get one more try, and then the built-in players take over.
   if (again(out)) { messages.push({ role: 'assistant', content: out.says }, { role: 'user', content: 'Somebody has said that already. Say something new: another hero tries a different thing.' }); out = await go(); }
   if (again(out)) throw oops(502, 'The AI kept saying the same thing.');
-  // Judging what the Dungeon Master said is left to fixed rules: small models miss plain mistakes.
+  // Judging what the Game Master said is left to fixed rules: small models miss plain mistakes.
   return { ...out, how: `${said && !body.ready ? `${coach(said)} ` : ''}${out.how}`.trim() };
 }
 
-/** A first draft of a scene, for the Dungeon Master to change. */
+/** A first draft of a scene, for the Game Master to change. */
 export async function draft(state, srd, body) {
   if (!state.ai?.model) throw oops(400, 'Pick an AI model first.');
   const map = state.maps[body.map], rolls = rollsFor(srd);
@@ -91,11 +91,11 @@ export async function draft(state, srd, body) {
   const foes = [...new Set(Object.values(map.tokens).filter((t) => !t.heroId).map((t) => t.base ?? t.name))].join(', ') || 'none yet';
   const lines = { type: 'array', items: { type: 'string' }, minItems: 3, maxItems: 3 };
   const format = { type: 'object', properties: { read: { type: 'string' }, notes: { type: 'string' }, ideas: lines, rolls: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object', properties: { label: { type: 'string' }, skill: { type: 'string', enum: [...rolls.keys()] }, target: { type: 'integer', enum: [10, 13, 15] }, success: { type: 'string' }, fail: { type: 'string' } }, required: ['label', 'skill', 'target', 'success', 'fail'] } } }, required: ['read', 'notes', 'ideas', 'rolls'] };
-  const system = `You write one scene of a family tabletop adventure for a beginner Dungeon Master. The players are aged 8 and up. Use plain, friendly British English with some humour. No gore.
+  const system = `You write one scene of a family tabletop adventure for a beginner Game Master. The players are aged 8 and up. Use plain, friendly British English with some humour. No gore.
 The world: ${WORLDS[state.world]?.story ?? WORLDS.fantasy.story}.
 Place: ${map.name}. Creatures on the map: ${foes}.
 - "read" is read aloud to the players: three or four short sentences with something to see, hear and smell. Never say what the heroes do or feel. End on something that makes them want to act.
-- "notes" is for the Dungeon Master only: what is really going on, what the creatures want, a way to win without fighting, and a reward. Three or four short sentences.
+- "notes" is for the Game Master only: what is really going on, what the creatures want, a way to win without fighting, and a reward. Three or four short sentences.
 - "ideas" are three small surprises, one sentence each.
 - "rolls" are three things the heroes might try. "label" is a few words, such as "Listen at the door". "success" and "fail" are one sentence each, read to the player. A fail still moves the story on.`;
   const ask = { model: state.ai.model, messages: [{ role: 'system', content: system }, { role: 'user', content: text(body.idea, 500) || 'Surprise me.' }], format, stream: false, keep_alive: '30m', options: { temperature: 0.9, num_predict: 1500 } };

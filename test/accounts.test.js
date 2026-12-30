@@ -81,7 +81,7 @@ test('accounts: a kept hero follows the game, comes back, and what they did stay
 });
 const fetchStatus = async (get, path, cookie) => (await get(path, cookie)).status;
 
-test('accounts: wrong codes run out, and only the Dungeon Master can reset or remove', { timeout: 20000 }, async (t) => {
+test('accounts: wrong codes run out, and only the Game Master can reset or remove', { timeout: 20000 }, async (t) => {
   const { get, post, dm } = await table(t), boss = await dm(), me = (await post('/api/account/new', { name: 'Mo', code: 'frog1' })).set;
   assert.equal((await get('/api/accounts', me)).status, 403);
   const { out: [mo] } = await post('/api/accounts/reset', { id: 'x', code: 'y' }, boss).then(() => fetchList(post, get, boss));

@@ -7,7 +7,7 @@
 | | Before these changes | After |
 | --- | --- | --- |
 | Tables that finished a story | 12 of 12 | 12 of 12 |
-| Most words on the Dungeon Master's page | 1,103 to 2,016 | 478 to 562 |
+| Most words on the Game Master's page | 1,103 to 2,016 | 478 to 562 |
 | Looks between one turn and the next, middle case | 29 | 30 |
 | Crashes | 0 | 0 |
 
@@ -22,13 +22,13 @@ The first try finished 10 of 12. The script pressed "Turn tips off" inside a clo
 
 ## 29 December 2026: the second blind test, a whole story
 
-**These were not real people.** A new Claude agent, who had not seen the code or the notes, played a 67-year-old Dungeon Master, two players aged 8 and 11, and a tired parent with real dice. It judged only from pictures of the screens.
+**These were not real people.** A new Claude agent, who had not seen the code or the notes, played a 67-year-old Game Master, two players aged 8 and 11, and a tired parent with real dice. It judged only from pictures of the screens.
 
 **They played The Rats of Barrel Inn from setting up to the last page.** It took 220 looks. Setting up took 41 of them.
 
 | Who | Play again? (0 to 10) | The moment that decided it |
 | --- | --- | --- |
-| Dungeon Master, 67 | 8 | Being asked "Could it go wrong in an interesting way?" |
+| Game Master, 67 | 8 | Being asked "Could it go wrong in an interesting way?" |
 | Player, 8 | 8 | "17, Hit!", and telling everyone how they beat the rat |
 | Player, 11 | 10 | A star turned a failed roll into a new friend |
 | Parent | 6 | One attack all evening, and the rat dodged it |
@@ -38,30 +38,30 @@ The first try finished 10 of 12. The script pressed "Turn tips off" inside a clo
 - **Buttons moved as somebody pressed them.** A drawing fault put the buttons of "What next?" in the wrong order, and another player's move could change the box under a finger. The order holds now, and a press in the first half second after a change does nothing but say so. On the last page, your own ending now stays above everybody else's.
 - **The story came too late.** It now comes before doors, too many monsters and the dark. On the first map, the letter follows it. Until then, players are told to listen.
 - **An attack aimed at a friend.** Friends come last in the list, are marked, and are never picked for you.
-- **Nobody told the Dungeon Master that a hero had reached the goal,** when there was no next map.
-- **The players' screens said the story was over** before the Dungeon Master had told the ending.
+- **Nobody told the Game Master that a hero had reached the goal,** when there was no next map.
+- **The players' screens said the story was over** before the Game Master had told the ending.
 - The box scrolls back to its top after you press a button in it. A beaten monster is named as down. The last page has the story's name, and never praises a hit for 0.
 
 ### What worked
 
-- "I want to try...", with the Dungeon Master choosing yes, no or a roll.
+- "I want to try...", with the Game Master choosing yes, no or a roll.
 - Making friends with a monster counts as a win.
 - The number grid for real dice, and something to do while waiting.
 - Refreshing in the middle of a fight, and the next story picking up from the last one.
 
 ### What it did not cover
 
-A hero falling, a second map, going up a level, an attack roll with real dice, and the Dungeon Master's settings and music. The tester pressed faster than people do, so moving buttons may be rarer at a real table. One refused request on a player's screen has no known cause.
+A hero falling, a second map, going up a level, an attack roll with real dice, and the Game Master's settings and music. The tester pressed faster than people do, so moving buttons may be rarer at a real table. One refused request on a player's screen has no known cause.
 
 ## 29 December 2026: the first blind test
 
-**These were not real people.** One Claude agent, who had not seen the code or the notes, played a parent as Dungeon Master, an 8-year-old, a 13-year-old and a grandparent. It judged only from pictures of the screens.
+**These were not real people.** One Claude agent, who had not seen the code or the notes, played a parent as Game Master, an 8-year-old, a 13-year-old and a grandparent. It judged only from pictures of the screens.
 
 **No ready-made story was played.** An empty folder went missing from the test game's data, and the Adventures box came up blank with no message. We do not know what removed the folder. The parent made an empty map, added two animals by hand, and the family played one scene and won one fight.
 
 | Who | Play again? (0 to 10) | The moment that decided it |
 | --- | --- | --- |
-| Parent, Dungeon Master | 3 | An Adventures box with nothing in it |
+| Parent, Game Master | 3 | An Adventures box with nothing in it |
 | Player, 8 | 7 | Throwing fire, and "Hit!" |
 | Player, 13 | 7 | A critical hit, though it did only 4 damage |
 | Grandparent | 4 | Told about 6 damage when the badger had dodged it all |
@@ -69,7 +69,7 @@ A hero falling, a second map, going up a level, an attack roll with real dice, a
 ### Fixed after this test
 
 - A missing folder no longer hides the ready-made adventures or stops backups. If the list fails to load, the box says so and offers **Try again**.
-- When a spell can be dodged, the player hears that it can, and then whether it was. The Dungeon Master's card says so too.
+- When a spell can be dodged, the player hears that it can, and then whether it was. The Game Master's card says so too.
 - The badger had no attack to press. Seventeen small animals and other monsters do a flat 1 damage, and DoR had left those attacks out.
 - An empty map of your own said "You made it to the end". It now asks what happens there.
 
@@ -99,18 +99,18 @@ Table 8 finished The Missing Moon Bell and went on to two more stories before ti
 
 ### What it still showed
 
-- **A box that did not close.** After "The players meet them", the box offered the next stranger. Three Dungeon Masters kept pressing, and one put 100 people on the map. The box closes now.
+- **A box that did not close.** After "The players meet them", the box offered the next stranger. Three Game Masters kept pressing, and one put 100 people on the map. The box closes now.
 - **Walking into the last fight hurt.** Hugo skipped the rest, and four heroes started the last fight on 1 HP. The button to travel did not warn him.
 - **Waiting did not get better.** At the six tables that finished both times, 32 looks passed between one turn and the next. It was 25 before.
 - **Some heroes were still down for a long time.** One of Hugo's players was at 0 HP for 186 of 398 looks. He pressed "Next turn" each time.
 
 ## 29 December 2026: twelve new tables, the first time
 
-**These were not real people.** Claude invented 12 Dungeon Masters and 60 players, all new to D&D. A script played them in the real app, with six screens open for each game. Each one pressed only what was on their own screen, in their own style. The feedback below is Claude's reading of what happened to them. It shows where the app gets in the way. It cannot show whether anybody had fun.
+**These were not real people.** Claude invented 12 Game Masters and 60 players, all new to roleplaying games. A script played them in the real app, with six screens open for each game. Each one pressed only what was on their own screen, in their own style. The feedback below is Claude's reading of what happened to them. It shows where the app gets in the way. It cannot show whether anybody had fun.
 
 Time is counted in **looks**: one look is every person checking their screen once. The longest games ran for about 935 looks, and then we stopped them.
 
-| | Dungeon Master | Players | Story | What happened |
+| | Game Master | Players | Story | What happened |
 | --- | --- | --- | --- | --- |
 | 1 | Priya, careful, reads every word | Leo, Maya, Sam, Jo, Theo | Barrel Inn | Stuck for 35 rounds: the last monster was behind a shut door |
 | 2 | Gareth, loud, says yes to all of it | Isla, Finn, Noor, Bea, Colin | Moon Bell, then Barrel Inn | Finished one story, then stuck at the same door. Noor lay down for almost half the evening |
@@ -133,16 +133,16 @@ Seven of the 12 tables finished a story.
 - Nothing crashed in 12 games.
 - Frank ran a whole story with the gold button and nothing else.
 - Olu's and Marcus's players made friends with monsters, and the app counted it.
-- A yes-to-everything Dungeon Master and a strict one both got through a story.
+- A yes-to-everything Game Master and a strict one both got through a story.
 
 ### What each kind of person ran into
 
-- **Careful Dungeon Masters** (Priya, Marcus) did what the screen said, and it let them down. The gold button said "Next turn" for 30 rounds while nobody could reach anybody. For Marcus it kept bringing up the next idea before the story.
-- **Fast Dungeon Masters** (Denise, Hugo, Tom) ended turns for players who were still choosing. Hugo could start a new fight with every hero still at 0 HP.
+- **Careful Game Masters** (Priya, Marcus) did what the screen said, and it let them down. The gold button said "Next turn" for 30 rounds while nobody could reach anybody. For Marcus it kept bringing up the next idea before the story.
+- **Fast Game Masters** (Denise, Hugo, Tom) ended turns for players who were still choosing. Hugo could start a new fight with every hero still at 0 HP.
 - **Players who fight** (Alfie, Vik, Gus) spent long stretches down, with one roll to make each round.
 - **Players who talk** (Maya, Rosa, Luca) got the best out of "I want to try". Luca once waited 44 looks for an answer.
-- **Shy and slow players** (Noor, Nell) lost turns to impatient Dungeon Masters. Noor spent 444 of 925 looks at 0 HP.
-- **Players at four tables** pressed "Search the table. Press it on the map". It asked the Dungeon Master for a roll, and the table stayed shut.
+- **Shy and slow players** (Noor, Nell) lost turns to impatient Game Masters. Noor spent 444 of 925 looks at 0 HP.
+- **Players at four tables** pressed "Search the table. Press it on the map". It asked the Game Master for a roll, and the table stayed shut.
 - **Readers** (Theo, Omar) met long pages: Theo's hero page was over seven phone screens tall.
 
 ### The numbers behind the roadmap
@@ -152,7 +152,7 @@ Seven of the 12 tables finished a story.
 - Five of the 12 tables lost a fight with every hero down, 11 times in all.
 - In a fight with five players, 20 looks passed between one turn and the next.
 - 980 turns brought 1,866 "is cheering for you!" messages.
-- The Dungeon Master's page grew from about 130 words to between 1,130 and 1,680 by the end.
+- The Game Master's page grew from about 130 words to between 1,130 and 1,680 by the end.
 - 36 times a player was offered Rage while already raging.
 
 ### What this cannot tell us

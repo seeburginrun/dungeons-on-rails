@@ -97,7 +97,7 @@ test('every step has its lesson, and every question a hint and a roll that works
   for (const [text, how, ask] of [...Object.values(LINES).flat(), ...TOPICS.flatMap((x) => x[1])]) { assert.ok(text && how); if (ask) { t.do('askRoll', { ...ask, heroIds }); t.do('closeRequest', { request: t.s.requests[0].id }); } }
 });
 
-test('players react to the Dungeon Master, and the AI never sees secrets or gets trusted', () => {
+test('players react to the Game Master, and the AI never sees secrets or gets trusted', () => {
   const t = table();
   t.do('startPractice', { party: 'ready' });
   const { map } = t.do('addMap', { name: 'Cave', cols: 12, rows: 12, fogOn: false });
@@ -157,7 +157,7 @@ test('a practice does not go round in circles', () => {
       spoke.push(last.says.split(':')[0]);
       for (const a of last.acts ?? []) t.do(...a);
       for (const [type, a] of last.acts ?? []) if (type === 'moveToken') movers.add(a.token);
-      // The Dungeon Master opens the door they ask about.
+      // The Game Master opens the door they ask about.
       for (const k of t.s.maps[map.id].knocks ?? []) t.do('door', { map: map.id, cell: k.cell });
       chat = [...chat, ...heard(words, last)];
     }
@@ -183,7 +183,7 @@ test('an AI player that repeats itself is noticed', () => {
   assert.ok(!question(t.s, srd, { map, said: 'Hi', chat: [wren, wren] }).players.some((h) => h.name === 'Wren'));
 });
 
-test('the Dungeon Master always has something ready to say', () => {
+test('the Game Master always has something ready to say', () => {
   for (const [text, , roll] of [...Object.values(LINES).flat(), ...TOPICS.flatMap((x) => x[1])]) assert.ok(roll ? RESULTS[roll.key] : ANSWERS[text], text);
   for (const text of [...Object.values(ANSWERS), ...Object.values(RESULTS).flat()]) assert.ok(text.endsWith('?') && !/let the players/.test(coach(text)), text);
   const t = table();

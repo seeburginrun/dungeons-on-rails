@@ -27,13 +27,13 @@ export function PhotoButton({ label, onDone }) {
   }} /></label>`;
 }
 
-/** What this sheet shows, and the button that opens up the rest. The Dungeon Master always sees it all. */
+/** What this sheet shows, and the button that opens up the rest. The Game Master always sees it all. */
 function usePlay(h, dm) {
   const [all, setAll] = useState(false), own = R.PLAY[h.play] ?? R.PLAY.adult;
   return [dm || all ? R.PLAY.adult : own, !dm && own !== R.PLAY.adult && html`<button type="button" class="btn btn--quiet" onClick=${() => setAll(!all)}>${all ? 'Show me less' : 'Show me everything'}</button>`];
 }
 
-/** Part of the page that a player opens when they want it. This device remembers which ones are open. The Dungeon Master sees them all. */
+/** Part of the page that a player opens when they want it. This device remembers which ones are open. The Game Master sees them all. */
 function Fold({ id, title, dm, children, ...rest }) {
   const at = `dor.open.${id}`;
   return dm ? html`<section class="block" ...${rest}><h2>${title}</h2>${children}</section>` : html`<details class="block fold" data-read ...${rest} open=${localStorage.getItem(at) === 'yes'} onToggle=${(e) => { if (e.target === e.currentTarget) localStorage.setItem(at, e.target.open ? 'yes' : 'no'); }}><summary><h2>${title}</h2></summary><${Aloud} />${children}</details>`;
@@ -52,7 +52,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
       <div class="row hp-row"><button type="button" class="btn" data-tip="Take this many HP away." onClick=${() => act('hp', { hero: h.id, delta: -amount })}>Lose HP</button>
         <div class="stepper" role="group" aria-label="How many HP"><button type="button" class="btn" aria-label="One less" onClick=${() => setAmount(Math.max(1, amount - 1))}>−</button><output>${amount}</output><button type="button" class="btn" aria-label="One more" onClick=${() => setAmount(Math.min(200, amount + 1))}>+</button></div>
         <button type="button" class="btn btn--heal" data-tip="Get this many HP back." onClick=${() => act('hp', { hero: h.id, delta: amount })}>Get HP</button></div></details>
-      <dl class="stats"><div data-tip="How hard you are to hit. Baddies need this number or more."><dt>${p.brief ? 'Armour' : 'Armour Class'}</dt><dd>${R.armorClass(h, srd)}</dd></div><div data-tip="How far you can move in one turn. One square on the map is 5 feet."><dt>Speed</dt><dd>${species.speed} ft</dd></div><div data-tip="Added to your d20 when a fight starts. A high roll goes first."><dt>${p.brief ? 'Go first' : 'Initiative'}</dt><dd>${R.signed(R.initiative(h, srd))}</dd></div><div data-tip="What you notice without trying. The Dungeon Master checks it for hidden things."><dt>${p.brief ? 'Spotting' : 'Passive Perception'}</dt><dd>${10 + R.skillBonus(h, srd, 'perception')}</dd></div></dl>
+      <dl class="stats"><div data-tip="How hard you are to hit. Baddies need this number or more."><dt>${p.brief ? 'Armour' : 'Armour Class'}</dt><dd>${R.armorClass(h, srd)}</dd></div><div data-tip="How far you can move in one turn. One square on the map is 5 feet."><dt>Speed</dt><dd>${species.speed} ft</dd></div><div data-tip="Added to your d20 when a fight starts. A high roll goes first."><dt>${p.brief ? 'Go first' : 'Initiative'}</dt><dd>${R.signed(R.initiative(h, srd))}</dd></div><div data-tip="What you notice without trying. The Game Master checks it for hidden things."><dt>${p.brief ? 'Spotting' : 'Passive Perception'}</dt><dd>${10 + R.skillBonus(h, srd, 'perception')}</dd></div></dl>
       ${h.conditions.length > 0 && html`<${More} brief=${p.brief} items=${h.conditions.map((c) => ({ ...srd.conditions[c], short: R.CONDITION_HELP[c] }))} />`}</section>
     <section class="block" data-tour="attacks" data-read><div class="row row--between"><h2>Attacks</h2><${Aloud} /></div>${all[0].length === 0 && html`<p class="muted">No attacks yet. Add a weapon in Bag.</p>`}
       ${!dm && !p.brief && atks.length > 0 && html`<${Once} id="numbers"><strong>How to read these.</strong> +5 to hit: roll a d20 and add 5. 1d8+3 slashing: if you hit, roll a d8 and add 3. Slashing, piercing and bludgeoning mean cuts, stabs and heavy blows. For any other number, press the question mark, and then the number.</${Once}>`}
@@ -71,7 +71,7 @@ export function HeroMain({ h, srd, dm, startRoll }) {
 function DmEdits({ h, srd }) {
   const [gone, setGone] = useState(false);
   const cycle = (k) => (h.expertise.includes(k) ? save(h, { expertise: h.expertise.filter((x) => x !== k), skills: h.skills.filter((x) => x !== k) }) : h.skills.includes(k) ? save(h, { expertise: [...h.expertise, k] }) : save(h, { skills: [...h.skills, k] }));
-  return html`<section class="block"><h2>Dungeon Master changes</h2>
+  return html`<section class="block"><h2>Game Master changes</h2>
     <${Pills} label="Play level: how much their screen shows" options=${Object.entries(R.PLAY).map(([k, p]) => [k, p.name, `${p.about}.`])} value=${h.play ?? 'adult'} onPick=${(play) => save(h, { play })} /><p class="muted">${(R.PLAY[h.play] ?? R.PLAY.adult).about}. The hero stays the same.</p>
     <div class="row"><${NumberField} label="Level" min=${1} max=${20} value=${h.level} tip="For putting it right by hand. On the Party tab the players can choose what they get." onSave=${(level) => save(h, { level })} /><${NumberField} label="Extra armour" min=${-10} max=${20} value=${h.acBonus} tip="From magic items or a spell. Added to their armour." onSave=${(acBonus) => save(h, { acBonus })} /><${NumberField} label="Extra max HP" min=${-200} max=${500} value=${h.hpBonus} tip="Raises the most HP they can have." onSave=${(hpBonus) => save(h, { hpBonus })} /><${NumberField} label="Temporary HP" max=${500} value=${h.tempHp} tip="Extra HP that is lost first and cannot be healed." onSave=${(tempHp) => save(h, { tempHp })} /></div>
     <div class="row">${Object.entries(R.ABILITIES).map(([k, name]) => html`<${NumberField} key=${k} label=${name} min=${1} max=${30} value=${h.abilities[k]} onSave=${(n) => save(h, { abilities: { ...h.abilities, [k]: n } })} />`)}</div>
@@ -94,7 +94,7 @@ export function HeroMagic({ h, srd, dm, startRoll }) {
   const blows = R.attacks(h, srd), cures = R.heals(h, srd), cast = (k) => {
     const attack = blows.find((a) => a.id === k), heal = cures.find((x) => x.id === k), slot = R.slotFor(h, srd, srd.spells[k].level, k);
     if ((attack || heal) && !startRoll) return null;
-    return html`<button type="button" class="btn btn--primary" disabled=${slot === null} onClick=${async () => { if (attack || heal) startRoll({ ...(attack ? { attack } : { heal }), hero: h }); else if (await act('castSpell', { hero: h.id, spell: k })) toast(`${h.name} casts ${srd.spells[k].name}! Tell the Dungeon Master what you want it to do.`); }}>${slot === null ? 'No slots left' : 'Cast it'}</button>`;
+    return html`<button type="button" class="btn btn--primary" disabled=${slot === null} onClick=${async () => { if (attack || heal) startRoll({ ...(attack ? { attack } : { heal }), hero: h }); else if (await act('castSpell', { hero: h.id, spell: k })) toast(`${h.name} casts ${srd.spells[k].name}! Tell the Game Master what you want it to do.`); }}>${slot === null ? 'No slots left' : 'Cast it'}</button>`;
   };
   const [p, playButton] = usePlay(h, dm);
   const cls = srd.classes[h.class], now = cls.levels[h.level - 1], slots = R.slots(h, srd), top = slots.findLastIndex((n) => n > 0) + 1;
@@ -122,7 +122,7 @@ export function HeroBag({ h, srd }) {
       <label class="field"><span>Get out a weapon</span><select name="weapon" value="" onChange=${(e) => { const k = e.target.value; e.target.value = ''; if (k) save(h, { weapons: [...h.weapons, k] }); }}><option value="">Pick one</option>${Object.entries(srd.weapons).filter(([k]) => !h.weapons.includes(k)).map(([k, w]) => html`<option key=${k} value=${k}>${w.name}</option>`)}</select></label>
       <label class="field"><span>Armour</span><select name="armor" value=${h.armor ?? ''} onChange=${(e) => save(h, { armor: e.target.value || null })}><option value="">None</option>${Object.entries(srd.armors).map(([k, a]) => html`<option key=${k} value=${k}>${a.name}</option>`)}</select></label>
       <label class="check" data-tip="Adds 2 to your armour. You need a free hand."><input type="checkbox" name="shield" checked=${h.shield} onChange=${(e) => save(h, { shield: e.target.checked })} /> Carrying a shield</label></section>
-    <section class="block" data-help="The Dungeon Master and the other players can open your sheet, so do not write real secrets."><h2>My notes</h2><label class="field"><span>Secrets, clues and friends</span><textarea name="notes" rows="6" maxlength="5000" onChange=${(e) => save(h, { notes: e.target.value })}>${h.notes}</textarea></label></section>
+    <section class="block" data-help="The Game Master and the other players can open your sheet, so do not write real secrets."><h2>My notes</h2><label class="field"><span>Secrets, clues and friends</span><textarea name="notes" rows="6" maxlength="5000" onChange=${(e) => save(h, { notes: e.target.value })}>${h.notes}</textarea></label></section>
     <section class="block"><h2>What I am like</h2><p>Use these when you say what your hero does.</p>${Object.entries(R.HEART).map(([k, [ask, some]]) => html`<label class="field" key=${k}><span>${ask}</span><input name=${k} autocomplete="off" maxlength="80" placeholder=${some[0]} value=${h[k] ?? ''} onChange=${(e) => save(h, { [k]: e.target.value })} /></label>`)}</section>
     <section class="block"><h2>My picture</h2><p>Draw your hero on paper, then take a photo of it.</p><div class="row"><${PhotoButton} label="Take or pick a photo" onDone=${(portrait) => save(h, { portrait })} />${h.portrait && html`<button type="button" class="btn" onClick=${() => save(h, { portrait: null })}>Remove it</button>`}</div>
       <${Pills} label="My colour" options=${R.COLOURS.map((c) => [c, c[0].toUpperCase() + c.slice(1)])} value=${h.colour} onPick=${(colour) => save(h, { colour })} /></section></div>`;

@@ -1,4 +1,4 @@
-// "Continue": where the story stopped, shown when the Dungeon Master comes back after a break.
+// "Continue": where the story stopped, shown when the Game Master comes back after a break.
 import { html } from './vendor/preact-htm.js';
 import { Dialog, Face } from './ui.js';
 import { heroLine } from './sheet.js';

@@ -1,4 +1,4 @@
-// Showing progress: badges, and what the Dungeon Master could teach next.
+// Showing progress: badges, and what the Game Master could teach next.
 import { html, useState } from './vendor/preact-htm.js';
 import { act, art, Dialog, Face, Icon } from './ui.js';
 import { CONCEPTS } from './concepts.js';
@@ -38,7 +38,7 @@ function OffTheRails({ game, heroes }) {
     ${!done && html`<ul><li class=${ready === heroes.length ? 'is-done' : ''}>Know the six ideas every game needs: ${ready} of ${heroes.length} players</li><li>Find some dice. One set is enough to share. No dice yet? Keep one phone out, open at its Dice tab</li><li>Print each hero, from the bottom of their page, and the guide: <${HowToPlay} quiet /></li><li>Print the maps, with paper monsters: open Map tools, then press Print this map</li><li>Play one evening with the screens off</li></ul><details><summary>The six ideas</summary><p>${ideas.join(', ')}.</p></details><button type="button" class="btn" data-tip="Gives everyone the last badge." onClick=${() => act('offRails')}>We played without screens</button>`}</section>`;
 }
 
-/** For the Dungeon Master: one idea to teach next, how far each player is, and their own badges. off: they already know how to run a game. */
+/** For the Game Master: one idea to teach next, how far each player is, and their own badges. off: they already know how to run a game. */
 export function Teaching({ game, off }) {
   const [n, setN] = useState(0), heroes = Object.values(game.heroes).filter((h) => R.tipsFor(game.tips, h.play)), next = teachNext(heroes), one = next[n % (next.length || 1)];
   return html`${Object.keys(game.heroes).length > 0 && html`<${OffTheRails} game=${game} heroes=${Object.values(game.heroes)} />`}${heroes.length > 0 && html`<section class="trail" aria-label="Teaching the players">${one ? html`<div role="status"><h2>Teach this next: ${one.title}</h2><p>${one.how}</p><p class="muted">New to ${one.who.join(', ')}.</p></div>` : html`<h2>They know every idea you can plan for</h2><p>The rest is up to the dice.</p>`}${next.length > 1 && html`<button type="button" class="btn btn--quiet" onClick=${() => setN(n + 1)}>Another idea</button>`}</section>

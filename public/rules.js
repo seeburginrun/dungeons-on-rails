@@ -1,4 +1,4 @@
-// D&D rules shared by the server and both screens. Pure functions, no imports.
+// 5E rules shared by the server and both screens. Pure functions, no imports.
 export const ABILITIES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const ABILITY_HELP = { str: 'Lifting, climbing, hitting hard', dex: 'Sneaking, dodging, aiming', con: 'Staying tough and healthy', int: 'Knowing and working things out', wis: 'Noticing things, animals, instincts', cha: 'Charming, bluffing, being bold' };
 // The SRD's suggested scores for each class.
@@ -29,7 +29,7 @@ export const PLAY = {
   8: { name: '8+', about: 'The best bits, in short words', few: true, brief: true, help: true }, 11: { name: '11+', about: 'Everything, with short explanations', brief: true, help: true },
   14: { name: '14+', about: 'The full rules, with reminders', help: true }, adult: { name: 'Adult', about: 'The full rules and nothing extra' },
 };
-/** Turn tips go to heroes up to the play level the Dungeon Master picked, or to nobody when it is 'off'. */
+/** Turn tips go to heroes up to the play level the Game Master picked, or to nobody when it is 'off'. */
 export const tipsFor = (upTo = 'adult', play = 'adult') => Object.keys(PLAY).indexOf(play) <= Object.keys(PLAY).indexOf(upTo);
 /** Words on a screen, as a voice should say them. */
 export const spoken = (text) => text.replace(/\b(\d*)d(\d+)\b/g, (_, n, sides) => `${n && `${n} `}dee ${sides}`).replace(/\s*−\s*(?=\d)/g, ' minus ').replace(/(\d) ft\b/g, '$1 feet').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => (/[.!?:,…]$/.test(l) ? l : `${l}.`)).join(' ');
@@ -202,7 +202,7 @@ export function progress({ maps, encounter }, map) {
 /** What the players may know about where they are in the story. The flag marks the goal, and then the way on. The next place stays secret until this one is finished. */
 export function storyFor(s, map) {
   const { at, of, done, list, told } = progress(s, map), next = done && list[at];
-  // The goal waits until the Dungeon Master has told the start of the story.
+  // The goal waits until the Game Master has told the start of the story.
   if (!done && !told) return { at, of, done, wait: true, name: map.scene.goal ? map.name : null, goal: null, next: null, exit: null };
   return { at, of, done, name: map.scene ? map.name : null, goal: map.scene?.goal || null, next: next ? next.name : null, exit: (!(done && !next) && map.exit) || null };
 }
@@ -210,9 +210,9 @@ export function storyFor(s, map) {
 export function storyWords(story, from, walk) {
   const x = from && story.exit ? story.exit.x - from.x : 0, y = from && story.exit ? story.exit.y - from.y : 0, side = [Math.abs(y) > 1 && (y > 0 ? 'down' : 'up'), Math.abs(x) > 1 && (x > 0 ? 'to the right' : 'to the left')].filter(Boolean).join(' and ');
   if (!story.done) return story.goal ? `Your goal: ${story.goal}${story.exit ? ` ${from && !side ? 'You are at the gold flag, so look around.' : `Look for the gold flag${side ? `, ${side}` : ''}.`}` : ''}` : '';
-  if (!story.next) return 'You did it! Look around for anything you missed. The Dungeon Master will tell you how it ends.';
-  if (!story.exit || !walk) return `You did it! Next: ${story.next}. Tell the Dungeon Master when you are ready to go.`;
-  return `You did it! Next: ${story.next}. ${from && !side ? 'You are at the gold flag, so tell the Dungeon Master you are ready.' : `Walk to the gold flag${side ? `, ${side}` : ''}.`}`;
+  if (!story.next) return 'You did it! Look around for anything you missed. The Game Master will tell you how it ends.';
+  if (!story.exit || !walk) return `You did it! Next: ${story.next}. Tell the Game Master when you are ready to go.`;
+  return `You did it! Next: ${story.next}. ${from && !side ? 'You are at the gold flag, so tell the Game Master you are ready.' : `Walk to the gold flag${side ? `, ${side}` : ''}.`}`;
 }
 export const NO_DEED = 'Was there from start to finish';
 /** True when nothing in this fight is left standing against the heroes. */
@@ -321,7 +321,7 @@ export function doorsBetween(map, heroes) {
   const open = { ...map, terrain: map.terrain.replaceAll('D', 'O') }, ways = heroes.flatMap((h) => { const far = walk(open, h); return foes.map((t) => ({ h, t, far: far[at(t)] })); }), best = ways.reduce((a, b) => (b.far < (a?.far ?? Infinity) ? b : a), null);
   return best ? wayTo(open, best.h, best.t).reverse().map(at).filter((i) => map.terrain[i] === 'D') : [];
 }
-/** What the Dungeon Master said to this hero's idea, or null. Several ideas can be answered at once. */
+/** What the Game Master said to this hero's idea, or null. Several ideas can be answered at once. */
 export const replyTo = (game, hero) => { const r = game?.reply; return !r ? null : r.hero === hero ? r : (r.also ?? []).filter((x) => x.hero === hero).map((x) => ({ ...x, how: r.how }))[0] ?? null; };
 /** Whether a hero who is down has finished rolling death saves: safe, or lost. */
 export const deathDone = (h) => h.hp <= 0 && (h.death?.good >= 3 || h.death?.bad >= 3);
@@ -447,9 +447,9 @@ export function wayTo(map, from, to) {
 }
 /** The first slow ground on the way from one square to another, or undefined. */
 export const slowOn = (map, from, to) => [to, ...wayTo(map, from, to)].reverse().map((c) => map.terrain[c.y * map.cols + c.x]).find((c) => SLOW.includes(c));
-/** Where this turn's walking is counted from. If the Dungeon Master put the hero somewhere cut off, counting starts again there. */
+/** Where this turn's walking is counted from. If the Game Master put the hero somewhere cut off, counting starts again there. */
 export const walkStart = (map, piece, from) => (from && Number.isFinite(walk(map, from)[piece.y * map.cols + piece.x]) ? from : { x: piece.x, y: piece.y });
-/** What a hero can do on their turn. about: for the player. dm: what it means for the Dungeon Master. check: the roll it needs. */
+/** What a hero can do on their turn. about: for the player. dm: what it means for the Game Master. check: the roll it needs. */
 export const ACTIONS = {
   attack: { name: 'Attack', plain: 'Attack', dm: 'Let them finish their rolls.' },
   cast: { name: 'Cast a spell', plain: 'Cast a spell', dm: 'Ask which spell, and what it looks like.' },
@@ -459,7 +459,7 @@ export const ACTIONS = {
   help: { name: 'Help', plain: 'Help a friend', about: 'A friend rolls two dice and keeps the higher.', dm: 'The friend they help gets advantage on their next roll for it.' },
   hide: { name: 'Hide', plain: 'Hide', about: 'Roll Stealth. You need somewhere to hide.', dm: 'They need something to hide behind, and 15 or more on Stealth.', check: 'skill:stealth' },
   search: { name: 'Search', plain: 'Look around', about: 'Roll Perception to spot something.', dm: 'Tell them what their roll finds.', check: 'skill:perception' },
-  use: { name: 'Use something', plain: 'Use something', about: 'Pull a lever, light a torch, or try your own idea. Tell the Dungeon Master.', dm: 'Ask what they do. If it is tricky, ask for a roll.' },
+  use: { name: 'Use something', plain: 'Use something', about: 'Pull a lever, light a torch, or try your own idea. Tell the Game Master.', dm: 'Ask what they do. If it is tricky, ask for a roll.' },
 };
 
 export const SKILL_HELP = {

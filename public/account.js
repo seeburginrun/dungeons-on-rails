@@ -29,7 +29,7 @@ function SignIn({ account, onDone, onClose }) {
     <p>${fresh ? 'It keeps your favourite heroes, and everything they do. Pick a nickname, not your full name.' : 'Welcome back. Type your nickname and your code.'}</p>
     <label class="field"><span>Nickname</span><input name="nickname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required /></label>
     <label class="field"><span>Secret code</span><input name="code" type=${show ? 'text' : 'password'} autocomplete=${fresh ? 'new-password' : 'current-password'} autocapitalize="none" spellcheck="false" minlength="4" maxlength="64" required aria-describedby="code-help" /></label>
-    <p class="muted" id="code-help">${fresh ? 'At least 4 letters or numbers. Do not use a password you use for anything else.' : 'Forgotten it? The Dungeon Master can give you a new one, in Settings.'}</p>
+    <p class="muted" id="code-help">${fresh ? 'At least 4 letters or numbers. Do not use a password you use for anything else.' : 'Forgotten it? The Game Master can give you a new one, in Settings.'}</p>
     <label class="check"><input type="checkbox" checked=${show} onChange=${(e) => setShow(e.target.checked)} /> Show the code</label>
     <div class="row"><button type="submit" class="btn btn--primary" disabled=${busy}>${fresh ? 'Make my account' : 'Sign in'}</button><button type="button" class="btn btn--quiet" onClick=${() => setFresh(!fresh)}>${fresh ? 'I have an account' : 'I am new here'}</button></div></form></${Dialog}>`;
 }
@@ -53,7 +53,7 @@ function Mine({ account, srd, onPick, onClose }) {
     <section class="block"><h2>My heroes</h2><${Kept} account=${account} srd=${srd} onPick=${onPick} /></section>
     <section class="block"><h2>What I have done</h2>
       <p class="learner"><span id="my-badges">Badges: ${have} of ${HERO_BADGES.length}</span><progress max=${HERO_BADGES.length} value=${have} aria-labelledby="my-badges"></progress></p>
-      <p class="learner"><span id="my-ideas">Big ideas of D&D: ${me.learned.length} of ${CONCEPTS.length}</span><progress max=${CONCEPTS.length} value=${me.learned.length} aria-labelledby="my-ideas"></progress></p>
+      <p class="learner"><span id="my-ideas">Big ideas of the game: ${me.learned.length} of ${CONCEPTS.length}</span><progress max=${CONCEPTS.length} value=${me.learned.length} aria-labelledby="my-ideas"></progress></p>
       <button type="button" class="btn" onClick=${() => setCabinet(true)}><${Icon} name="del-trophy-cup" /> Open my trophy cabinet</button></section>
     ${me.log.length > 0 && html`<section class="block"><h2>Lately</h2><ul>${me.log.map((d) => html`<li key=${`${d.name}${d.kind}${d.what}${d.at}`}>${d.name} ${d.kind === 'level' ? `reached level ${d.what}` : `won the badge ${HERO_BADGES.find(([k]) => k === d.what)?.[1] ?? d.what}`} <span class="muted">${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</span></li>`)}</ul></section>`}
     <div class="row"><button type="button" class="btn" onClick=${async (e) => { const d = e.target.closest('dialog'); if (await account.run('out')) d.close(); }}>Sign out</button></div>
@@ -81,7 +81,7 @@ export function KeepHero({ account, h, srd, onPick }) {
     ${open === 'in' && html`<${SignIn} account=${account} onDone=${keep} onClose=${() => setOpen(null)} />`}${open === 'mine' && html`<${Mine} account=${account} srd=${srd} onPick=${onPick} onClose=${() => setOpen(null)} />`}</section>`;
 }
 
-/** For the Dungeon Master: who has an account, and a new code for anybody who forgot theirs. */
+/** For the Game Master: who has an account, and a new code for anybody who forgot theirs. */
 export function Accounts({ onClose }) {
   const [list, setList] = useState(null), [who, setWho] = useState(null), [gone, setGone] = useState(null);
   const run = async (job, said) => { try { setList(await job()); if (said) toast(said); return true; } catch (e) { toast(e.message); return false; } };

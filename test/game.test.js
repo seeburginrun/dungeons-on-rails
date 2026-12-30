@@ -72,7 +72,7 @@ test('every class and species can be made and has working dice', () => {
   for (const m of Object.values(monsters)) for (const a of m.attacks) assert.ok(R.parseDice(a.dice), `${m.name} ${a.dice}`);
 });
 
-test('a real die gives the DM-written outcome, and the target number stays secret', () => {
+test('a real die gives the GM-written outcome, and the target number stays secret', () => {
   const t = table(), h = t.kid('createHero', hero()).hero;
   t.dm('askRoll', { heroIds: [h], key: 'skill:athletics', dc: 15, success: 'You climb up.', fail: 'You slip.' });
   const q = viewFor(t.s, false).requests[0];
@@ -112,10 +112,10 @@ test('attack, damage, apply', () => {
   assert.equal(t.last().dice.length, 4);
 });
 
-test('kids cannot do Dungeon Master things or see secrets', () => {
+test('kids cannot do Game Master things or see secrets', () => {
   const { t, h, map, goblin, heroToken } = fight();
-  assert.throws(() => t.kid('applyDamage', {}), /Only the Dungeon Master/);
-  assert.throws(() => t.kid('updateHero', { hero: h, patch: { level: 20 } }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('applyDamage', {}), /Only the Game Master/);
+  assert.throws(() => t.kid('updateHero', { hero: h, patch: { level: 20 } }), /Only the Game Master/);
   assert.throws(() => t.kid('moveToken', { hero: h, token: goblin, x: 1, y: 1 }), /own hero/);
   t.kid('moveToken', { hero: h, token: heroToken, x: 3, y: 4 });
   t.dm('settings', { notes: 'the vicar did it' });
@@ -184,10 +184,10 @@ test('levelling up adds the new HP, temporary HP soaks first', () => {
   assert.deepEqual([t.s.heroes[h].hp, t.s.heroes[h].tempHp], [11, 0]);
 });
 
-test('play level changes the screen, not the hero, and only the Dungeon Master can change it', () => {
+test('play level changes the screen, not the hero, and only the Game Master can change it', () => {
   const t = table(), h = t.kid('createHero', hero({ play: '8' })).hero, before = t.s.heroes[h];
   assert.equal(before.play, '8');
-  assert.throws(() => t.kid('updateHero', { hero: h, patch: { play: 'adult' } }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('updateHero', { hero: h, patch: { play: 'adult' } }), /Only the Game Master/);
   assert.throws(() => t.dm('updateHero', { hero: h, patch: { play: '9' } }), /from the list/);
   t.dm('updateHero', { hero: h, patch: { play: 'adult' } });
   assert.deepEqual(t.s.heroes[h], { ...before, play: 'adult' });
@@ -495,7 +495,7 @@ test('Search opens the thing itself', () => {
   t.kid('openProp', { hero: h, prop: idea.thing });
 });
 
-test('a player knocks, and the Dungeon Master answers', () => {
+test('a player knocks, and the Game Master answers', () => {
   const { t, ids: [h], map, steps } = cellar(1), door = 3 * 18 + 6, me = Object.values(t.s.maps[map].tokens).find((x) => x.heroId).id;
   t.dm('updateMap', { map, fogAll: true, told: true, skip: 'letter:A note nailed to the cellar door' });
   assert.throws(() => t.kid('knock', { hero: h, cell: door }), /Walk up/);
@@ -514,7 +514,7 @@ test('a player knocks, and the Dungeon Master answers', () => {
   t.kid('knock', { hero: h, cell: door });
   t.dm(...steps()[1].do);
   t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [20] });
-  assert.equal(t.s.maps[map].terrain[door], 'D', 'the door waits for the Dungeon Master to say so');
+  assert.equal(t.s.maps[map].terrain[door], 'D', 'the door waits for the Game Master to say so');
   t.dm(...steps()[0].do);
   assert.equal(t.s.maps[map].terrain[door], 'O');
   assert.throws(() => t.dm('askRoll', { heroIds: [h], key: 'none', door: { map, cell: 9999 } }), /door|square|number|from/);
@@ -569,7 +569,7 @@ test('a broken adventure adds nothing', () => {
   const t = table(), good = adventures[0], scene = good.scenes[0];
   const bad = [null, {}, { ...good, v: 2 }, { ...good, world: 'mars' }, { ...good, scenes: [] }, ...[{ map: ['ff', 'f'] }, { map: ['?????', '?????', '?????', '?????', '?????'] }, { start: {} }, { rolls: [{ label: 'x', key: 'skill:juggling' }] }, { monsters: [{ monster: 'nope', x: 1, y: 1 }] }].map((p) => ({ ...good, scenes: [scene, { ...scene, ...p }] }))];
   for (const adventure of bad) assert.throws(() => t.dm('importAdventure', { adventure }), { constructor: Refused });
-  assert.throws(() => t.kid('importAdventure', { adventure: good }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('importAdventure', { adventure: good }), /Only the Game Master/);
   assert.equal(Object.keys(t.s.maps).length, 0);
 });
 
@@ -613,7 +613,7 @@ test('players are told what to do now', () => {
   assert.equal(title({}), 'What do you want to do?');
 });
 
-test('music follows the story, or the Dungeon Master', () => {
+test('music follows the story, or the Game Master', () => {
   assert.deepEqual(Object.keys(SONGS), Object.keys(R.MOODS));
   const map = { id: 'm', terrain: 'ggtf' }, s = { ...newState(), maps: { m: map }, activeMap: 'm' };
   assert.equal(R.moodNow(s), null);
@@ -653,7 +653,7 @@ test('a turn remembers where the hero started and what they did', () => {
   assert.equal(R.speedNow({ ...t.s.heroes[h], conditions: ['grappled'] }, srd), 0);
 });
 
-test('the Dungeon Master picks who gets turn tips by age', () => {
+test('the Game Master picks who gets turn tips by age', () => {
   assert.deepEqual(['8', '11', '14', 'adult'].map((p) => R.tipsFor('11', p)), [true, true, false, false]);
   assert.equal(R.tipsFor('off', '8'), false);
   assert.equal(R.tipsFor(undefined, undefined), true, 'games saved before this setting keep their tips');
@@ -724,7 +724,7 @@ test('the story comes first, then the letter, and only then doors and too many m
   t.dm('updateMap', { map, told: true });
   assert.equal(order()[0], 'letter');
   assert.notEqual(playerNext(kids(), h, mine, []).title, 'The story is about to start');
-  // Standing on the flag is a question for the Dungeon Master, while there is no next map.
+  // Standing on the flag is a question for the Game Master, while there is no next map.
   t.dm('moveToken', { map, token: mine, ...t.s.maps[map].exit });
   const goal = nextSteps(viewFor(t.s, true), viewFor(t.s, true).maps[map], monsters)[0];
   assert.equal(goal.learn, 'goal');
@@ -766,7 +766,7 @@ test('heals put HP back and use up the slot or the potion', () => {
   assert.equal(R.healDice({ ...t.s.heroes[h], level: 3 }, srd, R.heals({ ...t.s.heroes[h], level: 3, slotsUsed: Array(9).fill(0) }, srd)[0], 2), `4d8+${R.mod(t.s.heroes[h].abilities.wis) + 4}`);
 });
 
-test('walls, shut doors and speed stop players, and the Dungeon Master opens doors', () => {
+test('walls, shut doors and speed stop players, and the Game Master opens doors', () => {
   const { t, h, map, heroToken } = fight(), go = (x, y, who = t.kid) => who('moveToken', { ...(who === t.kid && { hero: h }), token: heroToken, x, y });
   go(1, 1, t.dm);
   // A wall down column 3, with a shut door at the row 5 square.
@@ -775,8 +775,8 @@ test('walls, shut doors and speed stop players, and the Dungeon Master opens doo
   assert.throws(() => go(5, 1), /no way through/);
   assert.throws(() => go(3, 1), /no way through/);
   assert.throws(() => go(3, 5), /door is shut/);
-  assert.throws(() => t.dm('moveToken', { hero: h, token: heroToken, x: 3, y: 5 }), /door is shut/, 'the player page, in the browser of the Dungeon Master');
-  assert.throws(() => t.kid('door', { map, cell: 53 }), /Only the Dungeon Master/);
+  assert.throws(() => t.dm('moveToken', { hero: h, token: heroToken, x: 3, y: 5 }), /door is shut/, 'the player page, in the browser of the Game Master');
+  assert.throws(() => t.kid('door', { map, cell: 53 }), /Only the Game Master/);
   t.dm('door', { map, cell: 53 });
   assert.equal(R.walk(t.s.maps[map], { x: 1, y: 1 })[1 * 10 + 5], 50, 'down to the door, through it and back up');
   t.dm('startEncounter', { map });
@@ -826,7 +826,7 @@ test("the way walked goes round the wall", () => {
   assert.deepEqual(R.wayTo(map, { x: 3, y: 0 }, { x: 3, y: 2 }), [{ x: 4, y: 2 }, { x: 4, y: 1 }, { x: 4, y: 0 }]);
 });
 
-test('the guide tells the Dungeon Master how each monster fights back', () => {
+test('the guide tells the Game Master how each monster fights back', () => {
   const { t, h, map, heroToken, goblin } = fight(), step = () => { const g = viewFor(t.s, true); return nextSteps(g, g.maps[map], monsters)[0]; };
   t.dm('showMap', { map });
   t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [2] });
@@ -866,7 +866,7 @@ test('Second Wind and Lay On Hands run out until a long rest', () => {
   assert.deepEqual(R.heals(t.s.heroes[p], srd).map((x) => x.left), [5]);
 });
 
-test('a monster rolls its own dodge, or the Dungeon Master types a real die', () => {
+test('a monster rolls its own dodge, or the Game Master types a real die', () => {
   const { t, map, goblin } = fight(), h = t.kid('createHero', hero({ name: 'Orrin', class: 'wizard', skills: ['history', 'arcana'], spells: ['burning-hands'] })).hero, hp = () => t.s.maps[map].tokens[goblin].hp;
   t.dm('showMap', { map });
   t.dm('updateMap', { map, fogOn: false });
@@ -912,7 +912,7 @@ test('a home-made adventure comes back the same', () => {
   t.dm('updateScene', { map: a, scene, next: b, start: { x: 2, y: 2 } });
   assert.throws(() => t.dm('updateScene', { map: a, scene, next: a }), /itself/);
   assert.throws(() => t.dm('updateScene', { map: a, scene: { ...scene, rolls: [{ key: 'skill:nope' }] } }), Refused);
-  assert.throws(() => t.kid('updateScene', { map: a, scene }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('updateScene', { map: a, scene }), /Only the Game Master/);
   const adventure = JSON.parse(JSON.stringify(toAdventure([t.s.maps[a], t.s.maps[b]], { name: 'Beep', about: 'Beeping', levels: 'Level 1', world: 'epic' }))), t2 = table();
   t2.dm('importAdventure', { adventure });
   const [a2, b2] = Object.values(t2.s.maps), old = t.s.maps[a], pieces = (m) => Object.values(m.tokens).map(({ id, name, ...x }) => x);
@@ -953,7 +953,7 @@ test('a chest is opened from the next square, and what is inside goes to the her
   assert.throws(() => t.kid('takeLoot', { hero: h2, prop, item: 'Silver key' }), /already took/);
   assert.ok([h, h2].every((x) => t.s.heroes[x].gear.find((g) => g.name === 'Silver key').qty === 1));
   assert.deepEqual([box().gold, box().items, box().full.gold], [0, [], 7], 'a saved adventure keeps it full');
-  for (const [type, a] of [['addProp', { map, kind: 'chest' }], ['updateProp', { prop, gold: 999 }], ['removeProp', { prop }], ['shortRest', {}], ['sendLetter', { text: 'hi' }]]) assert.throws(() => t.kid(type, a), /Only the Dungeon Master/);
+  for (const [type, a] of [['addProp', { map, kind: 'chest' }], ['updateProp', { prop, gold: 999 }], ['removeProp', { prop }], ['shortRest', {}], ['sendLetter', { text: 'hi' }]]) assert.throws(() => t.kid(type, a), /Only the Game Master/);
   assert.throws(() => t.dm('addProp', { map, kind: '__proto__' }), Refused);
   assert.throws(() => t.dm('updateProp', { prop: '__proto__' }), Refused);
   assert.throws(() => t.dm('addProp', { map, kind: 'chest', gold: -5 }), Refused);
@@ -1018,7 +1018,7 @@ test('campaigns wait on the shelf untouched', () => {
   const [first] = viewFor(t.s, true).shelf;
   assert.equal(first.name, before.name);
   assert.ok(!('shelf' in viewFor(t.s, false)) && !JSON.stringify(viewFor(t.s, true)).includes('goblin'));
-  assert.throws(() => t.kid('openCampaign', { campaign: first.id }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('openCampaign', { campaign: first.id }), /Only the Game Master/);
   t.dm('startPractice', { party: 'ready' });
   assert.throws(() => t.dm('openCampaign', { campaign: first.id }), /End the practice/);
   t.dm('endPractice');
@@ -1087,7 +1087,7 @@ test('changes in the game are heard once the dice land, and secrets are not hear
   assert.ok(names(blow).includes('fall'));
   assert.deepEqual(names(step(() => t.kid('hp', { hero: h, delta: -1 }))), ['hurt']);
   assert.deepEqual(step(() => t.kid('hp', { hero: h, delta: -1 }), { mine: 'somebody-else' }), []);
-  // A hidden piece moves in silence, even on the Dungeon Master's screen.
+  // A hidden piece moves in silence, even on the Game Master's screen.
   const foe = t.s.maps[map].tokens[goblin];
   Object.assign(foe, { hidden: true });
   const was = structuredClone(t.s);
@@ -1133,7 +1133,7 @@ test('QR codes match one that a separate reader has read', () => {
   assert.throws(() => qr('x'.repeat(107)));
 });
 
-test('the Dungeon Master tells the result before the screens do', () => {
+test('the Game Master tells the result before the screens do', () => {
   const t = table(), h = t.kid('createHero', hero()).hero, kid = () => viewFor(t.s, false).rolls.at(-1);
   const ask = (dice) => { t.dm('askRoll', { heroIds: [h], key: 'skill:athletics', dc: 15, success: 'You climb up.', fail: 'You slip.' }); const was = viewFor(t.s, false); t.kid('answer', { request: t.s.requests[0].id, hero: h, dice: [dice] }); return was; };
   const was = ask(10);
@@ -1236,7 +1236,7 @@ test('in the dark, players see only what a light or good eyes show them', () => 
   t.dm('updateMap', { map, dark: true });
   assert.equal(R.nightEyes(t.s.heroes[h], srd), 0, 'a human');
   assert.equal(foes(), 0, 'black');
-  assert.ok(Object.values(viewFor(t.s, true).maps[map].tokens).some((x) => x.id === goblin), 'the Dungeon Master sees it all');
+  assert.ok(Object.values(viewFor(t.s, true).maps[map].tokens).some((x) => x.id === goblin), 'the Game Master sees it all');
   t.kid('light', { hero: h, on: true });
   assert.deepEqual([foes(), m().glow[6]], [1, '2']);
   t.kid('light', { hero: h, on: false });
@@ -1330,7 +1330,7 @@ test('a hero who steps onto ice rolls to stay up, falls over, and gets up when t
   go(2);
   assert.deepEqual([ask().length, ask()[0].key, ask()[0].dc], [1, 'save:dex', 10]);
   t.kid('answer', { hero: h, request: ask()[0].id, dice: [1] });
-  assert.ok(!me().conditions.includes('prone'), 'the Dungeon Master tells it first');
+  assert.ok(!me().conditions.includes('prone'), 'the Game Master tells it first');
   t.dm('tell');
   assert.ok(me().conditions.includes('prone'));
   go(3);
@@ -1405,7 +1405,7 @@ test('a turn counts its steps and attacks', () => {
   assert.equal(R.monsterHits(null), 1);
 });
 
-test('going up a level waits for the Dungeon Master, and the player picks', () => {
+test('going up a level waits for the Game Master, and the player picks', () => {
   const t = table(), id = t.kid('createHero', hero({ class: 'rogue', skills: ['stealth', 'acrobatics', 'perception', 'deception'], abilities: { str: 8, dex: 15, con: 13, int: 12, wis: 14, cha: 10 } })).hero, h = () => t.s.heroes[id];
   assert.throws(() => t.kid('levelUp', { hero: id, picks: {} }), Refused);
   assert.throws(() => t.kid('offerLevel', { on: true }));
@@ -1617,7 +1617,7 @@ test('players know their goal, when they reach it and where to go next', () => {
   assert.equal(kid().story.goal, adventure.scenes[0].goal);
   assert.deepEqual([kid().story.exit, kid().story.next], [adventure.scenes[0].exit, null], 'the flag shows from the start');
   assert.ok(!JSON.stringify(kid()).includes(adventure.scenes[1].name), 'the next place is a secret');
-  assert.throws(() => t.kid('travel', { map: first }), /Only the Dungeon Master/);
+  assert.throws(() => t.kid('travel', { map: first }), /Only the Game Master/);
   t.dm('updateMap', { map: first, told: true });
   const was = kid();
   t.dm('updateMap', { map: first, finished: true });
@@ -1694,7 +1694,7 @@ test('the table acts out what happens', () => {
   assert.deepEqual(acts(() => t.dm('updateMap', { map, told: true })), [], 'nothing happens for nothing');
 });
 
-test('a player can try anything, and the Dungeon Master answers', () => {
+test('a player can try anything, and the Game Master answers', () => {
   const { t, h, map, goblin } = fight(), dm = () => viewFor(t.s, true), steps = () => nextSteps(dm(), dm().maps[map], monsters, srd);
   t.dm('updateMap', { map, fogAll: true });
   assert.throws(() => t.kid('tryIt', { hero: h, text: ' ' }), Refused);
@@ -1859,7 +1859,7 @@ test('maps from free map makers and pasted stories become scenes DoR can play', 
   for (const bad of ['{"a":1}', '{"rects":[', '{"rects":[{"x":0,"y":0,"w":90,"h":3}]}', 'hi', '{"resolution":{"map_size":{"x":5,"y":5}},"image":"PHN2Zz4="}']) assert.throws(() => convert(bad, 'x', find), CannotRead, bad);
 });
 
-test('badges: players and the Dungeon Master earn them, practice does not count, and progress belongs to the table', () => {
+test('badges: players and the Game Master earn them, practice does not count, and progress belongs to the table', () => {
   const { t, h, goblin } = fight(), has = (k) => heroBadges(t.s.heroes[h]).includes(k), dmHas = (k) => dmBadges(t.s.coach).includes(k);
   const before = viewFor(t.s, false);
   assert.deepEqual(heroBadges(t.s.heroes[h]), []);
@@ -1881,7 +1881,7 @@ test('badges: players and the Dungeon Master earn them, practice does not count,
   t.kid('attack', { hero: h, attack: 'greatsword', target: goblin, dice: [20] });
   t.kid('damage', { hero: h, roll: t.last().id, total: 30 });
   assert.ok(has('twenty') && has('hit') && has('dice'));
-  // The Dungeon Master's lessons. Seeing them again does not take a badge away.
+  // The Game Master's lessons. Seeing them again does not take a badge away.
   t.dm('coach', { off: true, done: ['start'], path: ['run'] });
   t.dm('coach', { done: [] });
   assert.ok(dmHas('read-1') && dmHas('run') && t.s.coach.off);
@@ -1946,7 +1946,7 @@ test('Tome of Heroes: species and backgrounds fit the 2024 rules, and make a her
   ], 'toh');
   // A species with a kind missing is left out, and so are the drow, who are elves here.
   assert.deepEqual(Object.keys(folk.species), ['toh-catfolk']);
-  assert.deepEqual([folk.species['toh-catfolk'].speed, folk.species['toh-catfolk'].traits, folk.traits['toh-catfolk-cat-s-claws'].text], [35, ['toh-catfolk-cat-s-claws'], 'You have claws. Ask your Dungeon Master.']);
+  assert.deepEqual([folk.species['toh-catfolk'].speed, folk.species['toh-catfolk'].traits, folk.traits['toh-catfolk-cat-s-claws'].text], [35, ['toh-catfolk-cat-s-claws'], 'You have claws. Ask your Game Master.']);
   const part = (type, desc, name = type) => ({ type, name, desc });
   const past = backgroundsFrom([{ key: 'toh_innkeeper', name: 'Innkeeper', benefits: [part('skill_proficiency', 'Insight plus one of your choice from among Intimidation or Persuasion'), part('equipment', 'a pouch containing 20 gp'), part('feature', 'You know people.\n### More\nNo.', 'I Know Someone')] }], 'toh');
   const inn = past.backgrounds['toh-innkeeper'];
@@ -2031,7 +2031,7 @@ test('every feat can be taken, and does what the app can do for it', () => {
 
 test('the journal writes itself, keeps secrets, and tells the next evening what happened', () => {
   const { t, h, map, goblin } = fight(), lines = () => (t.s.journal ?? []).map((e) => `${e.kind}: ${e.text}`);
-  assert.deepEqual(lines(), [], 'a map without a story keeps its name to the Dungeon Master');
+  assert.deepEqual(lines(), [], 'a map without a story keeps its name to the Game Master');
   t.dm('updateScene', { map, scene: { goal: 'Find the bell', read: 'It is dark.' } });
   assert.deepEqual(lines(), [], 'nothing until the story is told');
   t.dm('updateMap', { map, told: true });
@@ -2092,7 +2092,7 @@ test('a won fight is one line in the journal, and a long journal keeps what was 
   assert.ok(t.s.journal.some((e) => e.text === 'Marta'));
 });
 
-test('somebody new is a friend on the map, and what they want and hide stays with the Dungeon Master', () => {
+test('somebody new is a friend on the map, and what they want and hide stays with the Game Master', () => {
   const taken = Array.from({ length: 48 }, () => somebody().name), p = somebody(['Ada'], 'The Old Mill');
   assert.ok(!Array.from({ length: 200 }, () => somebody(['Ada']).name).includes('Ada') && taken.every(Boolean));
   assert.ok(Array.from({ length: 300 }, () => somebody()).every((x) => !x.secret.includes('PLACE') && monsters[x.face]) && !p.secret.includes('PLACE'));
@@ -2182,7 +2182,7 @@ test('a plan made while waiting comes first when the turn starts', () => {
   for (const o of options(view(), view().map, me(), srd)) assert.ok(o.pic, o.text);
 });
 
-test('the Dungeon Master asks before ending a turn, and a hurt friend is a loss everyone sees', () => {
+test('the Game Master asks before ending a turn, and a hurt friend is a loss everyone sees', () => {
   const { t, h, map, heroToken, goblin } = fight(), step = () => nextSteps(t.s, t.s.maps[map])[0], view = () => viewFor(t.s, false);
   t.dm('startEncounter', { map });
   t.dm('setInitiative', { token: heroToken, init: 20 });

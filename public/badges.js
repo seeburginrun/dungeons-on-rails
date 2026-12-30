@@ -1,10 +1,10 @@
-// Badges: what each player and the Dungeon Master has learned and done. The game works out who has which.
+// Badges: what each player and the Game Master has learned and done. The game works out who has which.
 import { CONCEPTS } from './concepts.js';
 import { LESSONS } from './lessons.js';
 
 /** Each has a key, a title, how to get it, and what is on the medal: a picture of an item, or a few letters when there is none. */
 export const HERO_BADGES = [
-  ['learn-1', 'First idea', 'Learn your first big idea of D&D.', '1'],
+  ['learn-1', 'First idea', 'Learn your first big idea of the game.', '1'],
   ['learn-5', 'Quick learner', 'Learn 5 big ideas.', '5'],
   ['learn-all', 'Rules master', `Learn all ${CONCEPTS.length} big ideas.`, 'All'],
   ['hit', 'First hit', 'Hit a monster.', 'Hit', 'longsword'],
@@ -13,16 +13,16 @@ export const HERO_BADGES = [
   ['friend', 'Friend maker', 'Turn a monster into a friend.', 'Hi', 'cheese'],
   ['healer', 'Healer', 'Heal somebody else.', '+', 'healing-potion'],
   ['cheer', 'Good sport', 'Cheer for somebody on their turn.', 'Yay', 'whistle'],
-  ['star', 'Shining star', 'Get a star from the Dungeon Master.', 'Star', 'gem'],
+  ['star', 'Shining star', 'Get a star from the Game Master.', 'Star', 'gem'],
   ['chest', 'Treasure hunter', 'Look inside a chest or a barrel.', 'Box', 'gold-coins'],
   ['find', 'Sharp eyes', 'Find something small that twinkles on a map.', 'Eye', 'mirror'],
   ['back', 'Back on your feet', 'Wake up after being out cold.', 'Up', 'torch'],
   ['dice', 'Real dice', 'Roll a real die on the table, and type in the number.', 'd20'],
   ['level', 'Going up', 'Go up a level.', 'Up', 'crown'],
   ['story', 'Hero of the story', 'Finish a story.', 'End', 'book'],
-  ['rails', 'Off the rails', 'Play D&D with paper, pencils and dice, and no screens.', 'Yes!', 'parchment'],
+  ['rails', 'Off the rails', 'Play with paper, pencils and dice, and no screens.', 'Yes!', 'parchment'],
 ];
-/** The last part says that a badge is for learning. A Dungeon Master who already knows how does not see those. */
+/** The last part says that a badge is for learning. A Game Master who already knows how does not see those. */
 export const DM_BADGES = [
   ['read-1', 'First lesson', 'Read a lesson and press Got it.', '1', null, true],
   ['read-10', 'Good student', 'Read 10 lessons.', '10', null, true],
@@ -50,10 +50,10 @@ export const GOALS = { 'learn-1': 1, 'learn-5': 5, 'learn-all': CONCEPTS.length,
 const upTo = (n, kind) => Object.keys(GOALS).filter((k) => k.startsWith(kind) && n >= GOALS[k]);
 /** The badges one hero has. */
 export const heroBadges = (h) => [...upTo(h.learned?.length ?? 0, 'learn'), ...(h.badges ?? [])];
-/** The badges the Dungeon Master has. c is game.coach. */
+/** The badges the Game Master has. c is game.coach. */
 export const dmBadges = (c = {}) => [...upTo(c.read?.length ?? 0, 'read'), ...(c.path ?? []), ...(c.deeds ?? [])];
 
-/** How the Dungeon Master makes each big idea happen. The first ones are the best to start with. The last two are up to the dice. */
+/** How the Game Master makes each big idea happen. The first ones are the best to start with. The last two are up to the dice. */
 export const TEACH = {
   roleplay: 'Put somebody harmless on the map, such as a lost rat. Speak as the rat, and ask the player a question.',
   check: 'Wait until a player tries something that could go wrong. Then ask for a roll.',

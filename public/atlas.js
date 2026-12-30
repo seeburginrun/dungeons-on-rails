@@ -1,4 +1,4 @@
-// A map on paper: squares of one inch for the table, a page with the secrets for the Dungeon Master, and pieces to cut out.
+// A map on paper: squares of one inch for the table, a page with the secrets for the Game Master, and pieces to cut out.
 import { html, useState } from './vendor/preact-htm.js';
 import { art, Dialog, Icon, Pills, toast } from './ui.js';
 import { CELL, draw, sharp } from './map.js';
@@ -70,10 +70,10 @@ function whole(all, show, map, high, label) {
 }
 
 const lines = (text) => text.split('\n').filter((x) => x.trim()).map((x, i) => html`<p key=${i}>${x}</p>`);
-/** Everything the Dungeon Master needs to run this map with the screens off. */
+/** Everything the Game Master needs to run this map with the screens off. */
 function Secrets({ map, srd, drawn }) {
   const { goal, read, notes, out, rolls = [] } = map.scene ?? {}, foes = numbered(map), things = Object.values(map.props ?? {}), names = propNames(PROPS, document.documentElement.dataset.world), what = (key) => { const [kind, k] = key.split(':'); return kind === 'skill' ? srd.skills[k].name : `${ABILITIES[k] ?? 'Dice'}${kind === 'save' ? ' save' : ''}`; };
-  return html`<section class="paper-sheet"><header class="paper-title"><h1>${map.name}</h1><p>Only for the Dungeon Master. A dashed edge means hidden.</p></header>${drawn}
+  return html`<section class="paper-sheet"><header class="paper-title"><h1>${map.name}</h1><p>Only for the Game Master. A dashed edge means hidden.</p></header>${drawn}
     ${goal && html`<p><strong>Their goal:</strong> ${goal}</p>`}
     ${foes.length > 0 && html`<div><h2>Monsters and people</h2><table><thead><tr><th scope="col">No.</th><th scope="col">Who</th><th scope="col">AC</th><th scope="col">HP</th><th scope="col">Attacks</th><th scope="col">HP left</th></tr></thead><tbody>${foes.map(({ n, name, token: t }) => html`<tr key=${n}><th scope="row">${n}</th><td>${name}${t.friend ? ' (friend)' : ''}${t.hidden ? ' (hidden)' : ''}</td><td>${t.ac}</td><td>${t.maxHp}</td><td>${(t.attacks ?? []).map((a) => `${a.name} ${signed(a.bonus)}, ${a.dice} ${(a.type ?? '').toLowerCase()}`.trim()).join('. ')}</td><td class="paper-blank"></td></tr>`)}</tbody></table></div>`}
     ${things.length > 0 && html`<div><h2>Things</h2><table><tbody>${things.map((p, i) => (p.gold || p.items.length || p.hidden) && html`<tr key=${p.id}><th scope="row">${letter(i)}</th><td>${names[p.kind]}${p.hidden ? ' (hidden)' : ''}</td><td>${p.gold || p.items.length ? `Inside: ${inside(p)}` : 'Empty'}</td></tr>`)}</tbody></table>${things.some((p) => !p.gold && !p.items.length && !p.hidden) && html`<p>${things.some((p) => p.gold || p.items.length || p.hidden) ? 'The other things are empty.' : 'All of them are empty.'} You can put something in any of them.</p>`}</div>`}
@@ -86,11 +86,11 @@ function Secrets({ map, srd, drawn }) {
 function Pieces({ map, heroes }) {
   const all = [...Object.values(heroes).map((h) => ({ key: h.id, who: h, name: h.name, size: 1 })), ...numbered(map).map(({ n, token, name }) => ({ key: token.id, who: token, name: `${n} ${name}`, size: token.size ?? 1 }))];
   const side = (who, name) => { const url = who.piece ?? who.portrait ?? who.stock; return url ? html`<img src=${`/uploads/${url}`} alt=${name} class=${who.piece ? 'is-pixel' : ''} />` : who.icon ?? who.class ? html`<${Icon} name=${who.icon ?? who.class} />` : html`<b>${name}</b>`; };
-  return html`<section class="paper-sheet"><header class="paper-title"><h1>Paper pieces</h1><p>Cut along the solid lines. Fold at the dashed lines, and glue or tape the two ends together under the piece. The numbers match the Dungeon Master’s page.</p></header>
+  return html`<section class="paper-sheet"><header class="paper-title"><h1>Paper pieces</h1><p>Cut along the solid lines. Fold at the dashed lines, and glue or tape the two ends together under the piece. The numbers match the Game Master’s page.</p></header>
     <div class="paper-pieces">${all.map(({ key, who, name, size }) => html`<figure key=${key} style=${{ '--in': size }}><i></i><div class="is-over">${side(who, name)}</div><div>${side(who, name)}</div><figcaption>${name}</figcaption></figure>`)}</div></section>`;
 }
 
-/** The box where the Dungeon Master picks what to print. */
+/** The box where the Game Master picks what to print. */
 export function PrintMap({ map, game, srd, teach, onClose }) {
   const [size, setSize] = useState('inch'), [found, setFound] = useState(false), [secrets, setSecrets] = useState(true), [pieces, setPieces] = useState(true), [busy, setBusy] = useState(false);
   const show = shown(map, found), { sideways, tiles } = pagesFor(map.cols, show), pages = size === 'inch' ? tiles.length : size === 'one' && tiles.length ? 1 : 0, box = (on, set, name, text, tip) => html`<label class="check" data-tip=${tip}><input type="checkbox" name=${name} checked=${on} onChange=${(e) => set(e.target.checked)} /> ${text}</label>`;
@@ -105,7 +105,7 @@ export function PrintMap({ map, game, srd, teach, onClose }) {
   };
   return html`<${Dialog} title="Print this map" onClose=${onClose}><div class="stack"><p><strong>${map.name}</strong>, for a real table with real dice.</p>
     ${teach && html`<p class="lesson"><strong>Paper has no fog</strong> Keep the pages in your hand, and lay one down when the players get there. Cover the rest of a page with a sheet of paper. Keep your own page behind a book, so nobody sees the numbers.</p>`}
-    <${Pills} label="The map for the players" options=${[['inch', 'Big squares, for pieces', 'One square is one inch, as in most D&D games.'], ['one', 'Small, on one page', 'To look at. The squares are too small for pieces.'], ['none', 'No map']]} value=${size} onPick=${setSize} />
+    <${Pills} label="The map for the players" options=${[['inch', 'Big squares, for pieces', 'One square is one inch, as in most 5E games.'], ['one', 'Small, on one page', 'To look at. The squares are too small for pieces.'], ['none', 'No map']]} value=${size} onPick=${setSize} />
     ${size !== 'none' && html`<p class="muted" role="status">${!tiles.length ? 'The players have not found any of this map yet.' : size === 'inch' ? `${pages} ${pages === 1 ? 'page' : 'pages'}, to lay side by side.` : 'One page.'} It never shows hidden monsters or things.</p>${map.fogOn && box(found, setFound, 'found', 'Only the part they have found', 'Leaves out every square the players have not seen yet.')}`}
     ${box(secrets, setSecrets, 'secrets', 'A page for me, with every monster, thing and roll', 'The whole map with numbers, and what each number means.')}
     ${box(pieces, setPieces, 'pieces', 'Paper heroes and monsters to cut out', 'Fold them, and they stand up.')}

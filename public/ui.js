@@ -181,10 +181,10 @@ export const ADV = [['normal', 'Normal', 'Roll one d20.'], ['advantage', 'Advant
 const ADV_PLAIN = [['normal', 'One die'], ['advantage', 'Two dice, keep the higher'], ['disadvantage', 'Two dice, keep the lower']];
 
 export const outcomeText = (r) => {
-  if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? `Miss. ${r.who.heroId ? R.missText(r) : ''}`.trim() : 'Tell the Dungeon Master your number';
+  if (r.kind === 'attack') return r.save ? `They roll a ${R.ABILITIES[r.save]} save, ${r.saveDc} or more` : r.crit ? 'Critical hit!' : r.outcome === 'hit' ? 'Hit!' : r.outcome === 'miss' ? `Miss. ${r.who.heroId ? R.missText(r) : ''}`.trim() : 'Tell the Game Master your number';
   if (['damage', 'dice', 'heal', 'cast'].includes(r.kind)) return '';
   const twenty = r.kept === 20 ? 'Natural 20! ' : r.kept === 1 ? 'Natural 1. ' : '';
-  return twenty + (r.held ? 'Look at your Dungeon Master!' : r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? `Not this time. ${R.missText(r)}`.trim() : '');
+  return twenty + (r.held ? 'Look at your Game Master!' : r.outcome === 'success' ? 'You did it!' : r.outcome === 'fail' ? `Not this time. ${R.missText(r)}`.trim() : '');
 };
 export const sums = (r) => {
   const bonus = r.mod ?? r.bonus ?? 0, plus = bonus ? ` ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}` : '';
@@ -270,7 +270,7 @@ function RollSteps({ flow, onClose }) {
   const rule = hero && !(flow.request?.key === 'none') && ruleText(hero, dress(book, game.world), atk ? { attack: atk } : { check: flow.request?.key ?? flow.check });
   // One line for each odd word, where it first matters. Adults get them for their first few rolls.
   const explain = hero && (R.PLAY[hero.play]?.help || (hero.done?.[atk ? 'attack' : 'check'] ?? 0) < 3), why = { advantage: 'Something is helping you, so you roll two dice and the higher one counts.', disadvantage: 'Something is in your way, so you roll two dice and the lower one counts.' }[adv];
-  // The Dungeon Master took the question back, or rolled for them: there is nothing left to answer here.
+  // The Game Master took the question back, or rolled for them: there is nothing left to answer here.
   const open = flow.request && game.requests.find((q) => q.id === flow.request.id), gone = !!flow.request && !roll && !busy && (!open || !!open.results[hero.id]);
   useEffect(() => { if (gone) { toast(open ? 'That roll was made for you.' : 'You do not need to roll any more.'); onClose(); } }, [gone]);
   const pal = hero && atk && !roll && !damageFor && !sure && flow.targets.find((t) => t.id === target && t.friend);
@@ -280,21 +280,21 @@ function RollSteps({ flow, onClose }) {
   } else if (damageFor && !roll) {
     body = html`<${SumDice} dice=${damageFor.damage} crit=${damageFor.crit} busy=${busy} onRoll=${(total) => run('damage', { roll: damageFor.id, total })} />`;
   } else if (roll) {
-    // The Dungeon Master may tell them the result while this is open.
+    // The Game Master may tell them the result while this is open.
     const live = game.rolls.find((r) => r.id === roll.id) ?? roll, line = outcomeText(live), dying = roll.save && roll.kind === 'attack', piece = (game.map ?? game.maps?.[game.activeMap])?.tokens[roll.target?.tokenId], beaten = piece && !piece.heroId && R.out(piece), more = roll.kind === 'attack' && roll.outcome !== 'miss';
     const star = hero && game.heroes[hero.id]?.star && ['check', 'attack'].includes(roll.kind) && roll.dice.length > 0 && !roll.again && !['Initiative', 'Death save'].includes(roll.label) && (live.held || !['success', 'hit'].includes(live.outcome)) && game.rolls.findLast((r) => r.who.heroId === hero.id)?.id === roll.id;
     body = html`<${Rolled} key=${roll.id} roll=${roll} box=${`result--${(!live.held && live.outcome) || 'plain'}`} after=${html`
       <div class="row row--center">${more ? html`<button type="button" class="btn btn--primary" onClick=${() => { setDamageFor(roll); setRoll(null); }}>Roll damage</button>` : html`<button type="button" class="btn btn--primary" onClick=${(e) => e.target.closest('dialog').close()}>Done</button>`}</div>${star && html`<div class="star-box"><p><${Star} /> <strong>You have a star.</strong> Roll again? You must keep the new roll.</p><div class="row row--center"><button type="button" class="btn" disabled=${busy} onClick=${() => again()}>Use my star</button><label class="field field--inline"><span>Real die</span><input type="number" inputmode="numeric" name="star-die" autocomplete="off" min="1" max="20" value=${real} onInput=${(e) => setReal(e.target.value)} /></label>${real && html`<button type="button" class="btn" disabled=${busy} onClick=${() => again(Number(real))}>I rolled ${real}</button>`}</div></div>`}`}>
         ${dying ? null : html`<strong class="total">${roll.total}</strong><p>${sums(roll)}</p>`}
         ${line && html`<p class="outcome">${line}</p>`}${roll.extra?.map((x) => html`<p class="story" key=${x.name}><strong>${x.name}!</strong> ${x.why} Roll ${x.dice} more damage.</p>`)}${!live.held && live.text && html`<p class="story">${live.text}</p>`}
-        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Dungeon Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Rolled}>`;
+        ${roll.kind === 'damage' && html`<p class="outcome">${roll.type} damage${roll.target ? ` to ${roll.target.name}` : ''}${live.save && live.target ? `. ${R.dodged(live) ?? 'They can still dodge. The Game Master rolls for that.'}` : roll.applied?.length ? (beaten ? `. ${roll.target.name} is down!` : '. It is off their HP.') : ''}</p>`}</${Rolled}>`;
   } else {
     body = html`${explain && flow.request?.key === 'initiative' && html`<p class="ask">This roll is called initiative. It says who goes first in the fight, and the highest number starts.</p>`}${rule && html`<p class="rule">${rule}</p>`}${flow.request?.dc != null && html`<p class="ask">You need ${flow.request.dc} or more.</p>`}${hero && atk && !flow.targets.length && html`<p class="ask">Nobody is here to hit, so this one is only for practice.</p>`}
       ${atk && flow.targets.length > 0 && target && !choosing && html`<div class="row row--between"><p>Aiming at <strong>${flow.targets.find((t) => t.id === target)?.name}</strong></p><button type="button" class="btn btn--quiet" onClick=${() => setChoosing(true)}>Somebody else</button></div>`}
       ${atk && flow.targets.length > 0 && (choosing || !target) && html`<label class="field" data-tip="Pick a target, and the app says if you hit."><span>Who are you aiming at?</span><select name="target" value=${target} onChange=${(e) => setTarget(e.target.value)}>
         <option value="">Nobody on the map</option>${flow.targets.map((t) => html`<option key=${t.id} value=${t.id}>${t.name}${t.friend ? ' (a friend)' : ''}</option>`)}</select></label>`}
       ${atk?.save ? html`<p class="ask">No d20 needed. They try to dodge it with a ${R.ABILITIES[atk.save]} save.</p><div class="row row--center"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${() => attack(null)}>Cast it</button></div>`
-        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Dungeon Master says you get two dice.'}</p>`}`}
+        : html`${!flow.request && html`<${Pills} label="How are you rolling?" options=${brief ? ADV_PLAIN : ADV} value=${adv} onPick=${setAdv} />${explain && html`<p class="muted" role="status">${why ? `${why} This is called ${adv}.` : 'Leave it like this, unless the Game Master says you get two dice.'}</p>`}`}
           ${flow.request && adv !== 'normal' && html`<p class="ask">${explain ? `${why} This is called ${adv}.` : `You have ${adv}.`}</p>`}
           <${D20Board} adv=${adv} busy=${busy} onRoll=${(dice) => (atk ? attack(dice) : flow.request ? run('answer', { request: flow.request.id, dice }) : run('check', { key: flow.check, adv, dice }))} />`}`;
   }
@@ -317,7 +317,7 @@ export const RollLine = ({ r, children }) => html`<li class=${`roll roll--${r.ou
     ${r.total != null && html`<strong class="roll-total">${r.total}</strong>`}</div>
   ${r.outcome && html`<p class="roll-out">${r.outcome === 'success' ? 'Success' : r.outcome === 'fail' ? 'Fail' : r.crit ? 'Critical hit' : r.outcome === 'hit' ? 'Hit' : 'Miss'}${r.held ? ' (only you can see this yet)' : ''}${r.kind === 'check' && r.dc != null ? ` against ${r.dc}` : ''}${r.text ? `: ${r.text}` : ''}</p>`}${r.raged && html`<p class="muted">${r.raged} is raging, so it only hurt half as much.</p>`}${r.spared && html`<p class="muted">The gentle start left ${r.spared} on 1 HP.</p>`}${children}</li>`;
 
-/** A player asks to open a shut door. The Dungeon Master answers. */
+/** A player asks to open a shut door. The Game Master answers. */
 export const knockOn = async (h, cell) => { if (await act('knock', { hero: h.id, cell })) toast(`${h.name} asks to open the door.`); };
 
 /** Death saves so far, as dots to fill. */
@@ -346,7 +346,7 @@ export function LevelUp({ game, mine }) {
 
 let book;
 export const loadSrd = async () => (book ??= await api('/srd.json'));
-/** The rules, fetched again when the Dungeon Master adds or takes off a book of spells. */
+/** The rules, fetched again when the Game Master adds or takes off a book of spells. */
 export function useSrd(first, now) {
   const [srd, setSrd] = useState(first);
   useEffect(() => { if (now && (srd.books ?? '') !== (now.books ?? '')) api('/srd.json').then((s) => { book = s; setSrd(s); }, () => {}); }, [now?.books]);

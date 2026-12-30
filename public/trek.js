@@ -1,4 +1,4 @@
-// Travelling: the Dungeon Master's side, the players' side, and a line for the table.
+// Travelling: the Game Master's side, the players' side, and a line for the table.
 import { html, useState } from './vendor/preact-htm.js';
 import { act, Dialog, Pills } from './ui.js';
 import { JOBS, NOTICE, PACES, skyOf } from './road.js';
@@ -12,7 +12,7 @@ export function StartRoad({ teach, to, onClose }) {
     <div class="row row--end"><button type="button" class="btn btn--primary" onClick=${go}>Set off</button></div></div></${Dialog}>`;
 }
 
-/** Today on the road, for the Dungeon Master. next: the place they are walking to. */
+/** Today on the road, for the Game Master. next: the place they are walking to. */
 export function RoadBlock({ game, next, teach, stuck }) {
   const r = game.road, heroes = Object.values(game.heroes).filter((h) => h.hp > 0);
   if (!r) return null;

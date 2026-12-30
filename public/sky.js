@@ -1,4 +1,4 @@
-// The light outside, by this device's own clock and the season. Used to tint outdoor maps when the Dungeon Master turns it on.
+// The light outside, by this device's own clock and the season. Used to tint outdoor maps when the Game Master turns it on.
 // shortcut: assumes the latitude of Britain, or of Sydney when the clocks change the other way round; ask for a place if families far north or south use it.
 const NIGHT = [12, 18, 52, 0.46], DUSK = [96, 52, 112, 0.32], GOLD = [255, 140, 60, 0.2], DAY = [255, 220, 170, 0];
 /** When the sun comes up and goes down, in hours on the clock. */

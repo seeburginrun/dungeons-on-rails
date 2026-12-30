@@ -1,10 +1,10 @@
 # DoR: Dungeons on Rails
 
-A family table for Dungeons & Dragons, on your own network. The Dungeon Master runs the game from a computer. Kids play on tablets and phones, Android or Apple, in the web browser. They install nothing. The app has dice for everyone, and you can roll real ones when you have them.
+A family table for fantasy roleplaying games, on your own network. It is 5E compatible. The Game Master runs the game from a computer. Kids play on tablets and phones, Android or Apple, in the web browser. They install nothing. The app has dice for everyone, and you can roll real ones when you have them.
 
-**The goal is to play without DoR.** It teaches the players and the Dungeon Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets and phones away and play D&D with paper, pencils and dice. The **Party** tab shows how close you are.
+**The goal is to play without DoR.** It teaches the players and the Game Master what to do on a turn, how the dice work and how to tell a story together. Then you put the tablets and phones away and play with paper, pencils and dice. The **Party** tab shows how close you are.
 
-<img src="docs/pictures/dm.webp" alt="The Dungeon Master screen in a fight. The map shows two heroes and two giant rats, the turn order runs along the top, and a panel says it is Fern’s turn.">
+<img src="docs/pictures/dm.webp" alt="The Game Master screen in a fight. The map shows two heroes and two giant rats, the turn order runs along the top, and a panel says it is Fern’s turn.">
 
 ## Guides
 
@@ -21,14 +21,14 @@ The rest of this page explains each part of DoR.
 You need Node.js 24.2 or later, and nothing else.
 
 1. Run `npm start` in this folder.
-2. Open <http://localhost:8770/dm> and choose a PIN.
+2. Open <http://localhost:8770/gm> and choose a PIN.
 3. Point each tablet or phone's camera at the QR code in the **Party** tab, and press the link. If it does not open, press **Try another** under the code. To put DoR on the home screen, see [the start guide](docs/start.md#3-get-the-players-in).
 
 If a tablet or phone cannot connect, allow Node.js through Windows Firewall on private networks.
 
 ## What each screen does
 
-| Dungeon Master (`/dm`) | Kids (`/`) |
+| Game Master (`/gm`) | Kids (`/`) |
 | --- | --- |
 | Draw maps, or upload a picture | See the part of the map you have cleared |
 | Fog, hidden monsters, 341 ready-made monsters | Pick a hero by picture in three steps, or build one part by part. Type your own name, or turn it into a legend such as Moonlit Badger |
@@ -45,7 +45,7 @@ The app rolls until somebody presses **I have real dice** on a roll. Then that d
 
 ## Play levels
 
-Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains. The hero stays the same, so you can change the level at any time from the hero's sheet on the Dungeon Master screen. Monsters and items are the full versions at every level.
+Each hero has a play level: 8+, 11+, 14+ or Adult. It changes how much the hero's screen shows and explains. The hero stays the same, so you can change the level at any time from the hero's sheet on the Game Master screen. Monsters and items are the full versions at every level.
 
 Before a fight, the **Table** tab shows how hard it is for the heroes on the map.
 
@@ -53,13 +53,13 @@ Before a fight, the **Table** tab shows how hard it is for the heroes on the map
 
 ## Adventures
 
-Select **Adventures** on the Dungeon Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
+Select **Adventures** on the Game Master screen to add a ready-made one, or import a file. Each scene becomes a map with its monsters, a story to read out, notes for you and rolls to ask for.
 
 <img src="docs/pictures/adventures.webp" alt="The list of ready-made adventures, each with its level, its number of maps and an Add button." width="720">
 
 **What next?** at the top of the **Table** tab suggests the next step, with words to say and a button that does it. Press **Give me a story idea** when things slow down.
 
-The first time you open each screen, a tour of three or four steps shows you around. Tips explain the rest when it first comes up. To see the tour again, open **Settings** on the Dungeon Master screen, or press **Show me around** at the bottom of the **Hero** page. To find out what something does, press **What's this?** (or **?** on the players' screens), then press the thing. With a mouse, you can also rest the pointer on it.
+The first time you open each screen, a tour of three or four steps shows you around. Tips explain the rest when it first comes up. To see the tour again, open **Settings** on the Game Master screen, or press **Show me around** at the bottom of the **Hero** page. To find out what something does, press **What's this?** (or **?** on the players' screens), then press the thing. With a mouse, you can also rest the pointer on it.
 
 An adventure is a JSON file. The ones in [adventures](adventures) are original to DoR and show the whole format. Each `map` row is a line of letters:
 
@@ -81,11 +81,11 @@ A scene can also have `props`, which are things on the map with treasure inside,
 
 ## Trying anything
 
-Press **I want to try...** and say your idea. The Dungeon Master gets a card with it and picks: it works, roll for it, or not this time. The card suggests which roll fits, and how hard to make it.
+Press **I want to try...** and say your idea. The Game Master gets a card with it and picks: it works, roll for it, or not this time. The card suggests which roll fits, and how hard to make it.
 
 - Monsters can become friends. A friend counts as dealt with, the same as a beaten monster.
-- The Dungeon Master can give a star for playing a hero well. It buys one more go at a bad roll.
-- **New idea** cards teach one piece of D&D at a time, when it first happens to that player.
+- The Game Master can give a star for playing a hero well. It buys one more go at a bad roll.
+- **New idea** cards teach one piece of the game at a time, when it first happens to that player.
 
 ## Taking a turn
 
@@ -106,7 +106,7 @@ On a tablet, their turn fills the hero page with a big portrait and only these c
 
 Hits and heals count by themselves, for heroes and monsters. For anything else, such as a fall, open **Change HP by hand** on the hero's page. The nearest target is picked first, so check it before you roll. A friend is never picked, and an attack on one asks first. **Heal** covers healing spells, Second Wind, Lay On Hands and any healing potion in the bag. It uses up the spell slot, the potion or the hero's daily uses, which come back after a long rest. When a monster can dodge a spell, press **Roll its dodge for me**, or roll a real d20 and press what happened. A message tells players when their HP changes, until their tips are off. If someone should take less, use **Heal** on their piece. Damage that can be dodged waits for you to press **Take** or **Half**.
 
-The Dungeon Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Players at 14+ and Adult can press **Turn tips off** on their turn. Anyone can turn tips off or on at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Dungeon Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
+The Game Master sees what they chose and what it means in the rules. Walls, shut doors and the hero's speed stop players, but not you: you can drag any piece anywhere. Players at 14+ and Adult can press **Turn tips off** on their turn. Anyone can turn tips off or on at the bottom of the **Hero** page. To turn tips off for older players or for everyone, open **Settings** on the Game Master screen and use **Who gets turn tips?** It goes by the play level of each hero.
 
 ## Ground that slows you down
 
@@ -193,11 +193,11 @@ Print at actual size, or 100%. **Fit to page** makes the squares too small.
 
 <img src="docs/pictures/badges.webp" alt="A new player’s trophy cabinet, with a shelf for each kind of badge." width="720">
 
-- Players earn badges for learning the big ideas of D&D, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. They stand in a trophy cabinet, which opens from the hero's page. A badge they do not have yet is dim, and pressing it says how to win it. A full shelf wins a cup. On the table map, **Trophies** shows everyone's cabinet. The badges stay with a hero you save as a file.
-- You earn badges too, for lessons you finish and for good Dungeon Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. Open your cabinet, and each player's, from the **Party** tab. A practice game earns one badge, **Dress rehearsal**.
+- Players earn badges for learning the big ideas of the game, and for what they do: a first hit, healing a friend, trying their own idea. New ones pop up on their screen and on the table map. They stand in a trophy cabinet, which opens from the hero's page. A badge they do not have yet is dim, and pressing it says how to win it. A full shelf wins a cup. On the table map, **Trophies** shows everyone's cabinet. The badges stay with a hero you save as a file.
+- You earn badges too, for lessons you finish and for good Game Mastering, such as saying yes to an idea. They belong to the table, so all your campaigns share them. Open your cabinet, and each player's, from the **Party** tab. A practice game earns one badge, **Dress rehearsal**.
 - **Teach this next**, on the **Party** tab, names one idea that somebody has not met yet and tells you how to make it happen. Below it you see what each player has learned.
 
-## Learning to be the Dungeon Master
+## Learning to be the Game Master
 
 DoR asks once if you have run a game before. If you have, it hides the lessons and the badges for learning. The players still learn on their own screens, and you still see what to teach them.
 
@@ -242,7 +242,7 @@ When you end the last map of a story, everybody gets a last page: what the heroe
 
 ## Coming back after a break
 
-Open the Dungeon Master screen a few hours or days after you stopped, and it says where you were: the map, the goal, the last things that happened, and how each hero is doing. Press **Continue** to carry on.
+Open the Game Master screen a few hours or days after you stopped, and it says where you were: the map, the goal, the last things that happened, and how each hero is doing. Press **Continue** to carry on.
 
 ## The journal, and "Last time"
 
@@ -271,17 +271,17 @@ Press **How to play** to read the rules in plain words, or to print them for the
 
 **How to play a wizard**, or any other class, is on the hero's page and in the hero maker. It says what to do on a turn, what to watch for and what comes later.
 
-**House rules** keeps your family's own rules. The Dungeon Master writes them on the **Notes** tab or picks some that other tables like. Players can read them, every campaign shares them, and you can print them.
+**House rules** keeps your family's own rules. The Game Master writes them on the **Notes** tab or picks some that other tables like. Players can read them, every campaign shares them, and you can print them.
 
 ## Whose go is it?
 
-Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Dungeon Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.
+Every screen says whose turn it is, and gives two or three ideas that fit the map right now, such as **Use Fire Bolt on Goblin Minion 1**. In a fight the next hero is told to get ready. Outside a fight, press **Ask Kit next** on the Game Master screen to go round the table. Anybody can still join in. On a player's own screen the ideas are buttons. Players can ignore them and say something else.
 
-The ideas follow the tips setting for each age, and **Help for you** in the Dungeon Master's Settings.
+The ideas follow the tips setting for each age, and **Help for you** in the Game Master's Settings.
 
 ## Practise on your own
 
-To rehearse without the family, open **Settings** on the Dungeon Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.
+To rehearse without the family, open **Settings** on the Game Master screen and press **Practise on your own**. Use your own heroes or four ready-made ones. You run the story and the monsters, and the app plays the heroes.
 
 - In a fight, the heroes roll, move, attack, heal and end their turn by themselves. Press **Pause the players** to stop them.
 - Between fights, press **What do the players do?** They walk somewhere together, or one of them asks you something. They also walk by themselves after a little talk, and no two rolls come one after the other. When they ask to open a door, press **Open the door** to let them through.
@@ -290,7 +290,7 @@ To rehearse without the family, open **Settings** on the Dungeon Master screen a
 - **Who plays how** makes each one careful, reckless, helpful or easily distracted. To play a hero yourself, pick **Played by a person**.
 - **End practice** brings your real game back exactly as it was. Nothing from the practice is kept, including anything someone does on a tablet or phone.
 
-The Dungeon Master screen must stay open, because it runs the pretend players. They use weapons, cantrips, healing spells and potions, but no other spells.
+The Game Master screen must stay open, because it runs the pretend players. They use weapons, cantrips, healing spells and potions, but no other spells.
 
 ### AI players (optional)
 
@@ -306,7 +306,7 @@ If Ollama runs on another computer, type its address under **AI players**, such 
 
 ## Light and dark
 
-Each screen follows its device. To choose for yourself, use **Colours on this screen**, in **Settings** on the Dungeon Master screen or at the bottom of a player's **Hero** page. The choice stays in that browser. The table map follows its tablet.
+Each screen follows its device. To choose for yourself, use **Colours on this screen**, in **Settings** on the Game Master screen or at the bottom of a player's **Hero** page. The choice stays in that browser. The table map follows its tablet.
 
 ## Doors and walls
 
@@ -338,9 +338,9 @@ To stop the screen going dark, plug the tablet in and change its screen timeout 
 
 ## Telling the story
 
-<img src="docs/pictures/story.webp" alt="The Dungeon Master screen at the start of a map. The panel shows the goal, what is left to do, and the words to read out.">
+<img src="docs/pictures/story.webp" alt="The Game Master screen at the start of a map. The panel shows the goal, what is left to do, and the words to read out.">
 
-- When a player answers your roll, they see their number and "Look at your Dungeon Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
+- When a player answers your roll, they see their number and "Look at your Game Master!". Your screen says if it worked, with words to read out. Press **I have told them**, and their screen shows it too. To show results at once, clear **I tell the players how their rolls went** in **Settings**.
 - Each map has a goal, such as "Get Granny's recipe back". The players see it above their map, and you see it at the top of the **Table** tab with what is left to do. A gold flag marks the place to go, and an arrow points to it when it is out of view.
 - A map is finished when the monsters are beaten. If the heroes got there with a trick, kind words or sneaking, press **They reached the goal**. Each screen then says so, and the flag shows the way to the next place.
 - Your gold button takes all the heroes to the next map, with words to read out that lead there. The screens show the name of the new place and its goal. After the last map, the button finishes the story, with a hint of the next one.
@@ -351,11 +351,11 @@ To stop the screen going dark, plug the tablet in and change its screen timeout 
 
 ## Music and sounds
 
-Press **Music** on the Dungeon Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.
+Press **Music** on the Game Master screen to pick a mood, or choose **Follow the story**: battle music in a fight, and music that suits the players' map the rest of the time. DoR makes the music up as it plays, so nothing is downloaded.
 
-It plays on the Dungeon Master screen. To play it from a tablet on the table instead, press **Turn sound on** on that tablet, then clear **Play on this screen** in the **Music** box.
+It plays on the Game Master screen. To play it from a tablet on the table instead, press **Turn sound on** on that tablet, then clear **Play on this screen** in the **Music** box.
 
-Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Dungeon Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet or phone at the bottom of its **Hero** page.
+Dice, footsteps, doors, hits, monsters falling and every spell have a sound. The Game Master's screen and the table play them all. A player's screen plays what happens to their own hero. A roll's result is heard only after the dice land, and secret rolls and hidden monsters are silent. Set **Sound effects volume** in the **Music** box, or turn sounds off for one tablet or phone at the bottom of its **Hero** page.
 
 A tablet or phone stays silent until somebody touches its screen once.
 
@@ -377,7 +377,7 @@ To see round portraits and painted furniture on the map instead, open **Settings
 
 ### Use your own
 
-1. On the Dungeon Master screen, open **Settings** and press **Use our own pictures**.
+1. On the Game Master screen, open **Settings** and press **Use our own pictures**.
 2. Pick a kind of picture, and type a name to find one.
 3. Press **Change** and choose a drawing, a photo or any other picture. Every screen updates straight away.
 
@@ -432,22 +432,22 @@ DoR writes each save fully to the disk before it replaces the last one, so a pow
 
 ## Good to know
 
-- **Keep it on your home network.** Only the Dungeon Master screen has a PIN. Any device can play as any hero.
+- **Keep it on your home network.** Only the Game Master screen has a PIN. Any device can play as any hero.
 - With a picture map, kids see fog over it, but the tablet or phone downloads the whole picture. Drawn maps do not have this gap.
-- Heroes start at level 1. To put a level, a score or a condition right by hand, use the hero's sheet on the Dungeon Master screen.
+- Heroes start at level 1. To put a level, a score or a condition right by hand, use the hero's sheet on the Game Master screen.
 - When a hero casts with a bigger spell slot, roll the extra real dice and type the total.
 - Everything is saved in `data/`. Copy that folder to keep all of it, including adventures you made and pictures you swapped. If `state.json` is ever damaged, DoR stops and tells you which backup to use.
 - Forgotten PIN: stop the server, run `node server.js --reset-pin`, then start it again.
 
-`PORT` and `DOR_DATA` change the port and the save folder. `DOR_PIN` sets the Dungeon Master's PIN each time DoR starts, and replaces the saved one. A new PIN signs every Dungeon Master screen out. DoR does not start if it is shorter than 4 characters.
+`PORT` and `DOR_DATA` change the port and the save folder. `DOR_PIN` sets the Game Master's PIN each time DoR starts, and replaces the saved one. A new PIN signs every Game Master screen out. DoR does not start if it is shorter than 4 characters.
 
 ## Put it on Unraid
 
 1. While the image is private, sign in to GitHub's image store once. In the Unraid terminal, run `docker login ghcr.io -u YOUR_GITHUB_NAME`. For the password, use a token with only `read:packages`.
 2. Copy [deploy/dungeons-on-rails.xml](deploy/dungeons-on-rails.xml) to `/boot/config/plugins/dockerMan/templates-user/my-dungeons-on-rails.xml` on the server.
-3. Go to **Docker** > **Add Container**, pick **dungeons-on-rails** under **Template**, type a PIN in **Dungeon Master PIN**, and press **Apply**.
+3. Go to **Docker** > **Add Container**, pick **dungeons-on-rails** under **Template**, type a PIN in **Game Master PIN**, and press **Apply**.
 4. Turn on **Autostart** for it in the Docker list.
-5. Open `http://SERVER_IP:8770/dm`, with your server's address, and type your PIN.
+5. Open `http://SERVER_IP:8770/gm`, with your server's address, and type your PIN.
 
 To change the PIN, edit the container, type a new one and press **Apply**. Unraid keeps the PIN as plain text in its template, so do not reuse one that protects something else.
 
@@ -455,7 +455,7 @@ Your game is in `/mnt/user/appdata/dungeons-on-rails`. To move a game from anoth
 
 ## Work on it
 
-`npm run dev` restarts on changes and `npm test` runs the tests. If you use Claude Code, `/table-test` plays the game as a table of new people and looks for places where they get stuck. The steps are in [SKILL.md](.claude/skills/table-test/SKILL.md). [game.js](game.js) holds the game and decides what kids may see. [public/rules.js](public/rules.js) holds the D&D maths. `node scripts/build-srd.mjs` rebuilds the rules data.
+`npm run dev` restarts on changes and `npm test` runs the tests. If you use Claude Code, `/table-test` plays the game as a table of new people and looks for places where they get stuck. The steps are in [SKILL.md](.claude/skills/table-test/SKILL.md). [game.js](game.js) holds the game and decides what kids may see. [public/rules.js](public/rules.js) holds the maths of the rules. `node scripts/build-srd.mjs` rebuilds the rules data.
 
 ## Credits
 

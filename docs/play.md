@@ -2,11 +2,11 @@
 
 This page follows one evening from the first words to the last. [Start DoR](start.md) first, with a hero on each player's screen and a story picked.
 
-## How D&D works
+## How the game works
 
-The DM says what the heroes can see. Each player says what their hero does. If it could go wrong in an interesting way, the DM asks for a roll: a 20-sided die (a d20), plus a number from the hero's page. High is good. The DM says what happens, and you go round again.
+The GM says what the heroes can see. Each player says what their hero does. If it could go wrong in an interesting way, the GM asks for a roll: a 20-sided die (a d20), plus a number from the hero's page. High is good. The GM says what happens, and you go round again.
 
-Nobody plays against the DM. You are making up a story together.
+Nobody plays against the GM. You are making up a story together.
 
 ## Before the story
 
@@ -53,8 +53,8 @@ At the end of the last map, press **Finish the story**. Every screen shows what 
 
 ## When you do not know what to do
 
-- **DM:** press **Give me a story idea** or **I am stuck** on the **Table** tab.
-- **Players:** read the ideas on your screen, or ask the DM "What can I see?"
+- **GM:** press **Give me a story idea** or **I am stuck** on the **Table** tab.
+- **Players:** read the ideas on your screen, or ask the GM "What can I see?"
 - **Everybody:** press **How to play** for the rules on two pages. You can print them.
 
 You will get rules wrong. Pick something fair, carry on, and look it up afterwards.

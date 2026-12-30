@@ -1,6 +1,6 @@
 # Roadmap
 
-The goal: players and Dungeon Master learn D&D on rails, then play it with paper and dice, and no tablets or phones. New features should help people need DoR less.
+The goal: players and Game Master learn roleplaying on rails, then play it with paper and dice, and no tablets or phones. New features should help people need DoR less.
 
 **Version 1 is ready when a family that has never played can start a story, finish it, and want another.** This page sorts what is left with the MoSCoW method: must, should, could and won't. A must is something version 1 fails without.
 
@@ -30,7 +30,7 @@ Fix anything these four turn up that stops a story, before version 1.
 
 These may come later.
 
-- **Several tables on one server**, each with its own Dungeon Master, PIN and players. DoR runs one game at a time. Accounts are already apart from the game, so they can belong to more than one table.
+- **Several tables on one server**, each with its own Game Master, PIN and players. DoR runs one game at a time. Accounts are already apart from the game, so they can belong to more than one table.
 - **Play over the internet.** It needs HTTPS, sign-in for every player, and limits on uploads and new accounts for each visitor. Until then, DoR stays on the home network.
 - **Heroes with two classes.**
 - **More worlds.** Space and Neon City came out on 28 December 2026, because the main game has more to build first. They are in git, under the tag `space-and-neon-city`.
@@ -51,9 +51,9 @@ DoR will not ship worlds with names that belong to somebody else, such as Star T
 - Help for children: a speaker button, three picture buttons on a turn, a plan while they wait, and a second chance before a mistake.
 - An image for Docker and Unraid, with the PIN in the container's settings.
 - Guides for starting, playing and getting better, with screenshots in the README.
-- "What next?" steps and story ideas on the Dungeon Master screen.
+- "What next?" steps and story ideas on the Game Master screen.
 - Tips that take a player through their turn.
-- Background music that follows the story, or the Dungeon Master.
+- Background music that follows the story, or the Game Master.
 - A shared map for a tablet on the table (`/table`).
 - Fog that clears as heroes move.
 - Treasure and furniture on maps, letters to the players, and short rests.
@@ -66,13 +66,13 @@ DoR will not ship worlds with names that belong to somebody else, such as Star T
 - Press a square to walk there, with a numbered line and a count of the steps left.
 - Sound effects for dice, walking, doors, fights and spells, and a **Cast it** button that uses the slot.
 - Pick a hero by picture, join with a QR code, shorter tours, and plain-word attacks at 8+.
-- The Dungeon Master tells results first, big moments on the table, jobs and cheering for waiting players, and an ending on every screen.
+- The Game Master tells results first, big moments on the table, jobs and cheering for waiting players, and an ending on every screen.
 - A story trail that shows when a map is finished, and a count of the steps and attacks left in a turn.
-- Players choose what they get at a new level, prompts for each class's special moves, the rule behind each roll, help that fades with practice, a path for new Dungeon Masters, and a hero sheet on paper.
+- Players choose what they get at a new level, prompts for each class's special moves, the rule behind each roll, help that fades with practice, a path for new Game Masters, and a hero sheet on paper.
 - Screens laid out for play: the table moves in on the action, the phone map follows the hero, a tablet turn page with three choices, and a one-press monster attack.
 - A goal for every map, a gold flag that shows the way on, words that link one map to the next, and a hint of the next story at the end.
 - Painted pictures come with DoR, and the family can swap any of them for their own.
-- Players can try any idea, make friends with monsters, earn stars and learn D&D one card at a time.
+- Players can try any idea, make friends with monsters, earn stars and learn the game one card at a time.
 - Maps with torchlight, water, weather, small creatures and things to find.
 - Heroes in a file of their own, and backups of the whole game that you can go back to.
 - Maps from One Page Dungeon, donjon and Universal VTT, and stories pasted in as words.
@@ -82,12 +82,12 @@ DoR will not ship worlds with names that belong to somebody else, such as Star T
 - A journal that writes itself, a recap at the start of an evening, and the rules in plain words. All three print.
 - People with a habit, a want and a secret, a talk before the first game, and a quiet way for players to leave something out.
 - Buttons, dice, panels and maps that look like brass, card, leather and wood.
-- Badges for players and the Dungeon Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Dungeon Master who already knows how.
+- Badges for players and the Game Master, in a trophy cabinet with a shelf for each kind, one idea to teach next, a path to playing without screens, and no lessons for a Game Master who already knows how.
 - Pixel art for characters, things and ground on the map, a tavern table around it, and a name on each screen.
-- A last page for a finished story, a shelf of old ones, and dice tables for a Dungeon Master who is stuck.
+- A last page for a finished story, a shelf of old ones, and dice tables for a Game Master who is stuck.
 - Accounts for players, with the heroes they keep and what they have done, and saves that a power cut cannot damage.
 - Travel days with weather, jobs and things the heroes notice.
 - Mud, ice, water and deep water that slow heroes down, and a table map you can turn round.
 - Light and dark, torches, windows, and outdoor maps that can match the time of day.
 - Faces in the turn order, house rules, a guide to each class, and a card that picks up where you stopped.
-- Maps on paper at one inch a square, with a page of secrets for the Dungeon Master and pieces to cut out.
+- Maps on paper at one inch a square, with a page of secrets for the Game Master and pieces to cut out.

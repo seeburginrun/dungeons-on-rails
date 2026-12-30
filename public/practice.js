@@ -29,7 +29,7 @@ export function nextMove(game, srd) {
   const styles = game.practice?.styles;
   if (!styles) return null;
   const auto = (id) => game.heroes[id] && (styles[id] ?? 'helpful') !== 'me', last = game.rolls.at(-1);
-  // A dodge needs the Dungeon Master to press Take or Half.
+  // A dodge needs the Game Master to press Take or Half.
   if (last?.kind === 'damage' && last.save && !last.applied.length && last.target && Object.values(game.maps).some((m) => m.tokens[last.target.tokenId])) return null;
   for (const q of game.requests) for (const id of q.heroIds) if (!q.results[id] && auto(id)) return { act: ['answer', { request: q.id, hero: id }] };
 
@@ -38,7 +38,7 @@ export function nextMove(game, srd) {
   const field = game.maps[game.activeMap], blind = field?.dark && Object.values(field.tokens).map((t) => game.heroes[t.heroId]).find((x) => x?.hp > 0 && auto(x.id) && !x.lit && !R.nightEyes(x, srd));
   if (blind) return { act: ['light', { hero: blind.id, on: true }], says: 'It is so dark! I light a torch.' };
 
-  // The fight is won, and the Dungeon Master has the last word.
+  // The fight is won, and the Game Master has the last word.
   if (R.fightWon(game)) return null;
   const e = game.encounter, map = e && game.maps[e.mapId], me = map?.tokens[e.turn];
   if (!me?.heroId || !auto(me.heroId)) return null;
@@ -104,7 +104,7 @@ function chatter(game, map, h, lines, chat) {
   return own.length && Math.random() < 0.5 ? pick(own) : pick(unsaid(lines, chat));
 }
 const line = (h, [text, how, roll]) => ({ says: `${h.name}: ${text}`, how, answer: ANSWERS[text], ask: roll && { ...roll, heroIds: [h.id], who: h.name } });
-/** What a player says back to the Dungeon Master, without any AI: they pick up on a word they know, or say something in their own style. */
+/** What a player says back to the Game Master, without any AI: they pick up on a word they know, or say something in their own style. */
 export function reply(game, map, said, ready, chat = []) {
   const here = talkers(game, map);
   if (!here.length) return { says: 'Put the heroes on this map first.' };
@@ -120,7 +120,7 @@ export function owed(game, map, last) {
   return { ...last.ask, open: game.requests.some((q) => q.key === key && q.heroIds.includes(id) && !q.results[id]) };
 }
 const rolled = (game, { ask, since }) => game.rolls.slice(game.rolls.findIndex((r) => r.id === since) + 1).find((r) => r.kind === 'check' && r.who.heroId === ask.heroIds[0] && r.outcome);
-/** Words for the Dungeon Master to say next: the scene first, then an answer to the last player. last is what that player said, and since is the newest roll at the time. Nothing is offered twice while there is something new to say. */
+/** Words for the Game Master to say next: the scene first, then an answer to the last player. last is what that player said, and since is the newest roll at the time. Nothing is offered twice while there is something new to say. */
 export function suggest(game, map, last, chat = []) {
   const names = Object.values(game.heroes).map((h) => h.name).filter(Boolean), nameless = (t) => flat(names.reduce((s, n) => s.replaceAll(n, 'NAME'), t));
   const said = by(chat, 'dm').map(nameless), body = (t) => t.replace(/\s*[^.!?"”]*\?$/, ''), when = (t) => said.findLastIndex((s) => s.includes(nameless(body(t) || t))), fresh = (t) => t && when(t) < 0;
@@ -176,7 +176,7 @@ export function outing(game, map, me, chat, went) {
   return { acts, went: to.went, says: `${h.name}: ${to.says}`, how: to.how, answer: to.answer };
 }
 const STYLES_WALK = { careful: 'Quietly, everybody. Let us creep a bit further.', reckless: 'I run ahead! Keep up!', distracted: 'Ooh, what is over there?' };
-/** What goes in the record of what was said, for words from the Dungeon Master and what a player did next. */
+/** What goes in the record of what was said, for words from the Game Master and what a player did next. */
 export const heard = (words, idea) => [...(words ? [{ who: 'dm', text: words }] : []), { who: 'player', text: idea.says, ...(idea.went && { went: idea.went }), ...(idea.ask && { asked: true }) }];
 const turns = (chat) => (Array.isArray(chat) ? chat : []).filter((c) => c?.who === 'player');
 /** True after a line that needed a roll. The next one goes without, so that dice stay special. */

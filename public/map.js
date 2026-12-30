@@ -268,7 +268,7 @@ export function MapView({ map, heroes, dm, tool, canMove, onMove, onPaint, onPic
     if (c.x < 0 || c.y < 0 || c.x >= map.cols || c.y >= map.rows || map.terrain[i] === 'D' || (c.x === walker.x && c.y === walker.y)) return;
     if (map.fogOn && map.fog[i] !== '1') return toast('Nobody has seen that part yet. Walk closer first.');
     if (map.terrain[i] === '#') return toast('That is a wall.');
-    if (map.terrain[i] === 'W') return toast('That is a window. Want to climb through? Ask the Dungeon Master.');
+    if (map.terrain[i] === 'W') return toast('That is a window. Want to climb through? Ask the Game Master.');
     if (map.terrain[i] === '0') return toast('There is nothing there.');
     if (far <= (rule.reach ?? 1e9)) { setGoal(null); settle(walker, c.x, c.y); return; }
     setGoal(c);

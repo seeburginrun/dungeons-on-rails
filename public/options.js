@@ -3,7 +3,7 @@ import * as R from './rules.js';
 import { blows, gap, places, seen, standing } from './practice.js';
 
 const pieces = (map) => Object.values(map?.tokens ?? {}).filter((t) => t.heroId);
-/** Whose go it is when nobody is fighting: the hero the Dungeon Master asked, or the first who can answer. */
+/** Whose go it is when nobody is fighting: the hero the Game Master asked, or the first who can answer. */
 export function goNow(game, map) {
   if (!map || game.encounter) return null;
   const up = pieces(map).filter((t) => game.heroes[t.heroId]?.hp > 0);

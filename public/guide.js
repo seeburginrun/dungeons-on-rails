@@ -1,4 +1,4 @@
-// "What next?" for the Dungeon Master: reads the table and suggests the next step. Pure functions.
+// "What next?" for the Game Master: reads the table and suggests the next step. Pure functions.
 import { ABILITIES, ACTIONS, deathDone, dodged, doorsBetween, easyFor, feet, guest, heals, maxHp, JOBS, monsterHits, monsterSpeed, nightEyes, out, parseDice, partyOn, progress, replyTo, PROPS, sees, softBy, storyWords, tooDark, tooMany, walk, wave } from './rules.js';
 import { propNames } from './worlds.js';
 import { goNow, upNext } from './options.js';
@@ -20,7 +20,7 @@ const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -
 
 /**
  * What a monster can do on its turn: hit someone, get to someone, or finish. facts is its page in the monster list, when it has one.
- * This is advice. The Dungeon Master may do something else.
+ * This is advice. The Game Master may do something else.
  */
 function monsterTurn(game, map, me, facts) {
   const e = game.encounter, last = game.rolls.at(-1), next = { button: 'Next turn', do: ['endTurn', {}] }, note = (n) => facts?.notes.find((x) => x.name === n)?.text ?? '', name = (t) => game.heroes[t.heroId].name;
@@ -47,7 +47,7 @@ function monsterTurn(game, map, me, facts) {
 // Which skill fits an idea in the player's own words. The first match wins.
 const FITS = [[/sneak|hide|creep|quiet/i, 'stealth'], [/trick|lie|pretend|fool|disguise/i, 'deception'], [/scare|shout|roar|growl|frighten/i, 'intimidation'], [/sing|dance|joke|funny|play|music/i, 'performance'], [/pet|feed|calm|cheese|animal/i, 'animal-handling'], [/friend|talk|ask|say|tell|give|offer|please|sorry/i, 'persuasion'], [/climb|jump|push|pull|lift|break|swim|kick|throw|smash/i, 'athletics'], [/balance|swing|flip|tumble|slide|dodge/i, 'acrobatics'], [/steal|pocket|lock|untie|trap/i, 'sleight-of-hand'], [/magic|spell|rune/i, 'arcana'], [/heal|bandage|medicine/i, 'medicine'], [/track|follow|forage/i, 'survival'], [/listen|hear|smell|watch|spot/i, 'perception'], [/look|search|find|check|open/i, 'investigation']];
 const KIND = ['animal-handling', 'persuasion', 'performance'];
-/** What the Dungeon Master can say to a player's own idea: roll for it, yes, or yes but. */
+/** What the Game Master can say to a player's own idea: roll for it, yes, or yes but. */
 function trySteps(game, map, t, srd) {
   const who = game.heroes[t.hero].name, me = Object.values(map.tokens).find((x) => x.heroId === t.hero), foes = Object.values(map.tokens).filter((x) => !x.heroId && !x.hidden && !out(x) && isClear(map, x.x, x.y)).sort((a, b) => (me ? gap(me, a) - gap(me, b) : 0));
   const skill = t.key?.replace('skill:', '') ?? FITS.find(([re]) => re.test(t.text))?.[1] ?? 'investigation', named = foes.find((x) => t.text.includes(x.name)) ?? foes[0], friend = KIND.includes(skill) && named ? { friend: [named.id] } : {};
@@ -157,7 +157,7 @@ export function nextSteps(game, map, book, srd) {
   if (game.resting) steps.unshift({ learn: 'short_rest', title: 'The heroes are resting', text: 'Anyone who is hurt can roll hit dice on their own screen. Take your time.', say: 'You find a quiet corner, and share out something to eat.', button: 'The rest is over', do: ['endRest', {}] });
   if (map.id !== game.activeMap) return [...steps, { learn: 'map', title: `The players cannot see ${map.name} yet`, button: 'Show it to them', do: ['showMap', { map: map.id }] }];
   const tokens = Object.values(map.tokens), foes = tokens.filter((t) => !t.heroId && !guest(t)), skipped = new Set(map.skipped ?? []);
-  // Hidden monsters the Dungeon Master chose to leave out no longer count.
+  // Hidden monsters the Game Master chose to leave out no longer count.
   const alive = map.finished ? [] : foes.filter((t) => !out(t) && !(t.hidden && skipped.has('hiding'))), hidden = alive.filter((t) => t.hidden), open = alive.filter((t) => !t.hidden), met = open.some((t) => isClear(map, t.x, t.y));
   if (!tokens.some((t) => t.heroId)) return [...steps, { learn: 'place', title: 'Put the heroes on the map', button: 'Add heroes', do: ['addHeroes', { map: map.id, ...map.start }] }];
   const fallen = heroes.filter((h) => h.hp <= 0 && tokens.some((t) => t.heroId === h.id));
@@ -228,17 +228,17 @@ export function nextSteps(game, map, book, srd) {
 }
 
 /** Something to do for a player whose hero is asleep. It changes every turn. */
-const WHILE_DOWN = ['tell everyone what your hero dreams about.', 'ask the Dungeon Master if you can roll the dice for a monster.', 'say what your hero can hear, with their eyes shut.', 'you see everything from the floor. Which monster looks the most hurt?'];
+const WHILE_DOWN = ['tell everyone what your hero dreams about.', 'ask the Game Master if you can roll the dice for a monster.', 'say what your hero can hear, with their eyes shut.', 'you see everything from the floor. Which monster looks the most hurt?'];
 /** One line of "what now?" for a player. `mine` is their piece's id, `waiting` the rolls they still owe. */
 export function playerNext(game, hero, mine, waiting) {
   const e = game.encounter, now = game.map?.tokens[e?.turn], idea = (game.tries ?? []).find((t) => t.hero === hero.id), said = replyTo(game, hero.id);
-  if (waiting.length) return { title: 'Time to roll!', text: `The Dungeon Master asked for ${waiting[0].label}. Press the gold bar at the top.` };
-  if (hero.hp <= 0) return { title: 'You are down', text: hero.death?.bad >= 3 ? 'Your hero has slipped away for now. The Dungeon Master will say what happens next.' : hero.death?.good >= 3 ? 'You are safe, and asleep. A friend can wake you by healing you.' : 'Hold on! On your turn you roll a death save: 10 or more is good. Three good ones and you are safe. A friend can heal you.' + (e?.started && e.turn !== mine ? ` While you wait: ${WHILE_DOWN[(e.round + e.order.findIndex((o) => o.tokenId === e.turn)) % WHILE_DOWN.length]}` : '') };
-  if (idea) return { title: 'The Dungeon Master is thinking', text: `You want to try: ${idea.text}` };
-  if (said) return { title: { yes: 'Yes, it works!', but: 'Yes, but...', no: 'Not this time' }[said.how], text: `${said.text}. ${{ yes: 'Tell everyone what it looks like.', but: 'Something else happens too. Listen to the Dungeon Master.', no: 'Listen to the Dungeon Master, and try something else.' }[said.how]}` };
-  if (game.story?.wait && !e) return { title: 'The story is about to start', text: 'Look at the Dungeon Master, and listen. Then you say what you do.' };
+  if (waiting.length) return { title: 'Time to roll!', text: `The Game Master asked for ${waiting[0].label}. Press the gold bar at the top.` };
+  if (hero.hp <= 0) return { title: 'You are down', text: hero.death?.bad >= 3 ? 'Your hero has slipped away for now. The Game Master will say what happens next.' : hero.death?.good >= 3 ? 'You are safe, and asleep. A friend can wake you by healing you.' : 'Hold on! On your turn you roll a death save: 10 or more is good. Three good ones and you are safe. A friend can heal you.' + (e?.started && e.turn !== mine ? ` While you wait: ${WHILE_DOWN[(e.round + e.order.findIndex((o) => o.tokenId === e.turn)) % WHILE_DOWN.length]}` : '') };
+  if (idea) return { title: 'The Game Master is thinking', text: `You want to try: ${idea.text}` };
+  if (said) return { title: { yes: 'Yes, it works!', but: 'Yes, but...', no: 'Not this time' }[said.how], text: `${said.text}. ${{ yes: 'Tell everyone what it looks like.', but: 'Something else happens too. Listen to the Game Master.', no: 'Listen to the Game Master, and try something else.' }[said.how]}` };
+  if (game.story?.wait && !e) return { title: 'The story is about to start', text: 'Look at the Game Master, and listen. Then you say what you do.' };
   if (game.victory && game.victory.hero === hero.id) return { title: 'You did it!', text: `Tell everyone how you beat ${game.victory.foe}. What did it look like?` };
-  if (e?.won) return { title: 'You won the fight!', text: 'Look at the Dungeon Master. Think about how your hero did it, and what they do now.' };
+  if (e?.won) return { title: 'You won the fight!', text: 'Look at the Game Master. Think about how your hero did it, and what they do now.' };
   if (e && !e.started) return { title: 'A fight is starting', text: 'Wait for everyone to roll. The highest number goes first.' };
   if (e && now && e.turn === mine) return { title: 'Your turn!', text: 'Press a bright square on the map to walk there. Press one of your attacks. Then press I am done.' };
   if (e) {
@@ -248,8 +248,8 @@ export function playerNext(game, hero, mine, waiting) {
     if (next && next.id === mine) return { title: 'You are next!', text: `${who} is playing. Look at the map, and pick what you want to do.` };
     return { title: who ? `${who} is playing` : 'Something is happening', text: who ? JOBS[(e.round + at + Math.max(0, me)) % JOBS.length].replace('NAME', who) : 'Plan your next move while you wait.' };
   }
-  if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Dungeon Master opens it.' };
-  if (!mine) return { title: 'You are not on the map yet', text: 'The Dungeon Master puts your hero on the map. Until then, look around your hero page.' };
+  if (!game.map) return { title: 'Get to know your hero', text: 'Read your special powers. The map appears when the Game Master opens it.' };
+  if (!mine) return { title: 'You are not on the map yet', text: 'The Game Master puts your hero on the map. Until then, look around your hero page.' };
   const here = game.map.tokens, me = here[mine], stranger = Object.values(here).filter((t) => !t.heroId && !out(t)).sort((a, b) => gap(me, a) - gap(me, b))[0];
   if (stranger && gap(me, stranger) <= 30) return { title: `You see ${stranger.name}`, text: `What does ${hero.name} say or do? You can talk, sneak, trick or fight.` };
   if (game.story?.done) return { title: 'This place is finished!', text: storyWords(game.story, game.map.tokens[mine], game.kidsMove) };
@@ -257,12 +257,12 @@ export function playerNext(game, hero, mine, waiting) {
   if (go && go.id !== mine) return { title: `It is ${first}'s go`, text: `Listen to ${first}, and join in if you can help. You can walk about too.` };
   const person = Object.values(here).find((t) => guest(t) && gap(me, t) <= 30);
   if (person) return { title: `You can talk to ${person.name}`, text: `What does ${hero.name} say? Everybody wants something. Find out what it is, and you may get some help.` };
-  return { title: 'What do you want to do?', text: 'It is your go. Press a square on the map to walk there, and tell the Dungeon Master your idea. They will ask for a roll if it is tricky.' };
+  return { title: 'What do you want to do?', text: 'It is your go. Press a square on the map to walk there, and tell the Game Master your idea. They will ask for a roll if it is tricky.' };
 }
 
 // The tours. `at` matches a data-tour attribute on the page, and `tab` is opened first.
 export const dmTour = () => [
-  { at: 'guide', tab: 'table', title: 'Welcome, Dungeon Master', text: 'You tell the story and play the monsters. This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
+  { at: 'guide', tab: 'table', title: 'Welcome, Game Master', text: 'You tell the story and play the monsters. This box tells you the next thing to do, with words to read out. If you are lost, press its gold button.' },
   { at: 'maps', title: 'Pick a story', text: 'Adventures has stories ready to play, with maps and monsters. New map lets you draw your own.' },
   { at: 'join', tab: 'party', title: 'Get the players in', text: 'Point each tablet or phone’s camera at this code, on the same Wi-Fi. Each player picks a hero there.' },
   { at: 'help', tab: 'table', title: 'Not sure what something does?', text: 'Press this, then press anything on the screen. It gets explained, and nothing else happens. The rest is explained when you first need it. To see this again, open Settings.' },

@@ -1,4 +1,4 @@
-// Short lessons for the Dungeon Master. Each one shows beside the step it is about, until they press Got it.
+// Short lessons for the Game Master. Each one shows beside the step it is about, until they press Got it.
 export const LESSONS = {
   start: ['Your job', 'You are not playing against the heroes. You describe the world, the players say what they do, and you say what happens. If everyone is having fun, you are doing it right.'],
   adventure: ['How much to prepare', 'Read one scene ahead, not the whole story. Know three things: who is here, what they want, and what goes wrong if nobody helps.'],
@@ -12,7 +12,7 @@ export const LESSONS = {
   place: ['Starting positions', 'Put the heroes by the way in, and ask who is in front. That gives them a choice before anything happens.'],
   trouble: ['Does it have to be a fight?', 'Monsters want something: food, treasure or to be left alone. Say what they are doing before anyone attacks, and give one of them a voice. Friends count as beaten, and they can come back later to help.'],
   dark: ['Light and dark', 'Some heroes, such as elves and dwarves, see in the dark for 60 feet or more, but only in shades of grey. Everyone else needs a light. A torch lights 20 feet well and 20 more dimly. Attacks on something you cannot see roll two dice and keep the lower. A light has a price too: monsters see it coming.'],
-  try: ['The best question in D&D', 'A player’s own idea is what the game is for. You have three good answers. Yes, when it is easy or funny. Roll for it, when failing would be interesting. Yes, but, when it works and causes a new problem. Two dice reward a clever plan, and that is called advantage.'],
+  try: ['The best question in the game', 'A player’s own idea is what the game is for. You have three good answers. Yes, when it is easy or funny. Roll for it, when failing would be interesting. Yes, but, when it works and causes a new problem. Two dice reward a clever plan, and that is called advantage.'],
   star: ['Heroic Inspiration', 'The rules let you reward good roleplay, a brave choice or making everyone laugh. The player keeps one star, and can use it to roll a bad d20 again. One or two stars each time you play is plenty.'],
   victory: ['Give them the moment', 'Players remember what they said more than what they rolled. Let the one who struck last tell it, and repeat their best bit back to them. Then bring on the treasure.'],
   start_fight: ['Why everyone rolls first', 'This roll is called initiative. The highest number goes first, and then you go round in that order until the fight ends. One trip round is a round, about six seconds in the story.'],
@@ -47,7 +47,7 @@ export const LESSONS = {
   end: ['Finishing well', 'Ask each player for their favourite moment. Their answers tell you what to put in next time.'],
 };
 
-/** Coaching on what the Dungeon Master just said, when no AI is there to do it. */
+/** Coaching on what the Game Master just said, when no AI is there to do it. */
 export function coach(said) {
   const words = said.trim().split(/\s+/).length;
   if (words > 90) return 'That was a lot to take in. Try three sentences, then let them act.';
@@ -59,7 +59,7 @@ export function coach(said) {
 }
 
 const ask = (key, label, dc) => ({ key, label, dc });
-/** What the built-in players say when the Dungeon Master mentions something: a pattern to look for, then lines like the ones below. */
+/** What the built-in players say when the Game Master mentions something: a pattern to look for, then lines like the ones below. */
 export const TOPICS = [
   [/\b(door|gate|lock(ed)?|hatch)\b/i, [['Is it locked? I try the handle.', 'Decide now: open, stuck or locked. If it is locked, let them pick it or break it.', ask('skill:sleight-of-hand', 'Pick the lock', 15)], ['I put my ear against it.', 'Tell them one sound, even on a low roll.', ask('skill:perception', 'Listen at the door', 10)]]],
   [/\b(chest|treasure|gold|coins?|gems?|jewel\w*|box)\b/i, [['Shiny! I look inside, carefully.', 'If there is a trap, a good roll spots it. If there is not, let them enjoy the treasure.', ask('skill:investigation', 'Check it first', 15)], ['Who does it belong to?', 'A great question. Give it an owner, and you have your next adventure.']]],
@@ -106,7 +106,7 @@ export const LINES = {
   ],
 };
 
-/** Words the Dungeon Master can say back to a line above that needs no roll. */
+/** Words the Game Master can say back to a line above that needs no roll. */
 export const ANSWERS = {
   'Who does it belong to?': 'There is a name scratched on the bottom: Old Pike. You have heard that name before, in a whisper. What do you do with it?',
   'Is there something I can use to get past?': 'There is an old rope and a long plank in the corner. The plank creaks when you touch it. How do you use them?',
@@ -135,7 +135,7 @@ export const QUIET = [
   'It goes very quiet. Then you hear a soft tap, tap, tap, from up ahead.', 'You see marks on the ground. Somebody came this way, not long ago.', 'A cold breeze touches your neck. It smells of smoke and old socks.',
 ];
 
-/** What the Dungeon Master can say after a roll: when it worked, then when it did not. A miss still moves the story on. */
+/** What the Game Master can say after a roll: when it worked, then when it did not. A miss still moves the story on. */
 export const RESULTS = {
   'skill:perception': ['NAME hears it clearly: slow footsteps, and a key turning in a lock. They are coming this way. What do you do?', 'NAME hears something, but it is hard to tell what. It was close, though. What do you do?'],
   'skill:investigation': ['NAME spots a thin wire, as fine as a hair. You can see where it goes. What do you do about it?', 'It looks fine to NAME. There is a very small click. What do you do?'],

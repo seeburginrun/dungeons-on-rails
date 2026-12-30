@@ -127,7 +127,7 @@ test('the hero prompts cover every class and species once', () => {
   assert.deepEqual(ids.filter((k) => !k.startsWith('toh-')).sort(), Object.keys(CLASS_BLURB).flatMap((c) => Object.keys(SPECIES_BLURB).map((s) => `${c}-${s}`)).sort());
 });
 
-test('server: AI players talk through Ollama, only for the Dungeon Master', { timeout: 20000 }, async (t) => {
+test('server: AI players talk through Ollama, only for the Game Master', { timeout: 20000 }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dor-')), asked = [];
   let broken = false;
   const fake = createServer(async (req, res) => {

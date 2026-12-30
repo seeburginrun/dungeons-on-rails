@@ -1,4 +1,4 @@
-// Dice for a Dungeon Master who does not know what happens next. Every table is six lines long, so one real die does the same job.
+// Dice for a Game Master who does not know what happens next. Every table is six lines long, so one real die does the same job.
 import { html, useState } from './vendor/preact-htm.js';
 import { Dialog, Pills } from './ui.js';
 import { printPage } from './paper.js';
@@ -29,7 +29,7 @@ export const counts = (odds, [a, b]) => (odds === 'likely' ? Math.max(a, b) : od
 
 const rows = (list) => html`<ol class="six">${list.map(([t, about]) => html`<li key=${t}><strong>${t}</strong> ${about}</li>`)}</ol>`;
 /** All of it on one page, for a night without a screen. */
-const Paper = () => html`<header class="paper-title"><h1>When you do not know</h1><p>For the Dungeon Master. You need one six-sided die, or two.</p></header>
+const Paper = () => html`<header class="paper-title"><h1>When you do not know</h1><p>For the Game Master. You need one six-sided die, or two.</p></header>
   <section><h2>Is it true? Does it work?</h2><p>Ask a question with a yes or no answer, then roll. If the answer is probably yes, roll two dice and keep the higher. If it is probably no, keep the lower.</p>${rows(ANSWERS)}</section>
   ${Object.values(TABLES).map(([title, when, list]) => html`<section key=${title}><h2>${title}</h2><p>${when}</p>${rows(list)}</section>`)}`;
 
@@ -39,7 +39,7 @@ export function Stuck({ start = 'ask', teach, onClose }) {
   const d6 = () => 1 + Math.floor(Math.random() * 6), roll = () => { const dice = [d6(), d6()]; setGot({ n: what === 'ask' ? counts(odds, dice) : dice[0], dice: what === 'ask' && odds !== 'half' ? dice : dice.slice(0, 1), at: Date.now() }); };
   const pick = (set) => (v) => { set(v); setGot(null); };
   return html`<${Dialog} title="I am stuck" onClose=${onClose}><div class="stack">
-    ${teach && html`<p class="lesson"><strong>Nobody knows everything</strong> Every Dungeon Master gets stuck. Say “let me think”, roll, and use the first idea it gives you. If you do not like the answer, ignore it: now you know what you wanted. If the players have a better idea than yours, use theirs.</p>`}
+    ${teach && html`<p class="lesson"><strong>Nobody knows everything</strong> Every Game Master gets stuck. Say “let me think”, roll, and use the first idea it gives you. If you do not like the answer, ignore it: now you know what you wanted. If the players have a better idea than yours, use theirs.</p>`}
     <${Pills} label="What do you need?" options=${[['ask', 'Yes or no'], ...Object.entries(TABLES).map(([k, [title]]) => [k, title])]} value=${what} onPick=${pick(setWhat)} />
     <p>${about}</p>
     ${what === 'ask' && html`<${Pills} label="How likely is a yes?" options=${ODDS} value=${odds} onPick=${pick(setOdds)} /><p class="muted">${ODDS.find(([k]) => k === odds)[2]}</p>`}

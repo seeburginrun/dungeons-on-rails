@@ -84,8 +84,8 @@ const LADDER = [
 ];
 export function Ladder({ done, map, go }) {
   const now = LADDER.find(([k]) => !done.includes(k));
-  return html`<section class="trail" aria-label="Your path as a Dungeon Master"><h2>Your path as a Dungeon Master</h2><ol>${LADDER.map(([k, name]) => html`<li key=${k} class=${done.includes(k) ? 'is-done' : ''} aria-current=${k === now?.[0] ? 'step' : null}>${name}</li>`)}</ol>
-    ${now ? html`<p>${now[2]}${now[0] === 'write' && map && !map.scene?.read ? ' You have a map with no story yet. Start there.' : ''}</p><button type="button" class="btn" onClick=${() => go(now[0] === 'write' && map && !map.scene?.read ? 'scene' : now[0] === 'change' && !map ? 'adventures' : now[4])}>${now[0] === 'write' && map && !map.scene?.read ? 'Write the story' : now[3]}</button>` : html`<p>You have run one, changed one and written one. You are a Dungeon Master.</p>`}</section>`;
+  return html`<section class="trail" aria-label="Your path as a Game Master"><h2>Your path as a Game Master</h2><ol>${LADDER.map(([k, name]) => html`<li key=${k} class=${done.includes(k) ? 'is-done' : ''} aria-current=${k === now?.[0] ? 'step' : null}>${name}</li>`)}</ol>
+    ${now ? html`<p>${now[2]}${now[0] === 'write' && map && !map.scene?.read ? ' You have a map with no story yet. Start there.' : ''}</p><button type="button" class="btn" onClick=${() => go(now[0] === 'write' && map && !map.scene?.read ? 'scene' : now[0] === 'change' && !map ? 'adventures' : now[4])}>${now[0] === 'write' && map && !map.scene?.read ? 'Write the story' : now[3]}</button>` : html`<p>You have run one, changed one and written one. You are a Game Master.</p>`}</section>`;
 }
 
 /** Bundles maps into an adventure: into this game's list, or as a file to share. */

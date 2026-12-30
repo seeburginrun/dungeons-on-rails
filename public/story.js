@@ -28,7 +28,7 @@ function Paper({ game }) {
 function Entries({ entries, rub }) {
   return html`<ul class="waiting">${entries.map((e) => html`<li key=${e.id}><span>${sentence(e.text)}${e.by && html`<span class="skill-help">${e.by} wrote this</span>`}</span>${rub(e) && html`<button type="button" class="btn btn--quiet" aria-label=${`Rub out: ${e.text}`} onClick=${() => act('rubOut', { entry: e.id, ...(rub(e) !== true && { hero: rub(e) }) })}>Rub out</button>`}</li>`)}</ul>`;
 }
-/** Everything that happened, newest evening first. hero is who is writing. Without one it is the Dungeon Master, or a table that only looks. */
+/** Everything that happened, newest evening first. hero is who is writing. Without one it is the Game Master, or a table that only looks. */
 export function Journal({ game, hero, onClose }) {
   const [kind, setKind] = useState('person'), [text, setText] = useState(''), days = evenings(game).reverse(), people = shelf(game, ['person']), clues = shelf(game, ['clue']), goal = goalOf(game), writes = game.dm || hero;
   const rub = (e) => (game.dm ? true : hero && e.hero === hero.id && hero.id);
@@ -50,7 +50,7 @@ export function JournalBlock({ game, hero, children }) {
     <div class="row"><button type="button" class="btn" data-tip="Who you met, what you found out, and everything that happened. You can print it." onClick=${() => setOpen(true)}>Open the journal</button>${children}</div>${open && html`<${Journal} game=${game} hero=${hero} onClose=${() => setOpen(false)} />`}</section>`;
 }
 
-/** For the Dungeon Master: words about last time, to change, read out and show. */
+/** For the Game Master: words about last time, to change, read out and show. */
 export function TellRecap({ game, teach, onClose }) {
   const [text, setText] = useState(() => recapWords(lastTime(game.journal) ?? sittings(game.journal).at(-1) ?? [], goalOf(game)));
   const go = async (e, data) => { const d = e.target.closest('dialog'); if (await act('recap', data)) d.close(); };

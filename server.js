@@ -115,7 +115,7 @@ export function createApp(dataDir, pin = '') {
     if (same) { map.scene = { goal: same.goal, out: same.out, teaser: same.teaser ?? '', ...map.scene }; map.exit ??= same.exit; }
   } };
   catchUp(state);
-  // A PIN from the container's settings wins over the saved one. A new one signs every Dungeon Master screen out.
+  // A PIN from the container's settings wins over the saved one. A new one signs every Game Master screen out.
   if (pin && !(state.auth && pinMatches(pin, state.auth))) {
     state = { ...state, auth: lockWith(pin), sessions: [] };
     writeSafe(stateFile, JSON.stringify(state));
@@ -163,7 +163,7 @@ export function createApp(dataDir, pin = '') {
     const saved = readBackup(f), names = new Set(JSON.stringify(saved).match(/[0-9a-f-]{36}\.(?:png|jpg|webp)/g));
     return { format: 'dor-backup', ...saved, pictures: Object.fromEntries([...names].filter((n) => existsSync(join(uploads, n))).map((n) => [n, readFileSync(join(uploads, n)).toString('base64')])) };
   }
-  /** Every hero in a game: at the table, in the campaigns on the shelf, and waiting while the Dungeon Master practises. */
+  /** Every hero in a game: at the table, in the campaigns on the shelf, and waiting while the Game Master practises. */
   const everyHero = (s) => [s, s.practice?.saved, ...Object.values(s.shelf ?? {}), ...Object.values(s.practice?.saved?.shelf ?? {})].flatMap((c) => Object.values(c?.heroes ?? {}));
   /** Goes back to a saved game. The game being played is backed up first, so this can be undone. */
   function goBack({ format, pictures = {}, ...saved }) {
@@ -272,11 +272,11 @@ export function createApp(dataDir, pin = '') {
     return token;
   }
 
-  /** A player's own account, and the Dungeon Master's list of them. */
+  /** A player's own account, and the Game Master's list of them. */
   async function accountRoute(req, res, path, dm) {
     if (!accounts) throw httpError(503, 'Accounts are not working. The game still is. Ask whoever runs DoR to look at its log.');
     if (path.startsWith('/api/accounts')) {
-      if (!dm) throw httpError(403, 'Only the Dungeon Master can see the accounts.');
+      if (!dm) throw httpError(403, 'Only the Game Master can see the accounts.');
       if (req.method === 'POST') {
         const { id, code } = await json(req);
         if (path === '/api/accounts/reset') await accounts.reset(id, code);
@@ -296,7 +296,7 @@ export function createApp(dataDir, pin = '') {
     if (job === 'out') { if (playerToken(req)) accounts.signOut(playerToken(req)); return show(null, cookie('', 0)); }
     if (!me) throw httpError(401, 'Sign in first.');
     if (job === 'drop') { accounts.letGo(me.id, a.id); return show(me); }
-    if (state.practice) throw httpError(409, 'The Dungeon Master is practising. Try again when the real game is back.');
+    if (state.practice) throw httpError(409, 'The Game Master is practising. Try again when the real game is back.');
     if (job === 'keep') { accounts.keep(me.id, Object.hasOwn(state.heroes, a.hero ?? '') ? state.heroes[a.hero] : (() => { throw httpError(404, 'That hero is not at the table.'); })()); return show(me); }
     if (job === 'bring') {
       const kept = accounts.hero(me.id, a.id);
@@ -343,11 +343,11 @@ export function createApp(dataDir, pin = '') {
       return send(res, 200, { ok: true }, { 'set-cookie': 'qb=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
     if (/^\/api\/accounts?(\/|$)/.test(path)) return accountRoute(req, res, path, dm);
-    if (path.startsWith('/api/ai') && !dm) throw httpError(403, 'Only the Dungeon Master can use the AI.');
+    if (path.startsWith('/api/ai') && !dm) throw httpError(403, 'Only the Game Master can use the AI.');
     if (req.method === 'POST' && path === '/api/ai/talk') return send(res, 200, await talk(state, dress(srd, state.world), await json(req)));
     if (req.method === 'POST' && path === '/api/ai/draft') return send(res, 200, await draft(state, dress(srd, state.world), await json(req)));
     if (req.method === 'POST' && path === '/api/adventures') {
-      if (!dm) throw httpError(403, 'Only the Dungeon Master can save adventures.');
+      if (!dm) throw httpError(403, 'Only the Game Master can save adventures.');
       saveAdventure(await json(req));
       return send(res, 200, { ok: true });
     }
@@ -359,7 +359,7 @@ export function createApp(dataDir, pin = '') {
       return send(res, 200, { file: name });
     }
     if (path.startsWith('/api/backups')) {
-      if (!dm) throw httpError(403, 'Only the Dungeon Master can see the backups.');
+      if (!dm) throw httpError(403, 'Only the Game Master can see the backups.');
       const name = path.slice(13);
       if (req.method === 'GET' && name) return send(res, 200, packBackup(name), { 'content-disposition': `attachment; filename="${name}"` });
       if (req.method === 'POST' && name === 'restore') goBack(readBackup((await json(req)).file));
@@ -372,7 +372,7 @@ export function createApp(dataDir, pin = '') {
     // Everyone can read what a magic item does, because the players carry them.
     if (req.method === 'GET' && path === '/api/magic') return send(res, 200, magic);
     if (path.startsWith('/api/books')) {
-      if (!dm) throw httpError(403, 'Only the Dungeon Master can change the books.');
+      if (!dm) throw httpError(403, 'Only the Game Master can change the books.');
       const key = path.slice(11), at = join(library, `${key}.json`);
       if (req.method !== 'GET') {
         if (!Object.hasOwn(BOOKS, key)) throw httpError(404, 'There is no book with that name.');
@@ -393,7 +393,7 @@ export function createApp(dataDir, pin = '') {
       return send(res, 200, Object.entries(BOOKS).map(([k, b]) => ({ key: k, ...b, have: existsSync(join(library, `${k}.json`)) })));
     }
     if (path.startsWith('/api/pictures')) {
-      if (!dm) throw httpError(403, 'Only the Dungeon Master can change the pictures.');
+      if (!dm) throw httpError(403, 'Only the Game Master can change the pictures.');
       if (req.method === 'PUT' || req.method === 'DELETE') await swapPicture(req, path.slice(14));
       return send(res, 200, Object.fromEntries(FOLDERS.map((f) => [f, Object.entries(pictures[f]).map(([key, { url, own, shipped }]) => { const [world, name] = split(key); return { key, name, world: world ?? 'fantasy', url, own, shipped }; })])));
     }
@@ -408,12 +408,14 @@ export function createApp(dataDir, pin = '') {
     if (path === '/api/me') return send(res, 200, { dm, version: VERSION, pinSet: !!state.auth, addresses: dm ? lanAddresses() : [] });
     // Every painted hero for this world, by class and species, to pick from.
     if (path === '/api/faces') return send(res, 200, inWorld(stock, state.world ?? 'fantasy'));
-    if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Dungeon Master can see monsters.' });
-    if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Dungeon Master can see adventures.' });
+    if (path === '/api/monsters') return dm ? send(res, 200, monsters) : send(res, 403, { error: 'Only the Game Master can see monsters.' });
+    if (path === '/api/adventures') return dm ? send(res, 200, [...ownAdventures(), ...adventures]) : send(res, 403, { error: 'Only the Game Master can see adventures.' });
     if (path === '/api/ai') { const url = state.ai?.url ?? DEFAULT_URL; return send(res, 200, { url, ...(await models(url).then((m) => ({ models: m }), (e) => ({ models: [], error: e.message }))) }); }
     if (path === '/healthz') return send(res, 200, { ok: true });
     if (path.startsWith('/uploads/')) return file(req, res, existsSync(join(uploads, path.slice(9))) ? uploads : ART, path.slice(9), 'private, max-age=31536000, immutable');
-    return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/dm' ? 'dm.html' : path === '/table' ? 'table.html' : path.slice(1), 'no-cache');
+    // The old address, on home screens and in bookmarks.
+    if (path === '/dm') return res.writeHead(302, { location: '/gm' }).end();
+    return file(req, res, PUBLIC, path === '/' ? 'index.html' : path === '/gm' ? 'dm.html' : path === '/table' ? 'table.html' : path.slice(1), 'no-cache');
   }
 
   const server = createServer(async (req, res) => {
@@ -445,10 +447,10 @@ if (import.meta.main) {
   if (process.argv.includes('--reset-pin')) {
     const path = join(dataDir, 'state.json');
     writeSafe(path, JSON.stringify({ ...readJson(path), auth: null, sessions: [] }));
-    console.log(process.env.DOR_PIN ? 'PIN cleared. Restart DoR, and it takes the PIN in DOR_PIN again.' : 'PIN cleared. Restart DoR, then open /dm to choose a new one.');
+    console.log(process.env.DOR_PIN ? 'PIN cleared. Restart DoR, and it takes the PIN in DOR_PIN again.' : 'PIN cleared. Restart DoR, then open /gm to choose a new one.');
   } else {
     createApp(dataDir, process.env.DOR_PIN).listen(port, () => {
-      console.log(`Dungeon Master: http://localhost:${port}/dm`);
+      console.log(`Game Master: http://localhost:${port}/gm`);
       // In Docker these are the container's own addresses, and no tablet or phone can reach them.
       if (existsSync('/.dockerenv')) console.log('Players:        use the address of the computer that runs Docker');
       else for (const a of lanAddresses()) console.log(`Players:        http://${a}:${port}/`);

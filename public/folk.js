@@ -1,4 +1,4 @@
-// People the Dungeon Master makes up on the spot, and the talk before the first night.
+// People the Game Master makes up on the spot, and the talk before the first night.
 import { html, useState } from './vendor/preact-htm.js';
 import { act, Dialog, Face, Pills, toast } from './ui.js';
 import { FACES, somebody, tie, TONES } from './people.js';
@@ -27,7 +27,7 @@ const toneWords = (t) => TONES.find(([k]) => k === t.tone)?.slice(1).join('. ') 
 export const Agreed = ({ talk }) => talk?.done && (talk.tone || talk.out || talk.soft || talk.rules) && html`<section class="block"><h2>What we agreed</h2><ul class="gains">${talk.tone && html`<li>Our story is: ${toneWords(talk)}</li>`}${talk.out && html`<li>Not in our story: ${talk.out}</li>`}${talk.soft && html`<li>It can happen, but we do not describe it: ${talk.soft}</li>`}${talk.rules && html`<li>${talk.rules}</li>`}</ul></section>`;
 /** The talk before a first game: five short steps, with what to say. */
 export function FirstTalk({ game, srd, teach, onClose }) {
-  const heroes = Object.values(game.heroes), old = game.talk ?? {}, [at, setAt] = useState(0), [t, setT] = useState({ tone: old.tone ?? '', out: old.out ?? '', soft: old.soft ?? '', rules: old.rules ?? 'If we are not sure of a rule, the Dungeon Master decides, and we look it up afterwards.', ties: old.ties ? { ...old.ties } : Object.fromEntries(heroes.filter((h) => h.knows).map((h) => [h.id, h.knows])) });
+  const heroes = Object.values(game.heroes), old = game.talk ?? {}, [at, setAt] = useState(0), [t, setT] = useState({ tone: old.tone ?? '', out: old.out ?? '', soft: old.soft ?? '', rules: old.rules ?? 'If we are not sure of a rule, the Game Master decides, and we look it up afterwards.', ties: old.ties ? { ...old.ties } : Object.fromEntries(heroes.filter((h) => h.knows).map((h) => [h.id, h.knows])) });
   const set = (k) => (e) => setT({ ...t, [k]: e.target.value }), field = (k, label, eg) => html`<label class="field"><span>${label}</span><input name=${`talk-${k}`} autocomplete="off" maxlength="200" placeholder=${eg} value=${t[k]} onInput=${set(k)} /></label>`;
   const best = (h) => { const skill = [...h.skills].sort((a, b) => R.skillBonus(h, srd, b) - R.skillBonus(h, srd, a))[0], power = G.powers(h)[0]?.name ?? h.spells.map((k) => srd.spells[k]?.name).filter(Boolean)[0]; return [(blows(h, srd)[0] ?? R.attacks(h, srd)[0])?.name, skill && srd.skills[skill].name, power].filter(Boolean).join(', '); };
   const steps = [
@@ -41,12 +41,12 @@ export function FirstTalk({ game, srd, teach, onClose }) {
   return html`<${Dialog} title="Before you start" onClose=${onClose}><div class="stack"><p class="muted">Step ${at + 1} of ${steps.length}, about ${mins} minutes. The whole talk takes 15.</p><h2 tabindex="-1">${title}</h2><p class="say">${say}</p>${teach && html`<p class="lesson"><strong>Why ask?</strong> ${why}</p>`}${body}
     <div class="row row--end">${at > 0 && html`<button type="button" class="btn" onClick=${() => setAt(at - 1)}>Back</button>`}${last ? html`<button type="button" class="btn btn--primary" onClick=${done}>We are ready to play</button>` : html`<button type="button" class="btn btn--primary" onClick=${() => setAt(at + 1)}>Next</button>`}</div></div></${Dialog}>`;
 }
-/** A player tells the Dungeon Master, and nobody else, what they do not want in the story. */
+/** A player tells the Game Master, and nobody else, what they do not want in the story. */
 export function Quiet() {
   const [open, setOpen] = useState(false), [text, setText] = useState('');
-  const send = async (e) => { e.preventDefault(); const d = e.target.closest('dialog'); if (text.trim() && await act('limit', { text })) { setText(''); toast('The Dungeon Master knows. It does not say who told them.'); d.close(); } };
-  return html`<button type="button" class="btn btn--quiet" data-tip="Tell only the Dungeon Master. It does not say it was you." onClick=${() => setOpen(true)}>Leave something out</button>
-    ${open && html`<${Dialog} title="Leave something out" onClose=${() => setOpen(false)}><form class="stack" onSubmit=${send}><p>Is there something you do not want in the story? Only the Dungeon Master sees this, and it does not say who wrote it. You do not have to say why.</p><label class="field"><span>Please leave out</span><input name="limit" autocomplete="off" maxlength="200" value=${text} onInput=${(e) => setText(e.target.value)} /></label><div class="row row--end"><button type="submit" class="btn btn--primary" disabled=${!text.trim()}>Tell the Dungeon Master</button></div></form></${Dialog}>`}`;
+  const send = async (e) => { e.preventDefault(); const d = e.target.closest('dialog'); if (text.trim() && await act('limit', { text })) { setText(''); toast('The Game Master knows. It does not say who told them.'); d.close(); } };
+  return html`<button type="button" class="btn btn--quiet" data-tip="Tell only the Game Master. It does not say it was you." onClick=${() => setOpen(true)}>Leave something out</button>
+    ${open && html`<${Dialog} title="Leave something out" onClose=${() => setOpen(false)}><form class="stack" onSubmit=${send}><p>Is there something you do not want in the story? Only the Game Master sees this, and it does not say who wrote it. You do not have to say why.</p><label class="field"><span>Please leave out</span><input name="limit" autocomplete="off" maxlength="200" value=${text} onInput=${(e) => setText(e.target.value)} /></label><div class="row row--end"><button type="submit" class="btn btn--primary" disabled=${!text.trim()}>Tell the Game Master</button></div></form></${Dialog}>`}`;
 }
 /** On the Notes tab: the way into both, and what players asked for quietly. */
 export const FolkBlock = ({ game, open }) => html`<section class="block"><h2>People and promises</h2><div class="row"><button type="button" class="btn" data-tip="A name, a habit, a want and a secret, for when the players talk to somebody you did not plan." onClick=${() => open('people')}>Somebody new</button><button type="button" class="btn" data-tip="15 minutes before a first game: what kind of story, what to leave out, and why the heroes are together." onClick=${() => open('talk')}>Talk before you start</button></div>

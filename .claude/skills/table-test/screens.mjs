@@ -42,7 +42,7 @@ ws.onmessage = ({ data }) => {
 const send = (sessionId, method, params = {}) => new Promise((r) => { waiting.set(++n, r); ws.send(JSON.stringify({ id: n, method, params, ...(sessionId && { sessionId }) })); });
 
 // A laptop, two ways to hold an iPad, two phones and another iPad. Everybody has their own browser storage.
-const SCREENS = { dm: ['/dm', 1280, 800], table: ['/table', 1180, 820, true], p1: ['/', 1024, 768, true], p2: ['/', 390, 844, true], p3: ['/', 768, 1024, true], p4: ['/', 375, 667, true], p5: ['/', 1180, 820, true] }, open = {};
+const SCREENS = { dm: ['/gm', 1280, 800], table: ['/table', 1180, 820, true], p1: ['/', 1024, 768, true], p2: ['/', 390, 844, true], p3: ['/', 768, 1024, true], p4: ['/', 375, 667, true], p5: ['/', 1180, 820, true] }, open = {};
 const size = ([, width, height, touch], deviceScaleFactor = 1) => ({ width, height, deviceScaleFactor, mobile: !!touch });
 for (const who of ['dm', 'table', ...Array.from({ length: players }, (_, i) => `p${i + 1}`)]) {
   const { browserContextId } = await send(null, 'Target.createBrowserContext'), { targetId } = await send(null, 'Target.createTarget', { url: 'about:blank', browserContextId }), { sessionId } = await send(null, 'Target.attachToTarget', { targetId, flatten: true });

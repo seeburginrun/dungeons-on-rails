@@ -31,5 +31,5 @@ export function pagesFor(cols, show, short = 7, long = 10) {
   return side.length < up.length ? { sideways: true, tiles: side } : { sideways: false, tiles: up };
 }
 
-/** The monsters and people on a map, numbered for the Dungeon Master's page and the paper pieces. */
+/** The monsters and people on a map, numbered for the Game Master's page and the paper pieces. */
 export const numbered = (map) => Object.values(map.tokens).filter((t) => !t.heroId && (t.hp ?? 1) > 0 && t.status !== 'Down').map((token, i) => ({ n: i + 1, token, name: token.name.replace(/ \d+$/, '') }));

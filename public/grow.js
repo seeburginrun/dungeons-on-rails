@@ -115,7 +115,7 @@ const POWERS = {
   barbarian: [{ id: 'rage', name: 'Rage', level: 1, bonus: true, turn: true, applied: true, short: 1, most: (h) => step(h.level, [1, 2], [3, 3], [6, 4], [12, 5], [17, 6]), say: (h) => `Get angry! Until the fight ends, your Strength hits do ${R.rageBonus(h.level)} more damage, and swords, clubs and teeth only hurt you half as much.` }],
   bard: [{ id: 'bardic-inspiration', name: 'Bardic Inspiration', level: 1, bonus: true, short: (h) => (h.level >= 5 ? 99 : 0), most: (h) => Math.max(1, R.mod(h.abilities.cha)), say: (h) => `Sing or shout for a friend. The next time they fail a roll, they can add a d${step(h.level, [1, 6], [5, 8], [10, 10], [15, 12])} to it.` }],
   cleric: [{ id: 'channel-divinity', name: 'Channel Divinity', level: 2, short: 1, action: true, most: (h) => step(h.level, [2, 2], [6, 3], [18, 4]), say: (h) => `Divine Spark: point at someone within 30 feet and roll ${step(h.level, [2, 1], [7, 2], [13, 3], [18, 4])}d8 ${R.signed(R.mod(h.abilities.wis))}. A friend gets that much HP back, or a monster has to resist it.` }],
-  druid: [{ id: 'wild-shape', name: 'Wild Shape', level: 2, bonus: true, short: 1, most: (h) => step(h.level, [2, 2], [6, 3], [17, 4]), say: () => 'Turn into an animal. Ask the Dungeon Master which ones you know. A rat can go where a hero cannot.' }],
+  druid: [{ id: 'wild-shape', name: 'Wild Shape', level: 2, bonus: true, short: 1, most: (h) => step(h.level, [2, 2], [6, 3], [17, 4]), say: () => 'Turn into an animal. Ask the Game Master which ones you know. A rat can go where a hero cannot.' }],
   fighter: [{ id: 'action-surge', name: 'Action Surge', level: 2, turn: true, applied: true, after: true, short: 99, most: (h) => step(h.level, [2, 1], [17, 2]), say: () => 'Do one more thing this turn. You could attack again.' }],
   monk: [
     { id: 'flurry', name: 'Flurry of Blows', level: 2, bonus: true, turn: true, applied: true, punches: 2, short: 99, most: (h) => h.level, say: () => 'Punch or kick two more times this turn. Costs 1 focus point.' },
@@ -123,7 +123,7 @@ const POWERS = {
   ],
   paladin: [{ id: 'smite', name: 'Divine Smite', level: 2, bonus: true, turn: true, after: true, most: () => 1, say: () => 'Did you just hit with your weapon? Light bursts out: roll 2d8 more damage. The first one each day is free.' }],
   ranger: [{ id: 'hunters-mark', name: 'Hunter’s Mark', level: 1, bonus: true, turn: true, applied: true, most: (h) => step(h.level, [1, 2], [5, 3], [9, 4], [13, 5], [17, 6]), say: () => 'Pick your prey. The next monster you attack is marked, and each hit on it does 1d6 more until the fight ends.' }],
-  rogue: [{ id: 'cunning-action', name: 'Cunning Action', level: 2, bonus: true, turn: true, say: () => 'Hide, or slip away without being hit, and still do your one thing. Tell the Dungeon Master which.' }],
+  rogue: [{ id: 'cunning-action', name: 'Cunning Action', level: 2, bonus: true, turn: true, say: () => 'Hide, or slip away without being hit, and still do your one thing. Tell the Game Master which.' }],
   sorcerer: [{ id: 'innate-sorcery', name: 'Innate Sorcery', level: 1, bonus: true, turn: true, most: () => 2, say: () => 'Magic pours out of you until the fight ends. Roll two dice for spell attacks and keep the higher.' }],
   wizard: [{ id: 'arcane-recovery', name: 'Arcane Recovery', level: 1, rest: true, applied: true, most: () => 1, say: () => 'Read your spell book while the others rest, and get some spell slots back. Once a day.' }],
   warlock: [],

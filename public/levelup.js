@@ -41,7 +41,7 @@ export function LevelChoice({ h, srd, onClose }) {
     <div class="row row--end"><button type="button" class="btn btn--primary" disabled=${busy} onClick=${go}>Go up to level ${g.level}</button></div></div></${Dialog}>`;
 }
 
-/** The Dungeon Master's side: say when, and help anyone who is stuck. */
+/** The Game Master's side: say when, and help anyone who is stuck. */
 export function Rises({ game, teach }) {
   const heroes = Object.values(game.heroes), waiting = heroes.filter((h) => h.rise), low = heroes.filter((h) => !h.rise && h.level < 20);
   if (!heroes.length) return null;

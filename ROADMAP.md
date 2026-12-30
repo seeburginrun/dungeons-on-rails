@@ -18,7 +18,7 @@ Fix anything these turn up that stops a story.
 
 ## Should have
 
-- [ ] **An easy install for other people:** a public image, an Unraid template in Community Applications, and an icon that loads. This waits until the repository is public.
+- [ ] **An easy install for other people.** The image and the Unraid template are public. DoR still has to show up in Community Applications.
 
 ## Could have
 

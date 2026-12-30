@@ -35,7 +35,7 @@ export function Fog({ map, dm, wet, layer, nudge }) {
   useLayoutEffect(() => {
     const { cols, rows } = map, g = canvas.current.getContext('2d'), outline = sheet((cols + 2) * M, (rows + 2) * M), o = outline.getContext('2d');
     const level = new Float32Array(cols * rows), base = css('--map-fog');
-    let frame = 0, last = 0, first = true;
+    let frame = 0, last = 0, first = true, cloud = null, pattern = null;
 
     const paint = (now) => {
       const { map: m, wet: w, layer: l } = latest.current, step = first || still() ? 1 : (now - last) / FADE;
@@ -74,7 +74,9 @@ export function Fog({ map, dm, wet, layer, nudge }) {
         g.fillStyle = base;
         g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = 'source-atop';
-        g.fillStyle = g.createPattern(mist(), 'repeat');
+        // Kept, because Firefox holds on to every pattern: a new one for each frame leaked about 40 MB a minute.
+        if (cloud !== mist()) { cloud = mist(); pattern = g.createPattern(cloud, 'repeat'); }
+        g.fillStyle = pattern;
         const drift = (k, x, y) => { g.setTransform(k, 0, 0, k, x, y); g.fillRect(-x / k, -y / k, W / k, H / k); g.resetTransform(); };
         drift(1, t * 3, t * 1.2);
         drift(1.6, t * -2, t * 1.7);
